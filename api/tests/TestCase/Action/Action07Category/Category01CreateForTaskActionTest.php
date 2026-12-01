@@ -11,7 +11,7 @@ use Monolog\Test\TestCase;
 /**
  * Test.
  *
- * @coversDefaultClass \App\Action\Category\CategoryCreateForTaskAction
+ * @coversDefaultClass \App\Action\Category\CategoryCreateAction
  */
 class Category01CreateForTaskActionTest extends TestCase
 {

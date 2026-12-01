@@ -87,13 +87,13 @@ final class SessionValidator
         $sessionId = $data["sessionId"];
         $taskId = $data["taskId"];
         if (isset($taskId)) {
-            $moduleId = $this->repository->getPossiblePublicScreenModule($sessionId, $taskId);
+            $isValid = $this->repository->isPossiblePublicScreenTask($sessionId, $taskId);
 
-            if (is_null($moduleId)) {
+            if (!$isValid) {
                 $result = new ValidationResult();
                 $result->addError(
                     "taskId",
-                    "NotValid: The task does not belong to the session or has no module and can not be set for public screen."
+                    "NotValid: The task does not belong to the session and can not be set for public screen."
                 );
                 throw new ValidationException("Please check your input", $result);
             }

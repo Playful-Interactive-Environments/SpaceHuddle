@@ -46,11 +46,11 @@ class TopicData
     public ?int $order;
 
     /**
-     * Current status of the topic.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/TopicState")
+     * Is the topic active?
+     * @var bool
+     * @OA\Property(example=true)
      */
-    public ?string $state;
+    public bool $isActive;
 
     /**
      * Data of the active topic task.
@@ -71,7 +71,7 @@ class TopicData
         $this->title = $reader->findString("title");
         $this->description = $reader->findString("description");
         $this->order = $reader->findInt("order");
-        $this->state = strtoupper($reader->findString("state"));
+        $this->isActive = $reader->findBool("is_active", false) ?? false;
         $this->activeTaskId = $reader->findString("active_task_id");
     }
 }

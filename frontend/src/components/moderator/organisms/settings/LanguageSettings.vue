@@ -108,13 +108,9 @@ export default class LanguageSettings extends Vue {
     authService.setLocale(this.formData.locale);
     this.$i18n.locale = this.formData.locale;
     if (this.isParticipant) {
-      await participantService.changeParameter({
-        locale: this.formData.locale,
-      });
+      await participantService.changeLanguage(this.formData.locale);
     } else {
-      await userService.changeParameter({
-        locale: this.formData.locale,
-      });
+      await userService.changeLanguage(this.formData.locale);
     }
     this.reset();
     this.showSettings = false;

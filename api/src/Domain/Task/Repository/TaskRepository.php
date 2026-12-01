@@ -7,15 +7,16 @@ use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Idea\Repository\IdeaRepository;
+use App\Domain\Level\Repository\LevelRepository;
 use App\Domain\Module\Repository\ModuleRepository;
-use App\Domain\Module\Type\ModuleState;
-use App\Domain\Selection\Repository\SelectionRepository;
+use App\Domain\Question\Repository\QuestionRepository;
+use App\Domain\Room\Repository\RoomRepository;
+use App\Domain\Task\Data\InputData;
 use App\Domain\Task\Data\TaskData;
-use App\Domain\Task\Type\TaskState;
-use App\Domain\TaskParticipantState\Type\TaskParticipantStateType;
 use App\Domain\Topic\Repository\TopicRepository;
 use App\Factory\QueryFactory;
 use App\Domain\Task\Type\TaskType;
+use Cake\Database\Query;
 use Selective\ArrayReader\ArrayReader;
 
 /**
@@ -46,26 +47,25 @@ class TaskRepository implements RepositoryInterface
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
      * @param string|null $id Primary key to be checked.
-     * @param array $validStates Valid states
+     * @param bool $checkIsActive If true, then check if the task is active.
      * @param string|null $detailEntity Detail entity which should be modified
      * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
      */
     private function getAuthorisationRoleForState(
         ?string $id,
-        array $validStates,
+        bool $checkIsActive = true,
         string | null $detailEntity = null
     ): ?string {
         $authorisation = $this->getAuthorisation();
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["*"])
+        $query->select(["topic_id"])
             ->andWhere(["id" => $id]);
 
-        if (
-            $authorisation->isParticipant() &&
-            (is_null($detailEntity) || !in_array($detailEntity, ["participant_state", "participant_iteration"]))
+        if ($checkIsActive && $authorisation->isParticipant() &&
+            (is_null($detailEntity) || !in_array($detailEntity, ["task_state"]))
         ) {
-            $query->whereInList("state", $validStates);
+            $query->andWhere(["is_active" => 1]);
         }
 
         return $this->getAuthorisationRoleFromQuery($id, $query);
@@ -84,9 +84,7 @@ class TaskRepository implements RepositoryInterface
     ): ?string {
         return $this->getAuthorisationRoleForState(
             $id,
-            [
-                strtoupper(TaskState::ACTIVE)
-            ],
+            true,
             $detailEntity
         );
     }
@@ -101,12 +99,7 @@ class TaskRepository implements RepositoryInterface
     {
         return $this->getAuthorisationRoleForState(
             $id,
-            [
-                strtoupper(TaskState::ACTIVE),
-                strtoupper(TaskState::READ_ONLY),
-                strtoupper(TaskState::WAIT),
-                strtoupper(TaskState::DONE)
-            ]
+            false
         );
     }
 
@@ -114,51 +107,51 @@ class TaskRepository implements RepositoryInterface
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return object|array<object>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|object|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["order"];
         }
         $authorisation = $this->getAuthorisation();
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select([
+        $columns = [
             "task.*",
-            "IFNULL(task_info.participant_count, 0) AS participant_count",
             "topic.session_id",
-            "participant_task.id AS active_on_participant",
-            "synchro_task.id AS synchro_task",
             "topic.order as topic_order"
-        ])
+        ];
+
+        if ($authorisation->isUser() && !array_key_exists("task.id", $conditions)) {
+            array_push(
+                $columns,
+                "synchro_task.id AS synchro_task",
+                "IFNULL(task_info.participant_count, 0) AS participant_count"
+            );
+            $query->leftJoin("task_info", "task_info.task_id = task.id")
+                ->leftJoin("synchro_task", "synchro_task.id = task.id");
+        }
+        $query->select($columns)
             ->innerJoin("topic", "topic.id = task.topic_id")
-            ->leftJoin("task_info", "task_info.task_id = task.id")
-            ->leftJoin("participant_task", "participant_task.id = task.id")
-            ->leftJoin("synchro_task", "synchro_task.id = task.id")
             ->andWhere($conditions)
             ->order($sortConditions);
 
         if ($authorisation->isParticipant() && !array_key_exists("task.id", $conditions)) {
-            $finished = TaskParticipantStateType::FINISHED;
             $voting = strtoupper(TaskType::VOTING);
-            $query->leftJoin("task_participant_state", [
-                "task_participant_state.task_id = task.id",
-                "task_participant_state.participant_id" => $authorisation->id
+            $query->leftJoin("task_state", [
+                "task_state.task_id = task.id",
+                "task_state.participant_id" => $authorisation->id
             ])
                 ->innerJoin("module", ["module.task_id = task.id", "module.order = 0"])
-                ->andWhere(["(task_participant_state.state IS NULL OR task_participant_state.state != '$finished' OR module.module_name = 'personalityTest' OR task.task_type = '$voting')"]);
+                ->andWhere([
+                    "(task_state.is_finished IS NULL OR task_state.is_finished != 1 OR
+                    module.name = 'personalityTest' OR
+                    task.task_type = '$voting')"
+                ]);
         }
 
-        $result = $this->fetchAll($query);
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $this->getDetails($resultItem);
-            }
-        } elseif (is_object($result)) {
-            $this->getDetails($result);
-        }
-        return $result;
+        return $query;
     }
 
     /**
@@ -171,16 +164,11 @@ class TaskRepository implements RepositoryInterface
     {
         $conditions = [$this->getParentIdName() => $parentId];
         $authorisation = $this->getAuthorisation();
+        $query = $this->getQuery($conditions);
         if ($authorisation->isParticipant()) {
-            array_push($conditions, "participant_task.id IS NOT NULL");
+            $query->innerJoin("participant_task", "participant_task.id = task.id");
         }
-        $result = $this->get($conditions);
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->fetchList($query);
     }
 
     /**
@@ -193,10 +181,15 @@ class TaskRepository implements RepositoryInterface
     {
         $conditions = [$this->getParentIdName() => $parentId];
         $authorisation = $this->getAuthorisation();
+        $query = $this->queryFactory->newSelect($this->getEntityName());
+        $query->select(["timestamp"])
+            ->andWhere($conditions)
+            ->order(["timestamp" => "DESC"]);
         if ($authorisation->isParticipant()) {
-            array_push($conditions, "participant_task.id IS NOT NULL");
+            $query->innerJoin("participant_task", "participant_task.id = task.id");
         }
-        return $this->lastModificationByConditions($conditions);
+
+        return $this->getLastModificationTimestamp($query);
     }
 
     /**
@@ -206,20 +199,22 @@ class TaskRepository implements RepositoryInterface
      */
     public function getDependent(string $id): array
     {
+        $subQueryInput = $this->queryFactory->newSelect("task_input")
+            ->select(["id"])
+            ->where(function ($exp, $q) {
+                return $exp->equalFields("task_input.task_id", "task.id");
+            })
+            ->andWhere(["task_input.input_task_id" => $id]);
+
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
             "task.*"
         ])
-            ->innerJoin("task_input", "task_input.task_id = task.id")
-            ->andWhere(["task_input.input_id" => $id]);
+            ->where(function ($exp, $q) use ($subQueryInput) {
+                return $exp->exists($subQueryInput);
+            });
 
-        $result = $this->fetchAll($query);
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->fetchList($query);
     }
 
     /**
@@ -232,11 +227,11 @@ class TaskRepository implements RepositoryInterface
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
-            "task.modification_date"
+            "task.timestamp"
         ])
             ->innerJoin("task_input", "task_input.task_id = task.id")
-            ->andWhere(["task_input.input_id" => $id])
-            ->order(["modification_date" => "DESC"]);
+            ->andWhere(["task_input.input_task_id" => $id])
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
@@ -245,10 +240,22 @@ class TaskRepository implements RepositoryInterface
      * Get list of connected modules
      * @param TaskData $data Task data
      */
-    private function getDetails(TaskData $data): void
+    protected function addResultProperties(TaskData $data): void
     {
         $moduleRepository = new ModuleRepository($this->queryFactory);
         $data->modules = $moduleRepository->getAll($data->id);
+
+        $data->input = $this->fetchList(
+            $this->queryFactory->newSelect("task_input")
+                ->select([
+                    "task_input.*",
+                    "input_task_type" => "input_task.task_type"
+                ])
+                ->leftJoin(["input_task" => "task"], "input_task.id = task_input.input_task_id")
+                ->andWhere(["task_input.task_id" => $data->id])
+                ->order(["task_input.timestamp"]),
+            InputData::class
+        );
     }
 
     /**
@@ -300,12 +307,44 @@ class TaskRepository implements RepositoryInterface
                 $this->queryFactory->newInsert("module", [
                     "id" => $moduleId,
                     "task_id" => $id,
-                    "module_name" => $value,
+                    "name" => $value,
                     "order" => $key,
-                    "state" => strtoupper(ModuleState::ACTIVE)
+                    "is_main" => $key == 0 ? 1 : 0
                 ])->execute();
             }
+            if (isset($parameter->input)) {
+                foreach ((array)$parameter->input as $value) {
+                    $this->queryFactory->newInsert("task_input", $this->inputRow($id, $value))->execute();
+                }
+            }
         }
+    }
+
+    /**
+     * Convert an input entry of the request to a row of task_input.
+     * @param string $taskId The task id
+     * @param mixed $value Input entry {id?, taskId, ideaId?, maxCount?, filter?, order?}
+     * @return array<string, mixed> The row (without timestamp)
+     */
+    private function inputRow(string $taskId, mixed $value): array
+    {
+        $value = (array)$value;
+        $inputIdeaId = $value["ideaId"] ?? null;
+        $inputTaskId = $value["taskId"] ?? null;
+        if (!$inputTaskId && $inputIdeaId) {
+            // HIERARCHY input: the task of the category idea
+            $inputTaskId = $this->queryFactory->newSelect("idea")->select(["task_id"])
+                ->andWhere(["id" => $inputIdeaId])->execute()->fetchColumn(0) ?: null;
+        }
+        return [
+            "id" => (isset($value["id"]) && $value["id"]) ? $value["id"] : uuid_create(),
+            "task_id" => $taskId,
+            "input_task_id" => $inputTaskId,
+            "input_idea_id" => $inputIdeaId,
+            "max_count" => $value["maxCount"] ?? null,
+            "filter" => isset($value["filter"]) ? json_encode($value["filter"]) : null,
+            "order" => $value["order"] ?? null,
+        ];
     }
 
     /**
@@ -318,96 +357,113 @@ class TaskRepository implements RepositoryInterface
     {
         if (is_object($parameter)) {
             if (isset($parameter->modules)) {
+                $existQuery = $this->queryFactory->newSelect("module");
+                $existQuery->select(["name"])
+                    ->andWhere([
+                        "task_id" => $id
+                    ]);
+                $existModules = array_column($existQuery->execute()
+                    ->fetchAll("assoc"), "name");
                 foreach ($parameter->modules as $key => $value) {
-                    $existQuery = $this->queryFactory->newSelect("module");
-                    $existQuery->select(["id"])
-                        ->andWhere([
-                            "task_id" => $id,
-                            "module_name" => $value
-                        ])
-                        ->limit(1);
-
-                    if ($existQuery->execute()->rowCount() == 0) {
+                    if (!in_array($value, $existModules)) {
                         $moduleId = uuid_create();
                         $this->queryFactory->newInsert("module", [
                             "id" => $moduleId,
                             "task_id" => $id,
-                            "module_name" => $value,
+                            "name" => $value,
                             "order" => $key,
-                            "state" => strtoupper(ModuleState::ACTIVE)
                         ])->execute();
                     } else {
-                        $this->queryFactory->newUpdate("module", ["order" => $key])
+                        $this->queryFactory->newUpdate(
+                            "module",
+                            [
+                                "order" => $key,
+                                "timestamp" => date('Y-m-d H:i:s')
+                            ]
+                        )
                             ->andWhere([
                                 "task_id" => $id,
-                                "module_name" => $value
+                                "name" => $value
                             ])->execute();
                     }
                 }
 
-                $subQueryModules = $this->queryFactory->newSelect("module")
-                    ->select(["id"])
-                    ->where(function ($exp, $q) {
-                        return $exp->equalFields("module.id", "session.public_screen_module_id");
-                    })
-                    ->andWhere(["module.task_id" => $id]);
-
-                $publicModuleId = null;
-                $result = $this->queryFactory->newSelect("module")
-                    ->select(["module.id"])
-                    ->whereInList("module_name", $parameter->modules)
-                    ->andWhere(["task_id" => $id])
-                    ->execute()
-                    ->fetch("assoc");
-                if (is_array($result)) {
-                    $publicModuleId = $result["id"];
+                if (count((array)$parameter->modules) > 0) {
+                    $this->queryFactory->newDelete("module")
+                        ->whereNotInList("name", (array)$parameter->modules)
+                        ->andWhere(["task_id" => $id])
+                        ->execute();
                 }
+            }
 
-                $this->queryFactory->newUpdate("session", ["public_screen_module_id" => $publicModuleId])
-                    ->where(function ($exp, $q) use ($subQueryModules) {
-                        return $exp->exists($subQueryModules);
-                    })
-                    ->execute();
-
-                $this->queryFactory->newDelete("module")
-                    ->whereNotInList("module_name", $parameter->modules)
-                    ->andWhere(["task_id" => $id])
-                    ->execute();
+            if (isset($parameter->input)) {
+                // the request contains the complete list of inputs
+                $rows = array_map(fn($value) => $this->inputRow($id, $value), (array)$parameter->input);
+                $deleteQuery = $this->queryFactory->newDelete("task_input")->andWhere(["task_id" => $id]);
+                if (count($rows) > 0) {
+                    $deleteQuery->whereNotInList("id", array_column($rows, "id"));
+                }
+                $deleteQuery->execute();
+                foreach ($rows as $row) {
+                    $exists = $this->queryFactory->newSelect("task_input")->select(["id"])
+                        ->andWhere(["id" => $row["id"], "task_id" => $id])->execute()->rowCount() > 0;
+                    if ($exists) {
+                        $row["timestamp"] = date("Y-m-d H:i:s");
+                        $this->queryFactory->newUpdate("task_input", $row)->andWhere(["id" => $row["id"]])->execute();
+                    } else {
+                        $this->queryFactory->newInsert("task_input", $row)->execute();
+                    }
+                }
             }
         }
     }
 
     /**
-     * Remove task dependencies in json parameters.
-     * @param string $taskId Task that contains the parameters to be cleaned.
-     * @param string $dependencyType Type of the dependency.
-     * @param string $dependencyId Id of the dependency.
+     * Remove task dependencies.
+     * @param string|null $inputTaskId Dependent input task id.
+     * @param string|null $inputIdeaId Dependent input idea id.
      * @return void
      */
-    public function removeTaskDependency(string $taskId, string $dependencyType, string $dependencyId): void
+    public function removeInputDependency(string|null $inputTaskId, string|null $inputIdeaId = null): void
     {
-        $query = $this->queryFactory->newSelect("task");
-        $query->select(["parameter", "task_type"]);
-        $query->andWhere(["id" => $taskId]);
+        $query = $this->queryFactory->newSelect("task_input");
+        $query->select(["task.id", "task.task_type"])
+            ->innerJoin("task", "task.id = task_input.task_id");
 
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $parameter = json_decode($resultItem["parameter"]);
-                foreach ($parameter->input as $index => $input) {
-                    if ($input->view->type == $dependencyType and $input->view->id == $dependencyId) {
-                        unset($parameter->input[$index]);
-                    }
-                }
-                $this->queryFactory->newUpdate("task", ["parameter" => json_encode($parameter)])
-                    ->andWhere(["id" => $taskId])
+        if ($inputTaskId && $inputIdeaId) {
+            $query->andWhere(["OR" => ["input_idea_id" => $inputIdeaId, "input_task_id" => $inputTaskId]]);
+        } elseif ($inputTaskId) {
+            $query->andWhere(["input_task_id" => $inputTaskId]);
+        } else {
+            $query->andWhere(["input_idea_id" => $inputIdeaId]);
+        }
+
+        $inputs = $query->execute()->fetchAll("assoc");
+        if (is_array($inputs)) {
+            if ($inputTaskId) {
+                $this->queryFactory->newDelete("task_input")
+                    ->andWhere(["input_task_id" => $inputTaskId])
                     ->execute();
-                $taskType = strtolower($resultItem["task_type"]);
-                if (
-                    in_array($taskType, [TaskType::SELECTION, TaskType::CATEGORISATION, TaskType::VOTING]) and
-                    count($parameter->input) == 0
-                ) {
-                    $this->deleteById($taskId);
+            }
+            if ($inputIdeaId) {
+                $this->queryFactory->newDelete("task_input")
+                    ->andWhere(["input_idea_id" => $inputIdeaId])
+                    ->execute();
+            }
+            foreach ($inputs as $input) {
+                $outputTaskId = $input["id"];
+                $taskType = strtolower($input["task_type"]);
+                if ($outputTaskId) {
+                    $query = $this->queryFactory->newSelect("task_input");
+                    $query->select(["task_id"]);
+                    $query->andWhere(["task_id" => $outputTaskId]);
+
+                    $inputCount = $query->execute()->rowCount();
+                    if (in_array($taskType, [TaskType::SELECTION, TaskType::CATEGORISATION, TaskType::VOTING]) and
+                        $inputCount == 0
+                    ) {
+                        $this->deleteById($outputTaskId);
+                    }
                 }
             }
         }
@@ -420,94 +476,93 @@ class TaskRepository implements RepositoryInterface
      */
     protected function deleteDependencies(string $id): void
     {
-        $this->queryFactory->newDelete("task_participant_state")
+        $this->queryFactory->newDelete("task_state")
             ->andWhere(["task_id" => $id])
             ->execute();
 
-        $this->queryFactory->newDelete("task_participant_iteration_step")
+        $this->queryFactory->newDelete("task_input")
             ->andWhere(["task_id" => $id])
             ->execute();
 
-        $this->queryFactory->newDelete("task_participant_iteration")
+        $this->removeInputDependency($id);
+
+        $this->queryFactory->newDelete("module")
             ->andWhere(["task_id" => $id])
             ->execute();
-
-        $query = $this->queryFactory->newSelect("task_input");
-        $query->select(["task_id", "input_type"]);
-        $query->whereInList("input_type", ["TASK", "VOTE"])
-            ->andWhere(["input_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $taskId = $resultItem["task_id"];
-                $inputType = $resultItem["input_type"];
-                $this->removeTaskDependency($taskId, $inputType, $id);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("task_selection");
-        $query->select(["selection_id"]);
-        $query->andWhere(["task_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $selection = new SelectionRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $selectionId = $resultItem["selection_id"];
-                $selection->deleteById($selectionId);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select(["id"]);
-        $query->andWhere(["task_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $idea = new IdeaRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $ideaId = $resultItem["id"];
-                $idea->deleteById($ideaId);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("module");
-        $query->select(["id"]);
-        $query->andWhere(["task_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $module = new ModuleRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $moduleId = $resultItem["id"];
-                $module->deleteById($moduleId);
-            }
-        }
 
         $this->queryFactory->newDelete("vote")
             ->andWhere(["task_id" => $id])
             ->execute();
 
-        $this->queryFactory->newUpdate("topic", ["active_task_id" => null])
+        $this->queryFactory->newDelete("idea_selection")
+            ->andWhere(["task_id" => $id])
+            ->execute();
+
+        $query = $this->queryFactory->newSelect("idea");
+        $query->select(["id"]);
+        $query->andWhere(["task_id" => $id]);
+        $ideas = array_column($query->execute()->fetchAll("assoc"), "id");
+        if (count($ideas) > 0) {
+            $idea = new IdeaRepository($this->queryFactory);
+            foreach ($ideas as $ideaId) {
+                $idea->deleteById($ideaId);
+            }
+        }
+
+        $query = $this->queryFactory->newSelect("question");
+        $query->select(["id"]);
+        $query->andWhere(["task_id" => $id]);
+        $questions = array_column($query->execute()->fetchAll("assoc"), "id");
+        if (count($questions) > 0) {
+            $question = new QuestionRepository($this->queryFactory);
+            foreach ($questions as $questionId) {
+                $question->deleteById($questionId);
+            }
+        }
+
+        $query = $this->queryFactory->newSelect("level");
+        $query->select(["id"]);
+        $query->andWhere(["task_id" => $id]);
+        $levels = array_column($query->execute()->fetchAll("assoc"), "id");
+        if (count($levels) > 0) {
+            $level = new LevelRepository($this->queryFactory);
+            foreach ($levels as $levelId) {
+                $level->deleteById($levelId);
+            }
+        }
+
+        $query = $this->queryFactory->newSelect("room_task");
+        $query->select(["room_id"]);
+        $query->andWhere(["task_id" => $id]);
+        $rooms = array_column($query->execute()->fetchAll("assoc"), "room_id");
+
+        $this->queryFactory->newDelete("room_task")
+            ->andWhere(["task_id" => $id])
+            ->execute();
+        if (count($rooms) > 0) {
+            $room = new RoomRepository($this->queryFactory);
+            foreach ($rooms as $roomId) {
+                $query = $this->queryFactory->newSelect("room_task");
+                $query->select(["task_id"]);
+                $query->andWhere(["room_id" => $roomId]);
+
+                $taskCount = $query->execute()->rowCount();
+                if ($taskCount == 0) {
+                    $room->deleteById($roomId);
+                }
+            }
+        }
+
+        $this->queryFactory->newUpdate("topic", ["active_task_id" => null, "timestamp" => date('Y-m-d H:i:s')])
             ->andWhere(["active_task_id" => $id])
             ->execute();
-    }
 
-    /**
-     * Sets the task state.
-     * @param string $taskId The task id to be updated.
-     * @param string $state The new state.
-     * @return object|null The updated task.
-     * @throws GenericException
-     */
-    public function setClientState(string $taskId, string $state): object|null
-    {
-        $row = [
-            "id" => $taskId,
-            "state" => $state
-        ];
-        return $this->update($row);
+        $this->queryFactory->newUpdate(
+            "session",
+            ["public_screen_task_id" => null, "timestamp" => date('Y-m-d H:i:s')]
+        )
+            ->andWhere(["public_screen_task_id" => $id])
+            ->execute();
     }
 
     /**
@@ -526,10 +581,14 @@ class TaskRepository implements RepositoryInterface
             "keywords" => $data->keywords ?? null,
             "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null,
             "order" => $data->order ?? null,
-            "state" => $data->state ?? strtoupper(TaskState::WAIT),
-            "dependenceStart" => property_exists($data, "dependency") ? $data->dependency["start"] : 0,
-            "dependenceDuration" => property_exists($data, "dependency") ? $data->dependency["duration"] : 1,
-            "expiration_time" => $data->expirationTime ?? null
+            // null = not changed (update) resp. database default (insert)
+            "is_active" => isset($data->isActive) ? $this->convertBoolToTinyInt((bool)$data->isActive) : null,
+            "dependence_start" => isset($data->dependence) ? ((array)$data->dependence)["start"] ?? null : null,
+            "dependence_duration" => isset($data->dependence) ? ((array)$data->dependence)["duration"] ?? null : null,
+            "expiration_time" => $data->expirationTime ?? null,
+            "active_user_id" => $data->activeUserId ?? null,
+            "active_module_id" => $data->activeModuleId ?? null,
+            "active_question_id" => $data->activeQuestionId ?? null,
         ];
 
         return $result;
@@ -539,54 +598,92 @@ class TaskRepository implements RepositoryInterface
      * Include dependent data.
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
+     * @param string $batchId The batch id the clone belongs to
      * @return void
      */
-    protected function cloneDependencies(string $oldId, string $newId): void
+    protected function cloneDependencies(string $oldId, string $newId, string $batchId): void
     {
-        $moduleRepository = new ModuleRepository($this->queryFactory);
-        $moduleRepository->setAuthorisation($this->getAuthorisation());
-
-        $rows_module = $this->queryFactory->newSelect("module")
-            ->select([
-                "id"
-            ])
-            ->andWhere([
-                "task_id" => $oldId,
-            ])
+        $cloneSingleTasks = $this->queryFactory->newSelect("clone_helper")
+            ->select([1])
+            ->andWhere(["batch_id" => $batchId, "table_name" => "topic"])
             ->execute()
-            ->fetchAll("assoc");
-        if (is_array($rows_module) and sizeof($rows_module) > 0) {
-            foreach ($rows_module as $resultItem) {
-                $reader = new ArrayReader($resultItem);
-                $oldModuleId = $reader->findString("id");
-                if ($oldModuleId) {
-                    $newModuleId = $moduleRepository->clone($oldModuleId, $newId);
-                }
-            }
+            ->rowCount() == 0;
+
+        if ($cloneSingleTasks) {
+            $topicTaskCount = $this->queryFactory->newSelect("task")
+                ->join([
+                    "topic_task" => [
+                        "table" => "task",
+                        "type" => "INNER",
+                        "conditions" => [
+                            function ($exp, $q) {
+                                return $exp->equalFields("topic_task.topic_id", "task.topic_id");
+                            }
+                        ]
+                    ]
+                ])
+                ->select([1])
+                ->andWhere(["task.id" => $newId])
+                ->execute()
+                ->rowCount();
+
+            $this->queryFactory->newUpdate(
+                "task",
+                [
+                    "order" => $topicTaskCount - 1,
+                    "timestamp" => date('Y-m-d H:i:s')
+                ]
+            )
+                ->andWhere([
+                    "id" => $newId
+                ])
+                ->execute();
         }
+
+        $this->queryFactory->newClone(
+            "module",
+            ["task_id" => $oldId],
+            [
+                "name",
+                "order",
+                "is_main",
+                "sync_public_participant",
+                "parameter"
+            ],
+            "task_id",
+            $newId
+        );
+
+        $this->queryFactory->newClone(
+            "level",
+            ["task_id" => $oldId, "participant_id" => null],
+            [
+                "type",
+                "media_id",
+                "name",
+                "description",
+                "is_active",
+                "order",
+                "parameter"
+            ],
+            "task_id",
+            $newId
+        );
 
         $ideaRepository = new IdeaRepository($this->queryFactory);
         $ideaRepository->setAuthorisation($this->getAuthorisation());
         $ideaMapping = [];
 
-        $rows_ideas = $this->queryFactory->newSelect("idea")
-            ->select([
-                "id"
-            ])
-            ->andWhere([
-                "task_id" => $oldId,
-            ])
+        $ideas = array_column($this->queryFactory->newSelect("idea")
+            ->select(["id"])
+            ->andWhere(["task_id" => $oldId])
             ->whereNull("participant_id")
             ->execute()
-            ->fetchAll("assoc");
-        if (is_array($rows_ideas) and sizeof($rows_ideas) > 0) {
-            foreach ($rows_ideas as $resultItem) {
-                $reader = new ArrayReader($resultItem);
-                $oldIdeaId = $reader->findString("id");
-                if ($oldIdeaId) {
-                    $newIdeaId = $ideaRepository->clone($oldIdeaId, $newId, false);
-                    $ideaMapping[$oldIdeaId] = $newIdeaId;
-                }
+            ->fetchAll("assoc"), "id");
+        if (sizeof($ideas) > 0) {
+            foreach ($ideas as $oldIdeaId) {
+                $newIdeaId = $ideaRepository->clone($oldIdeaId, $newId, false, $batchId);
+                $ideaMapping[$oldIdeaId] = $newIdeaId;
             }
         }
 
@@ -607,8 +704,7 @@ class TaskRepository implements RepositoryInterface
                     $oldCategoryId = $reader->findString("category_idea_id");
                     $oldSubId = $reader->findString("sub_idea_id");
                     $order = $reader->findString("order");
-                    if (
-                        $oldCategoryId &&
+                    if ($oldCategoryId &&
                         $oldSubId &&
                         array_key_exists($oldCategoryId, $ideaMapping) &&
                         array_key_exists($oldSubId, $ideaMapping)
@@ -619,6 +715,43 @@ class TaskRepository implements RepositoryInterface
                                 "category_idea_id" => $ideaMapping[$oldCategoryId],
                                 "sub_idea_id" => $ideaMapping[$oldSubId],
                                 "order" => $order
+                            ]
+                        )
+                            ->execute()
+                            ->rowCount();
+                    }
+                }
+            }
+
+            $rows_references = $this->queryFactory->newSelect("idea")
+                ->select([
+                    "id",
+                    "reference_id"
+                ])
+                ->whereNotNull("reference_id")
+                ->whereInList("id", array_keys($ideaMapping))
+                ->execute()
+                ->fetchAll("assoc");
+
+            if (is_array($rows_references) and sizeof($rows_references) > 0) {
+                foreach ($rows_references as $resultItem) {
+                    $reader = new ArrayReader($resultItem);
+                    $oldIdeaId = $reader->findString("id");
+                    $oldIdeaRefId = $reader->findString("reference_id");
+                    if ($oldIdeaId &&
+                        $oldIdeaRefId &&
+                        array_key_exists($oldIdeaId, $ideaMapping) &&
+                        array_key_exists($oldIdeaRefId, $ideaMapping)
+                    ) {
+                        $this->queryFactory->newUpdate(
+                            "idea",
+                            [
+                                "reference_id" => $ideaMapping[$oldIdeaRefId],
+                                "timestamp" => date('Y-m-d H:i:s')
+                            ]
+                        )
+                            ->andWhere([
+                                "id" => $ideaMapping[$oldIdeaId]
                             ])
                             ->execute()
                             ->rowCount();
@@ -626,61 +759,114 @@ class TaskRepository implements RepositoryInterface
                 }
             }
         }
-    }
 
-    /**
-     * correct task parameter after cloning
-     * @param string $taskId task id
-     */
-    public function correctParameter(string $taskId): void
-    {
-        $parameter = $this->queryFactory->newSelect("task")
-            ->select([
-                "parameter"
-            ])
-            ->andWhere([
-                "id" => $taskId,
-            ])
+        // questions (quiz family) are cloned independent of ideas
+        $questions = array_column($this->queryFactory->newSelect("question")
+            ->select(["id"])
+            ->andWhere(["task_id" => $oldId])
             ->execute()
-            ->fetchColumn(0);
-
-        if (!is_string($parameter) || strlen($parameter) === 0) {
-            return;
-        }
-
-        $newSessionId = $this->queryFactory->newSelect("task")
-            ->select([
-                "topic.session_id"
-            ])
-            ->innerJoin("topic", "topic.id = task.topic_id")
-            ->andWhere([
-                "task.id" => $taskId,
-            ])
-            ->execute()
-            ->fetchColumn(0);
-
-        $query = $this->queryFactory->newSelect("clone_helper");
-        $query->select([
-            "clone_helper.*"
-        ])
-            ->innerJoin("selection_view", "clone_helper.target_id = selection_view.id")
-            ->innerJoin("topic", "topic.id = selection_view.topic_id")
-            ->andWhere(["topic.session_id" => $newSessionId]);
-        $rows_input_mapping = $query->execute()->fetchAll("assoc");
-
-        if (is_array($rows_input_mapping) and sizeof($rows_input_mapping) > 0) {
-            foreach ($rows_input_mapping as $mappingItem) {
-                $reader = new ArrayReader($mappingItem);
-                $targetId = $reader->findString("target_id");
-                $sourceId = $reader->findString("source_id");
-                $parameter = str_replace($sourceId, $targetId, $parameter);
+            ->fetchAll("assoc"), "id");
+        if (sizeof($questions) > 0) {
+            $questionRepository = new QuestionRepository($this->queryFactory);
+            $questionRepository->setAuthorisation($this->getAuthorisation());
+            foreach ($questions as $oldQuestionId) {
+                $questionRepository->clone($oldQuestionId, $newId, true, $batchId);
             }
         }
 
-        $this->queryFactory
-            ->newUpdate("task", ["parameter" => $parameter])
-            ->andWhere(["id" => $taskId])
+        $this->queryFactory->newClone(
+            "task_input",
+            ["task_id" => $oldId],
+            [
+                "input_task_id",
+                "input_idea_id",
+                "max_count",
+                "filter",
+                "order",
+            ],
+            "task_id",
+            $newId
+        );
+    }
+
+    /**
+     * Correct task parameter after cloning
+     * @param string $taskId Task id
+     * @param string $batchId The batch id the clone belongs to
+     */
+    public function correctParameter(string $taskId, string $batchId): void
+    {
+        $subQueryInputUpdate = $this->queryFactory->newSelect("clone_helper")
+            ->select(["clone_helper.target_id"])
+            ->andWhere([
+                "clone_helper.batch_id" => $batchId,
+                "clone_helper.table_name" => "task"
+            ])
+            ->where([
+                function ($exp, $q) {
+                    return $exp->equalFields("task_input.input_task_id", "clone_helper.source_id");
+                },
+            ]);
+
+        $this->queryFactory->newUpdate("task_input", ["input_task_id" => $subQueryInputUpdate])
+            ->andWhere([
+                "task_input.task_id" => $taskId
+            ])
+            ->andWhere(function ($exp, $q) use ($subQueryInputUpdate) {
+                return $exp->exists($subQueryInputUpdate);
+            })
             ->execute();
+
+        $subQueryInputUpdate = $this->queryFactory->newSelect("clone_helper")
+            ->select(["clone_helper.target_id"])
+            ->andWhere([
+                "clone_helper.batch_id" => $batchId,
+                "clone_helper.table_name" => "idea"
+            ])
+            ->where([
+                function ($exp, $q) {
+                    return $exp->equalFields("task_input.input_idea_id", "clone_helper.source_id");
+                },
+            ]);
+
+        $this->queryFactory->newUpdate("task_input", ["input_idea_id" => $subQueryInputUpdate])
+            ->andWhere([
+                "task_input.task_id" => $taskId
+            ])
+            ->andWhere(function ($exp, $q) use ($subQueryInputUpdate) {
+                return $exp->exists($subQueryInputUpdate);
+            })
+            ->execute();
+
+
+        /*$query = $this->queryFactory->newSelect("task_input")
+            ->select([
+                "new_task_input.target_id AS input_task_id",
+                "new_idea_input.target_id AS input_idea_id",
+            ])
+            ->join([
+                "new_task_input" => [
+                    "table" => "clone_helper",
+                    "type" => "LEFT",
+                    "conditions" => [
+                        "task_input.input_task_id = new_task_input.source_id",
+                        "new_task_input.batch_id" => $batchId,
+                        "new_task_input.table_name" => "task"
+                    ],
+                ],
+                "new_idea_input" => [
+                    "table" => "clone_helper",
+                    "type" => "LEFT",
+                    "conditions" => [
+                        "task_input.input_idea_id = new_task_input.source_id",
+                        "new_idea_input.batch_id" => $batchId,
+                        "new_idea_input.table_name" => "idea"
+                    ],
+                ],
+            ])
+            ->andWhere([
+                "task_input.task_id" => $taskId
+            ]);*/
     }
 
     /**
@@ -696,10 +882,9 @@ class TaskRepository implements RepositoryInterface
             "keywords",
             "parameter",
             "order",
-            "state",
-            "dependenceStart",
-            "dependenceDuration"
-            //"active_module_id"
+            "is_active",
+            "dependence_start",
+            "dependence_duration",
         ];
     }
 }

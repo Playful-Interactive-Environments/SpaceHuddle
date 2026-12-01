@@ -4,7 +4,6 @@ namespace App\Domain\Module\Service;
 
 use App\Domain\Base\Service\ValidatorTrait;
 use App\Domain\Module\Repository\ModuleRepository;
-use App\Domain\Module\Type\ModuleState;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
@@ -40,13 +39,7 @@ class ModuleValidator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
             ->requirePresence("id", "update", "Required: This field is required")
             ->notEmptyString("name", "Empty: This field cannot be left empty")
-            ->requirePresence("name", "create", "Required: This field is required")
-            ->add("state", "custom", [
-                "rule" => function ($value) {
-                    return self::isTypeOption($value, ModuleState::class);
-                },
-                "message" => "Type: Wrong module state."
-            ]);
+            ->requirePresence("name", "create", "Required: This field is required");
     }
 
     /**

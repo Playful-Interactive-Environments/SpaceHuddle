@@ -33,7 +33,7 @@ class VoteData
     public ?int $rating;
 
     /**
-     * Weighting of the idea.
+     * Detailed (decimal) rating of the idea, e.g. the play time or a weighted rating.
      * @var float|null
      * @OA\Property()
      */
@@ -69,7 +69,8 @@ class VoteData
         $this->id = $reader->findString("id");
         $this->ideaId = $reader->findString("idea_id");
         $this->rating = $reader->findInt("rating");
-        $this->detailRating = $reader->findFloat("detail_rating");
+        $detailRating = $data["detail_rating"] ?? null;
+        $this->detailRating = is_numeric($detailRating) ? (float)$detailRating : null;
         $this->parameter = (object)json_decode($reader->findString("parameter") ?? "{}");
         $this->timestamp = $reader->findString("timestamp");
         $this->avatar = new AvatarData($data);

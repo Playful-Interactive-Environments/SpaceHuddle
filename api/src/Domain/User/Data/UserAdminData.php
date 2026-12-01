@@ -33,10 +33,17 @@ final class UserAdminData
 
     /**
      * EMail is confirmed.
-     * @var bool|null
+     * @var bool
      * @OA\Property()
      */
-    public ?bool $confirmed = null;
+    public bool $confirmed;
+
+    /**
+     * Was the user invited?
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $invited;
 
     /**
      * Own sessions count.
@@ -62,7 +69,8 @@ final class UserAdminData
         $this->id = $reader->findString("id");
         $this->username = $reader->findString("username");
         $this->creationDate = $reader->findString("creation_date");
-        $this->confirmed = $reader->findBool("confirmed");
+        $this->confirmed = $reader->findBool("confirmed", false) ?? false;
+        $this->invited = $reader->findBool("invited", false) ?? false;
         $this->ownSessions = $reader->findInt("own_sessions");
         $this->sharedSessions = $reader->findInt("shared_sessions");
     }

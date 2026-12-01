@@ -4,12 +4,9 @@ namespace App\Domain\Task\Service;
 
 use App\Domain\Base\Service\ValidatorTrait;
 use App\Domain\Task\Repository\TaskRepository;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
-use Selective\Validation\Exception\ValidationException;
-use Selective\Validation\ValidationResult;
 
 /**
  * Task validation service.
@@ -50,12 +47,6 @@ class TaskValidator
                     return self::isTypeOption($value, TaskType::class);
                 },
                 "message" => "Type: Wrong task type."
-            ])
-            ->add("state", "custom", [
-                "rule" => function ($value) {
-                    return self::isTypeOption($value, TaskState::class);
-                },
-                "message" => "Type: Wrong task state."
             ]);
     }
 
@@ -71,14 +62,6 @@ class TaskValidator
             $this->validationFactory->createValidator()
                 ->notEmptyString("taskId", "Empty: This field cannot be left empty")
                 ->requirePresence("taskId", message: "Required: This field is required")
-                ->notEmptyArray("state", "Empty: This field cannot be left empty")
-                ->requirePresence("state", message: "Required: This field is required")
-                ->add("state", "custom", [
-                    "rule" => function ($value) {
-                        return self::isTypeOption($value, TaskState::class);
-                    },
-                    "message" => "Type: Wrong task state."
-                ])
         );
     }
 }

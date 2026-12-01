@@ -2,7 +2,6 @@
 
 namespace App\Test\TestCase\Action\Action04Task;
 
-use App\Domain\Task\Type\TaskState;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;

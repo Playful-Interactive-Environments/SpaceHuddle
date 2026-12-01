@@ -31,16 +31,35 @@ class AvatarData
     public ?string $symbol;
 
     /**
+     * The avatar nickname.
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $nickname;
+
+    /**
+     * The avatar points.
+     * @var int|null
+     * @OA\Property()
+     */
+    public ?int $points;
+
+    /**
      * The constructor.
      *
      * @param array $data The data
      */
-    public function __construct(array $data = [])
+    public function __construct(array $data = [], string $prefix = "")
     {
         $reader = new ArrayReader($data);
-        $this->id = $reader->findString("participant_id");
-        $this->color = $reader->findString("color");
-        $this->symbol = $reader->findString("symbol");
+        $this->id = $reader->findString($prefix . "participant_id");
+        $this->color = $reader->findString($prefix . "color");
+        $this->symbol = $reader->findString($prefix . "symbol");
+        if (!$this->id && $this->color && $this->symbol) {
+            $this->id = $reader->findString($prefix . "id");
+        }
+        $this->nickname = $reader->findString($prefix . "nickname");
+        $this->points = $reader->findInt($prefix . "points_earned");
     }
 
     public function toString() {

@@ -4,7 +4,7 @@
 namespace App\Action\User;
 
 use App\Domain\User\Service\UserForgetPassword;
-use App\Domain\User\Service\UserUpdater;
+use App\Domain\User\Service\UserUpdaterPassword;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
 

@@ -68,33 +68,24 @@ $settings["db"] = [
     ],
 ];
 
-// Phoenix settings
-$settings["phoenix"] = [
-    "migration_dirs" => [
-        "first" => __DIR__ . "/../resources/migrations",
+// Doctrine migrations settings
+// Usage: php bin/console doctrine:migrations:migrate
+// The database connection is taken from $settings["db"].
+$settings["migrations"] = [
+    "table_storage" => [
+        "table_name" => "doctrine_migration_versions",
+        "version_column_name" => "version",
+        "version_column_length" => 191,
+        "executed_at_column_name" => "executed_at",
+        "execution_time_column_name" => "execution_time",
     ],
-    "environments" => [
-        "local" => [
-            "adapter" => "mysql",
-            "host" => "127.0.0.1",
-            "port" => 3306,
-            "username" => "root",
-            "password" => "",
-            "db_name" => "slim_skeleton_dev",
-            "charset" => "utf8",
-        ],
-        "local2" => [
-            "adapter" => "mysql",
-            "host" => "127.0.0.1",
-            "port" => 3306,
-            "username" => "root",
-            "password" => "root",
-            "db_name" => "slim_skeleton_diff",
-            "charset" => "utf8",
-        ],
+    "migrations_paths" => [
+        "App\\Migrations" => __DIR__ . "/../migrations",
     ],
-    "default_environment" => "local",
-    "log_table_name" => "phoenix_log",
+    "all_or_nothing" => false,
+    "transactional" => false,
+    "check_database_platform" => true,
+    "organize_migrations" => "none",
 ];
 
 // JWT settings

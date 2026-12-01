@@ -15,16 +15,13 @@ use Fig\Http\Message\StatusCodeInterface;
  *   summary="Create a new voting for the task by the logged-in participant.",
  *   tags={"Vote"},
  *   @OA\Parameter(in="path", name="taskId", description="ID of the task", required=true),
- *   @OA\RequestBody(
- *     @OA\MediaType(
- *       mediaType="application/json",
- *       @OA\Schema(required={"ideaId", "rating"},
- *         @OA\Property(property="ideaId", type="string"),
- *         @OA\Property(property="rating", type="integer", format="int"),
- *         @OA\Property(property="detailRating", type="number", format="float")
+ *     @OA\RequestBody(
+ *       required=true,
+ *       @OA\MediaType(
+ *           mediaType="application/json",
+ *           @OA\Schema(ref="#/components/schemas/VoteData")
  *       )
- *     )
- *   ),
+ *     ),
  *   @OA\Response(response="200", description="Success",
  *     @OA\JsonContent(ref="#/components/schemas/VoteData"),
  *   ),

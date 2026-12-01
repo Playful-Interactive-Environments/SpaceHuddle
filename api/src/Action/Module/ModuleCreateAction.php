@@ -16,18 +16,13 @@ use Fig\Http\Message\StatusCodeInterface;
  *   summary="Create a new module for the task.",
  *   tags={"Module"},
  *   @OA\Parameter(in="path", name="taskId", description="ID of the task", required=true),
- *   @OA\RequestBody(
- *     @OA\MediaType(
- *       mediaType="application/json",
- *       @OA\Schema(required={"name"},
- *         @OA\Property(property="name", type="string"),
- *         @OA\Property(property="order", type="integer"),
- *         @OA\Property(property="state", type="string"),
- *         @OA\Property(property="syncPublicParticipant", type="boolean"),
- *         @OA\Property(property="parameter", type="object", format="json"),
+ *     @OA\RequestBody(
+ *       required=true,
+ *       @OA\MediaType(
+ *           mediaType="application/json",
+ *           @OA\Schema(ref="#/components/schemas/ModuleData")
  *       )
- *     )
- *   ),
+ *     ),
  *   @OA\Response(response="200", description="Success",
  *     @OA\JsonContent(ref="#/components/schemas/ModuleData"),
  *   ),

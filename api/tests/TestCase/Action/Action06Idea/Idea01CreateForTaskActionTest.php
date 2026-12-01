@@ -10,7 +10,7 @@ use Monolog\Test\TestCase;
 /**
  * Test.
  *
- * @coversDefaultClass \App\Action\Idea\IdeaCreateForTaskAction
+ * @coversDefaultClass \App\Action\Idea\IdeaCreateAction
  */
 class Idea01CreateForTaskActionTest extends TestCase
 {

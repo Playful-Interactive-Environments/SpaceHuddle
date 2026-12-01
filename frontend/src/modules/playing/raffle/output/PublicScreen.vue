@@ -49,7 +49,6 @@ import { IModeratorContent } from '@/types/ui/IModeratorContent';
 import * as taskParticipantService from '@/services/task-participant-service';
 import * as cashService from '@/services/cash-service';
 import * as taskService from '@/services/task-service';
-import * as ideaService from '@/services/idea-service';
 import { Task } from '@/types/api/Task';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
@@ -58,7 +57,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import LotteryMachine from '@/modules/playing/raffle/atoms/LotteryMachine.vue';
 import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { RaffleCondition } from '../types/RaffleCondition';
-import { Idea } from '@/types/api/Idea';
+import { TaskWinner } from '@/services/task-participant-service';
 
 @Options({
   components: {
@@ -106,10 +105,8 @@ export default class PublicScreen extends Vue implements IModeratorContent {
       60 * 60
     );
 
-    ideaService.registerGetIdeasForTask(
+    taskParticipantService.registerGetWinners(
       this.taskId,
-      null,
-      null,
       this.updateIdeas,
       this.authHeaderTyp,
       60 * 60
@@ -172,36 +169,23 @@ export default class PublicScreen extends Vue implements IModeratorContent {
   }
 
   raffleCount = 0;
-  updateIdeas(ideas: Idea[]): void {
+  updateIdeas(ideas: TaskWinner[]): void {
     this.winnerList = [];
     this.raffleList = [];
     this.raffleCount = 0;
     if (ideas.length > 0) {
       this.raffleCount =
-        ideas.sort((a, b) => b.parameter.raffle - a.parameter.raffle)[0]
-          .parameter.raffle + 1;
+        ideas.sort((a, b) => b.raffle - a.raffle)[0].raffle + 1;
       this.winnerList.push(
         ...ideas
-          .sort((a, b) => a.order - b.order)
-          .map((item) => {
-            return {
-              id: item.parameter.participant,
-              color: item.parameter.color,
-              symbol: item.parameter.symbol,
-            } as Avatar;
-          })
+          .sort((a, b) => a.count - b.count)
+          .map((item) => item.avatar)
       );
       for (let i = 0; i <= this.raffleCount; i++) {
         this.raffleList[i] = ideas
-          .filter((item) => item.parameter.raffle === i)
-          .sort((a, b) => a.order - b.order)
-          .map((item) => {
-            return {
-              id: item.parameter.participant,
-              color: item.parameter.color,
-              symbol: item.parameter.symbol,
-            } as Avatar;
-          });
+          .filter((item) => item.raffle === i)
+          .sort((a, b) => a.count - b.count)
+          .map((item) => item.avatar);
       }
     }
     this.raffleList[this.raffleCount] = [];
@@ -218,18 +202,16 @@ export default class PublicScreen extends Vue implements IModeratorContent {
   lotteryDone(avatar: Avatar): void {
     this.winnerList.push(avatar);
     this.raffleList[this.raffleCount].push(avatar);
-    ideaService.postIdea(
+    taskParticipantService.putWinner(
       this.taskId,
+      avatar.id,
       {
-        keywords: avatar.id,
-        parameter: {
-          participant: avatar.id,
-          color: avatar.color,
-          symbol: avatar.symbol,
-          count: this.winnerList.length,
-          raffle: this.raffleCount,
-        },
+        color: avatar.color,
+        symbol: avatar.symbol,
+        count: this.winnerList.length,
+        raffle: this.raffleCount,
       },
+      true,
       this.authHeaderTyp
     );
   }

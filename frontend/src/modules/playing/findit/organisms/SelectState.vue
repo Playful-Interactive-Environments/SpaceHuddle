@@ -129,7 +129,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import * as cashService from '@/services/cash-service';
 import * as authService from '@/services/auth-service';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
@@ -198,7 +198,7 @@ export default class SelectState extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      ideaService.registerGetIdeasForTask(
+      levelService.registerGetIdeasForTask(
         this.taskId,
         null,
         null,

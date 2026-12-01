@@ -53,38 +53,6 @@ class IdeaValidator
     }
 
     /**
-     * Topic validator.
-     * @param array<string, mixed> $data The data
-     * @param array $validStates Valid states
-     * @param bool $validTimer Valid if timer is active
-     * @return void
-     * @throws GenericException
-     */
-    public function validateTopic(array $data, array $validStates, bool $validTimer = false): void
-    {
-        $this->validateEntity(
-            $data,
-            $this->validationFactory->createValidator()
-                ->notEmptyString("topicId", "Empty: This field cannot be left empty")
-                ->requirePresence("topicId", message: "Required: This field is required")
-                ->add("order", "custom", [
-                    "rule" => function ($value) {
-                        return self::isTypeOption($value, IdeaSortOrder::class);
-                    },
-                    "message" => "Type: Wrong sort order."
-                ])
-        );
-
-        $topicId = $data["topicId"];
-        $taskID = $this->repository->getTopicTask($topicId, $validStates, $validTimer);
-        if (!isset($taskID)) {
-            $result = new ValidationResult();
-            $result->addError("topicId", "NotValid: Topic has no active BRAINSTORMING task.");
-            throw new ValidationException("Please check your input", $result);
-        }
-    }
-
-    /**
      * Validate create.
      *
      * @param array<string, mixed> $data The data

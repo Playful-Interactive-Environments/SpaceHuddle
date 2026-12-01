@@ -32,9 +32,9 @@ class SelectionIdeaCreator
     protected function serviceExecution(
         array $data
     ): array|object|null {
-        $selectionId = $data["selectionId"];
+        $taskId = $data["taskId"];
         $ideas = $data["ideas"];
-        $this->repository->addIdeas($selectionId, $ideas);
+        $this->repository->addIdeas($taskId, $ideas);
         return (object)[
             "state" => "Success",
             "message" => "Ideas were successfully added."

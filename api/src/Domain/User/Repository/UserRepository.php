@@ -7,6 +7,7 @@ use App\Domain\Base\Repository\EncryptTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
+use App\Domain\Base\Service\MailTrait;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\User\Data\UserAdminData;
 use App\Domain\User\Data\UserData;
@@ -24,6 +25,7 @@ final class UserRepository implements RepositoryInterface
         RepositoryTrait::insert as private genericInsert;
         RepositoryTrait::update as private genericUpdate;
     }
+    use MailTrait;
 
     /**
      * The constructor.
@@ -56,8 +58,20 @@ final class UserRepository implements RepositoryInterface
      */
     public function insert(object $data, bool $insertDependencies = true): object|null
     {
-        $data->password = self::encryptText($data->password);
-        return $this->genericInsert($data, $insertDependencies);
+        $user = $this->getUserByName($data->username);
+        if ($user && !$user->confirmed && $user->invited) {
+            $row = [
+                "id" => $user->id,
+                "password" => self::encryptText($data->password),
+                "language" => $data->language,
+                "invited" => 0,
+                "timestamp" => date('Y-m-d H:i:s')
+            ];
+            return $this->genericUpdate($row);
+        } else {
+            $data->password = self::encryptText($data->password);
+            return $this->genericInsert($data, $insertDependencies);
+        }
     }
 
     /**
@@ -85,6 +99,39 @@ final class UserRepository implements RepositoryInterface
             $sessionRepository->setAuthorisation(AuthorisationData::instanceFromUserId($id));
             $sessionRepository->createFromTemplate($data);
         }
+    }
+
+    /**
+     * Invite a user to participate in a session.
+     * @param string $username The email that should be invited.
+     * @return string The user ID
+     * @throws GenericException
+     */
+    public function inviteUser(string $username): string
+    {
+        $id = uuid_create();
+
+        $row = [
+            "id" => $id,
+            "username" => $username,
+            "password" => '',
+            "role" => UserRoleType::USER,
+            "confirmed" => 0,
+            "invited" => 1,
+        ];
+
+        $this->queryFactory->newInsert($this->getEntityName(), $row)
+            ->execute();
+
+        /*$this->sendMailWithTokenUrl(
+            $username,
+            "You have been invited to a session in #application",
+            "Click this link to confirm the invitation.",
+            "confirm invitation",
+            "invite",
+            "invite",
+        );*/
+        return $id;
     }
 
     /**
@@ -138,7 +185,28 @@ final class UserRepository implements RepositoryInterface
      */
     public function confirmUser(string $id): void
     {
-        $this->queryFactory->newUpdate("user", ["confirmed" => 1])
+        $this->queryFactory->newUpdate("user", ["confirmed" => 1, "timestamp" => date('Y-m-d H:i:s')])
+            ->andWhere(["id" => $id, "invited" => 0])
+            ->execute();
+    }
+
+    /**
+     * Confirm invitation.
+     * @param string $id The userId
+     * @param object $data The user data
+     * @throws GenericException
+     */
+    public function confirmInvitation(string $id, object $data): void
+    {
+        $this->queryFactory->newUpdate(
+            "user",
+            [
+                "confirmed" => 1,
+                "invited" => 0,
+                "password" => self::encryptText($data->password),
+                "timestamp" => date('Y-m-d H:i:s')
+            ]
+        )
             ->andWhere(["id" => $id])
             ->execute();
     }
@@ -166,7 +234,8 @@ final class UserRepository implements RepositoryInterface
     {
         $row = [
             "id" => $data->id,
-            "password" => self::encryptText($data->password)
+            "password" => self::encryptText($data->password),
+            "timestamp" => date('Y-m-d H:i:s')
         ];
         return $this->genericUpdate($row);
     }
@@ -180,7 +249,13 @@ final class UserRepository implements RepositoryInterface
      */
     public function resetPassword(string $username,  string $password): object|null
     {
-        $this->queryFactory->newUpdate("user", ["password" => self::encryptText($password)])
+        $this->queryFactory->newUpdate(
+            "user",
+            [
+                "password" => self::encryptText($password),
+                "timestamp" => date('Y-m-d H:i:s')
+            ]
+        )
             ->andWhere(["username" => $username])
             ->execute();
         return $this->getUserByName($username);
@@ -194,7 +269,7 @@ final class UserRepository implements RepositoryInterface
      */
     public function confirmEmail(string $username): object|null
     {
-        $this->queryFactory->newUpdate("user", ["confirmed" => 1])
+        $this->queryFactory->newUpdate("user", ["confirmed" => 1, "timestamp" => date('Y-m-d H:i:s')])
             ->andWhere(["username" => $username])
             ->execute();
         return $this->getUserByName($username);
@@ -203,12 +278,20 @@ final class UserRepository implements RepositoryInterface
     /**
      * Check user ID.
      * @param string $username The username.
+     * @param bool $checkInvitation Invited user can register them self
      * @return bool True if exists
      * @throws GenericException
      */
-    public function existsUsername(string $username): bool
+    public function existsUsername(string $username, bool $checkInvitation = false): bool
     {
-        return self::exists(["username" => $username]);
+        $condition = ["username" => $username];
+        if ($checkInvitation) {
+            $condition = [
+                "username" => $username,
+                "(invited != 1 or confirmed = 1)"
+            ];
+        }
+        return self::exists($condition);
     }
 
     /**
@@ -278,28 +361,25 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Update entity row.
-     * @param object|array $data The entity to change.
+     * @param string|null $language The preferred language
      * @return object|null The result entity.
      */
-    public function updateParameter(object|array $data): ?object
+    public function updateLanguage(string|null $language = null): ?object
     {
-        if (!is_array($data)) {
-            $usedKeys = array_values($this->translateKeys((array)$data));
+        $authorisation = $this->getAuthorisation();
+        if ($authorisation->isUser()) {
             $data = [
-                "id" => $data->id ?? null,
-                "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
+                "language" => $language ?? null,
+                "timestamp" => date('Y-m-d H:i:s')
             ];
+
+            $this->queryFactory->newUpdate($this->getEntityName(), $data)
+                ->andWhere(["id" => $authorisation->id])
+                ->execute();
+
+            return $this->getById($authorisation->id);
         }
-
-        $id = $data["id"];
-        unset($data["id"]);
-        $data["modification_date"] = date('Y-m-d H:i:s');
-
-        $this->queryFactory->newUpdate($this->getEntityName(), $data)
-            ->andWhere(["id" => $id])
-            ->execute();
-
-        return $this->getById($id);
+        return null;
     }
 
 
@@ -311,10 +391,11 @@ final class UserRepository implements RepositoryInterface
     protected function formatDatabaseInput(object $data): array
     {
         return [
-            "id" => $data->id,
-            "username" => $data->username,
-            "password" => $data->password,
-            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
+            "id" => $data->id ?? null,
+            "username" => $data->username ?? null,
+            // never default the password: an update without password must not reset it
+            "password" => $data->password ?? null,
+            "language" => $data->language ?? null,
         ];
     }
 }

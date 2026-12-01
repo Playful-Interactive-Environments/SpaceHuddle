@@ -5,7 +5,6 @@ namespace App\Domain\Base\Repository;
 
 use App\Domain\Base\Data\ModificationData;
 use Cake\Database\Query;
-use Selective\ArrayReader\ArrayReader;
 
 /**
  * Trait that provides the update database entries functionality.
@@ -40,9 +39,9 @@ trait ModificationTrait
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["modification_date"])
+        $query->select(["timestamp"])
             ->andWhere($conditions)
-            ->order(["modification_date" => "DESC"]);
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
@@ -59,10 +58,10 @@ trait ModificationTrait
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
 
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["modification_date"])
+        $query->select(["timestamp"])
             ->andWhere($conditions)
             ->andWhere($authorisation_conditions)
-            ->order(["modification_date" => "DESC"]);
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }

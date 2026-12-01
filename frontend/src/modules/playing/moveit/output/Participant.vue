@@ -105,7 +105,7 @@ import * as turf from '@turf/turf';
 import * as particleStateUtil from '@/modules/playing/moveit/utils/particleState';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import { Vote } from '@/types/api/Vote';
 import EndpointType from '@/types/enum/EndpointType';
 
@@ -288,7 +288,7 @@ export default class Participant extends Vue {
       500
     );
 
-    votingService.registerGetVotes(
+    levelService.registerGetVotes(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -632,10 +632,8 @@ export default class Participant extends Vue {
           highScore.parameter.consumption = consumption(this.trackingData);
           highScore.parameter.persons = persons(this.trackingData);
         }
-        await votingService.putVote(highScore).then(() => {
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+        await levelService.putVote(this.taskId, highScore).then(() => {
+          levelService.refreshVotes(this.taskId);
         });
       }
     } else {
@@ -650,7 +648,7 @@ export default class Participant extends Vue {
         consumption: consumption(this.trackingData),
         persons: persons(this.trackingData),
       };
-      await votingService
+      await levelService
         .postVote(this.taskId, {
           rating: successRate,
           detailRating: successStatus,
@@ -658,9 +656,7 @@ export default class Participant extends Vue {
         })
         .then((vote) => {
           this.myHighScoreList.push(vote);
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+          levelService.refreshVotes(this.taskId);
         });
     }
   }

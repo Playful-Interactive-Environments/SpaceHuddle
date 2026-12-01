@@ -3,17 +3,17 @@
 namespace App\Domain\Idea\Repository;
 
 use App\Data\AuthorisationData;
+use App\Domain\Answer\Data\AnswerData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Idea\Data\IdeaData;
+use App\Domain\Idea\Data\IdeaTagResultData;
 use App\Domain\Idea\Type\IdeaSortOrder;
-use App\Domain\Selection\Repository\SelectionRepository;
-use App\Domain\Task\Data\TaskData;
 use App\Domain\Task\Repository\TaskRepository;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\QueryFactory;
+use Cake\Database\Query;
 
 /**
  * Repository
@@ -75,9 +75,11 @@ class IdeaRepository implements RepositoryInterface
         $authorisation = $this->getAuthorisation();
         $conditions = ["id" => $id];
         if ($authorisation->isParticipant()) {
-            if ($isPlayingTask == 0)
+            if ($isPlayingTask == 0) {
                 $conditions["participant_id"] = $authorisation->id;
-            else array_push($conditions,"participant_id IS NOT NULL");;
+            } else {
+                array_push($conditions, "participant_id IS NOT NULL");
+            }
         }
         return $this->getAuthorisationRoleFromCondition($id, $conditions);
     }
@@ -120,73 +122,64 @@ class IdeaRepository implements RepositoryInterface
         /*if ($authorisation->isParticipant()) {
             $authorisation_conditions = [
                 "idea.participant_id" => $authorisation->id,
-                "task.state IN" => [
-                    strtoupper(TaskState::ACTIVE),
-                    strtoupper(TaskState::READ_ONLY)
-                ]
+                "task.is_active" => 1
             ];
         }*/
         return $authorisation_conditions;
     }
 
     /**
-     * Get entity.
+     * Get entity query.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param string|null $orderType Order by type.
-     * @return IdeaData|array<IdeaData>|null The result entity(s).
+     * @param bool $fromSelection Get idea list from selection.
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = [], ?string $refId = null, ?string $orderType = null): null|IdeaData|array
-    {
+    protected function getQuery(
+        array $conditions = [],
+        array $sortConditions = [],
+        ?string $refId = null,
+        ?string $orderType = null,
+        bool $fromSelection = false
+    ): Query {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
         $orderType = strtolower($orderType ?? "");
 
+        $taskIdColumn = "idea.task_id";
+        if ($fromSelection) {
+            $taskIdColumn = "idea_selection.task_id";
+        }
+
         $defaultColumns = [
             "idea.id",
+            $taskIdColumn,
+            "idea.reference_id",
             "idea.keywords",
             "idea.description",
-            "idea.image_timestamp",
-            "idea.link",
             "idea.order",
+            "idea.color",
             "idea.parameter",
-            "idea.participant_id",
             "idea.state",
-            "idea.task_id",
+            "IFNULL(idea_media_state.media_count, 0) AS media_count",
+            "idea_media_state.media_timestamp",
             "idea.timestamp",
-            "GROUP_CONCAT(participant.symbol) AS symbol",
-            "GROUP_CONCAT(participant.color) AS color",
+            "GROUP_CONCAT(participant.symbol) AS participant_symbol",
+            "GROUP_CONCAT(participant.color) AS participant_color",
+            "GROUP_CONCAT(participant.nickname) AS participant_nickname",
             "participant.id AS participant_id",
             "COUNT(*) AS count"
         ];
 
-        if ($authorisation->isParticipant()) {
-            $defaultColumns = [
-                "idea.id",
-                "idea.keywords",
-                "idea.description",
-                "idea.image_timestamp",
-                "idea.link",
-                "idea.order",
-                "idea.parameter",
-                "idea.participant_id",
-                "idea.state",
-                "idea.task_id",
-                "idea.timestamp",
-                "MAX(participant.symbol) AS symbol",
-                "MAX(participant.color) AS color",
-                "MAX(participant.id) AS participant_id",
-                "COUNT(*) AS count"
-            ];
-        }
-
         $query = $this->queryFactory->newSelect($this->getEntityName());
         if ($refId && $orderType == IdeaSortOrder::HIERARCHY) {
             $query->select(array_merge($defaultColumns, [
-                "hierarchy.category_idea_id as category_id",
+                "category.id as category_id",
                 "COALESCE(category.keywords, 'zzz') AS category",
+                "category.color AS category_color",
                 "category.parameter AS category_parameter",
                 "hierarchy.order AS hierarchy_order"
             ]));
@@ -203,18 +196,25 @@ class IdeaRepository implements RepositoryInterface
             $participantConditions["participant.id"] = $authorisation->id;
         }
 
-        $query->innerJoin("task", "task.id = idea.task_id")
+        if ($fromSelection) {
+            $query->innerJoin("idea_selection", "idea_selection.idea_id = idea.id");
+            if (array_key_exists("idea.task_id", $conditions)) {
+                $conditions["idea_selection.task_id"] = $conditions["idea.task_id"];
+                unset($conditions["idea.task_id"]);
+            }
+        }
+
+        $query->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->leftJoin("participant", $participantConditions)
-            ->whereInList("task.task_type", [$this->taskType, $this->taskTypeInformation, $this->taskTypePlaying])
             ->andWhere($authorisation_conditions)
             ->andWhere($conditions)
-            ->distinct(["idea.task_id", "idea.keywords", "idea.description", "idea.image", "idea.link"]);
+            ->distinct([$taskIdColumn, "idea.keywords", "idea.description", "idea.reference_id"]);
 
         if ($refId && $orderType == IdeaSortOrder::HIERARCHY) {
             $query
                 ->join([
                     "hierarchy" => [
-                        "table" => "hierarchy_task",
+                        "table" => "hierarchy",
                         "type" => "LEFT",
                         "conditions" => ["hierarchy.sub_idea_id = idea.id", "hierarchy.task_id" => $refId]
                     ]
@@ -237,28 +237,72 @@ class IdeaRepository implements RepositoryInterface
         if (count($sortConditions) > 0) {
             $query->order($sortConditions);
         }
-
-        $result = $this->fetchAll($query);
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $this->getDetails($resultItem, $authorisation);
-            }
-        } elseif (is_object($result)) {
-            $this->getDetails($result, $authorisation);
-        }
-        return $result;
+        return $query;
     }
 
     /**
-     * Set Properties
-     * @param AuthorisationData $authorisation Authorisation data
-     * @param IdeaData $data Idea data
+     * Get entity.
+     * @param array $conditions The WHERE conditions to add with AND.
+     * @param array $sortConditions The ORDER BY conditions.
+     * @param string|null $refId The referenced taskId for sorting by categories.
+     * @param string|null $orderType Order by type.
+     * @param bool $fromSelection Get idea list from selection.
+     * @return IdeaData|array<IdeaData>|null The result entity(s).
+     * @throws GenericException
      */
-    private function getDetails(IdeaData $data, AuthorisationData $authorisation): void
+    public function get(
+        array $conditions = [],
+        array $sortConditions = [],
+        ?string $refId = null,
+        ?string $orderType = null,
+        bool $fromSelection = false
+    ): null|IdeaData|array {
+        return $this->fetchData(
+            $this->getQuery($conditions, $sortConditions, $refId, $orderType, $fromSelection)
+        );
+    }
+
+    /**
+     * Get entity.
+     * @param array $conditions The WHERE conditions to add with AND.
+     * @param array $sortConditions The ORDER BY conditions.
+     * @param string|null $refId The referenced taskId for sorting by categories.
+     * @param string|null $orderType Order by type.
+     * @param bool $fromSelection Get idea list from selection.
+     * @return array<object> The result entity(s).
+     * @throws GenericException
+     */
+    public function getList(
+        array $conditions = [],
+        array $sortConditions = [],
+        ?string $refId = null,
+        ?string $orderType = null,
+        bool $fromSelection = false
+    ): array {
+        return $this->fetchList(
+            $this->getQuery($conditions, $sortConditions, $refId, $orderType, $fromSelection)
+        );
+    }
+
+    /**
+     * Add additional result properties
+     * @param IdeaData $data Idea data
+     * @throws GenericException
+     */
+    protected function addResultProperties(IdeaData $data): void
     {
+        $authorisation = $this->getAuthorisation();
         if ($authorisation->isParticipant()) {
             $data->isOwn = ($data->participantId == $authorisation->id);
         }
+
+        $query = $this->queryFactory->newSelect("idea_tag");
+        $query->select(["type", "name", "COUNT(participant_id) AS count"])
+            ->andWhere(["idea_id" => $data->id])
+            ->order(["type", "name"])
+            ->group(["type", "name"]);
+
+        $data->tags = $this->fetchList($query, IdeaTagResultData::class);
     }
 
     /**
@@ -271,62 +315,37 @@ class IdeaRepository implements RepositoryInterface
      */
     public function getAllOrdered(string $parentId, ?string $orderType, ?string $refId = null): array
     {
-        $authorisation = $this->getAuthorisation();
         $sortOrder = self::convertOrderType($orderType, $refId);
+        $taskType = "";
 
-        //$task = $this->getParentRepository()->getById($parentId);
         $query = $this->queryFactory->newSelect("task");
-        $query->select(["*"])
+        $query->select(["task_type"])
             ->andWhere(["id" => $parentId]);
         $rows = $query->execute()->fetchAll("assoc");
         if (is_array($rows) and sizeof($rows) > 0) {
             if (sizeof($rows) === 1) {
-                $task = $rows[0];
+                $taskType = $rows[0]["task_type"];
             }
         }
 
-        if ($task["task_type"] == $this->taskTypeSelection) {
-            $selectionRepository = new SelectionRepository($this->queryFactory);
-            $taskParameter = (object)json_decode($task["parameter"]);
-            return $selectionRepository->getIdeas($taskParameter->selectionId, $authorisation);
-        }
-
         $resultList = [];
-        $result = $this->get(["idea.task_id" => $parentId], $sortOrder, $refId, $orderType);
-        if (is_array($result)) {
-            $resultList = $result;
-        } elseif (isset($result)) {
-            $resultList = [$result];
+        if (strtolower($taskType) == $this->taskTypeSelection) {
+            $resultList = $this->getList(
+                ["idea_selection.task_id" => $parentId],
+                $sortOrder,
+                $refId,
+                $orderType,
+                true
+            );
+        } else {
+            $resultList = $this->getList(
+                ["idea.task_id" => $parentId],
+                $sortOrder,
+                $refId,
+                $orderType
+            );
         }
 
-        $orderTypeList = self::convertToList($orderType);
-        if (sizeof($orderTypeList) > 0) {
-            return self::addOrderColumn($orderTypeList[0], $resultList, $refId);
-        }
-        return $resultList;
-    }
-
-    /**
-     * Get list of entities for the topic ID.
-     * @param string $topicId The topic ID.
-     * @param string|null $orderType The order by type (value of IdeaSortOrder).
-     * @param string|null $refId The referenced taskId for sorting by categories.
-     * @return array<object> The result entity list.
-     * @throws GenericException
-     */
-    public function getAllOrderedFromTopic(string $topicId, ?string $orderType, ?string $refId = null): array
-    {
-        $sortOrder = self::convertOrderType($orderType, $refId);
-
-        $resultList = [];
-        $result = $this->get([
-            "task.topic_id" => $topicId
-        ], $sortOrder, $refId, $orderType);
-        if (is_array($result)) {
-            $resultList = $result;
-        } elseif (isset($result)) {
-            $resultList = [$result];
-        }
 
         $orderTypeList = self::convertToList($orderType);
         if (sizeof($orderTypeList) > 0) {
@@ -436,15 +455,18 @@ class IdeaRepository implements RepositoryInterface
                             if (sizeof($resultItem->avatar) > 0) {
                                 $orderContent = "";
                                 for ($i = 0; $i < sizeof($resultItem->avatar); $i++) {
-                                    if ($resultItem->avatar[$i]->color == null)
+                                    if ($resultItem->avatar[$i]->color == null) {
                                         $resultItem->avatar[$i]->color = "#000000";
-                                    if ($resultItem->avatar[$i]->symbol == null)
+                                    }
+                                    if ($resultItem->avatar[$i]->symbol == null) {
                                         $resultItem->avatar[$i]->symbol = "user";
+                                    }
                                     $itemAvatar = $resultItem->avatar[$i]->toString();
-                                    if (strlen($orderContent) > 0)
+                                    if (strlen($orderContent) > 0) {
                                         $orderContent = "$orderContent $itemAvatar";
-                                    else
+                                    } else {
                                         $orderContent = $itemAvatar;
+                                    }
                                 }
                             }
                             break;

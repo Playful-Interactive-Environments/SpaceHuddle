@@ -349,7 +349,7 @@ import * as cashService from '@/services/cash-service';
 import * as themeColors from '@/utils/themeColors';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
 import { Idea } from '@/types/api/Idea';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import Card from '@/modules/playing/shopit/organisms/Card.vue';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -599,7 +599,7 @@ export default class PlayState extends Vue {
   }
 
   async updateGame() {
-    ideaService.registerGetIdea(
+    levelService.registerGetIdea(
       this.game.id,
       this.updatingGame,
       EndpointAuthorisationType.PARTICIPANT,
@@ -639,7 +639,7 @@ export default class PlayState extends Vue {
         this.deregisterAll();
         this.clearPlayState();
         this.game.parameter.playerNum -= 1;
-        ideaService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+        levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
         this.$emit('playerLeft');
       } else if (
         this.player === 1 &&
@@ -663,10 +663,10 @@ export default class PlayState extends Vue {
 
   async unmounted() {
     this.game.parameter.playerNum -= 1;
-    await ideaService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+    await levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
     if (this.player === 1) {
       await until(() => this.game.parameter.playerNum <= 0);
-      await ideaService.deleteIdea(
+      await levelService.deleteIdea(
         this.game.id,
         EndpointAuthorisationType.PARTICIPANT,
         false
@@ -890,7 +890,7 @@ export default class PlayState extends Vue {
     }
     this.game.parameter.cardsPlayed = this.cardsPlayed.map((x) => x);
     this.game.parameter.cards = this.cards.map((x) => x);
-    ideaService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+    levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
     this.update = true;
   }
 

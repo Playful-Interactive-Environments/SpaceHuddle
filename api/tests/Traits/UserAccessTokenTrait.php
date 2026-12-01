@@ -40,8 +40,23 @@ trait UserAccessTokenTrait
                 ]
             );
             $this->app->handle($request);
+            // new users have to confirm their email before the first login
+            $this->confirmUser($username);
             $accessToken = $this->getAccessToken($username, $password, false);
         }
         return $accessToken;
+    }
+
+    /**
+     * Mark a user as confirmed (replaces clicking the link in the confirmation mail).
+     *
+     * @param string $username Username (email)
+     * @return void
+     */
+    protected function confirmUser(string $username): void
+    {
+        $this->getConnection()
+            ->prepare("UPDATE `user` SET confirmed = 1 WHERE username = ?")
+            ->execute([$username]);
     }
 }

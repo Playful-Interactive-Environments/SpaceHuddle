@@ -2,17 +2,36 @@
 
 // Define app routes
 
+use App\Action\Answer\AnswerReadAllAction;
+use App\Action\Answer\AnswerReadSingleAction;
+use App\Action\Answer\AnswerCreateAction;
+use App\Action\Answer\AnswerDeleteAction;
+use App\Action\Answer\AnswerUpdateAction;
 use App\Action\Category\CategoryCloneAction;
-use App\Action\Category\CategoryCreateForTaskAction;
-use App\Action\Category\CategoryCreateForTopicAction;
+use App\Action\Category\CategoryCreateAction;
 use App\Action\Category\CategoryDeleteAction;
 use App\Action\Category\CategoryIdeaAddAction;
 use App\Action\Category\CategoryIdeaDeleteAction;
 use App\Action\Category\CategoryIdeaReadAction;
-use App\Action\Category\CategoryReadAllFromTaskAction;
-use App\Action\Category\CategoryReadAllFromTopicAction;
+use App\Action\Category\CategoryReadAllAction;
 use App\Action\Category\CategoryReadSingleAction;
 use App\Action\Category\CategoryUpdateAction;
+use App\Action\Chat\ChatCreateAction;
+use App\Action\Chat\ChatDeleteAction;
+use App\Action\Chat\ChatReadAllAction;
+use App\Action\Chat\ChatReadSingleAction;
+use App\Action\Chat\ChatRoomReadAction;
+use App\Action\Chat\ChatUpdateAction;
+use App\Action\Choice\ChoiceCreateAction;
+use App\Action\Choice\ChoiceDeleteAction;
+use App\Action\Choice\ChoiceReadAllAction;
+use App\Action\Choice\ChoiceReadSingleAction;
+use App\Action\Choice\ChoiceUpdateAction;
+use App\Action\Folder\FolderCreateAction;
+use App\Action\Folder\FolderDeleteAction;
+use App\Action\Folder\FolderReadAllAction;
+use App\Action\Folder\FolderReadSingleAction;
+use App\Action\Folder\FolderUpdateAction;
 use App\Action\Hierarchy\HiearchyCloneAction;
 use App\Action\Hierarchy\HierarchyCreateAction;
 use App\Action\Hierarchy\HierarchyDeleteAction;
@@ -21,16 +40,39 @@ use App\Action\Hierarchy\HierarchyReadSingleAction;
 use App\Action\Hierarchy\HierarchyUpdateAction;
 use App\Action\Home\HomeAction;
 use App\Action\Idea\IdeaCloneAction;
-use App\Action\Idea\IdeaCreateForTopicAction;
 use App\Action\Idea\IdeaDeleteAction;
-use App\Action\Idea\IdeaDeleteImageAction;
-use App\Action\Idea\IdeaReadAllFromTaskAction;
-use App\Action\Idea\IdeaCreateForTaskAction;
-use App\Action\Idea\IdeaReadAllFromTopicAction;
-use App\Action\Idea\IdeaReadImageAction;
+use App\Action\Idea\IdeaReadAllAction;
+use App\Action\Idea\IdeaCreateAction;
 use App\Action\Idea\IdeaReadSingleAction;
 use App\Action\Idea\IdeaUpdateAction;
-use App\Action\Idea\IdeaUpdateImageAction;
+use App\Action\IdeaTag\IdeaTagCreateAction;
+use App\Action\IdeaTag\IdeaTagDeleteAction;
+use App\Action\IdeaTag\IdeaTagReadAllAction;
+use App\Action\IdeaTag\IdeaTagReadSingleAction;
+use App\Action\IdeaTag\IdeaTagUpdateAction;
+use App\Action\Level\LevelCreateAction;
+use App\Action\Level\LevelDeleteAction;
+use App\Action\Level\LevelReadAllAction;
+use App\Action\Level\LevelReadSingleAction;
+use App\Action\Level\LevelUpdateAction;
+use App\Action\LevelResult\LevelResultReadAllAction;
+use App\Action\LevelResult\LevelResultUpdateAction;
+use App\Action\LevelTrace\LevelTraceCreateAction;
+use App\Action\LevelTrace\LevelTraceReadAllAction;
+use App\Action\LevelTrace\LevelTraceReadAllFinalAction;
+use App\Action\LevelTrace\LevelTraceReadLastAction;
+use App\Action\LevelTrace\LevelTraceUpdateAction;
+use App\Action\Media\MediaAnswerCreateAction;
+use App\Action\Media\MediaAnswerReadAction;
+use App\Action\Media\MediaDeleteAction;
+use App\Action\Media\MediaIdeaCreateAction;
+use App\Action\Media\MediaIdeaReadAllAction;
+use App\Action\Media\MediaParticipantCreateAction;
+use App\Action\Media\MediaParticipantReadAction;
+use App\Action\Media\MediaQuestionCreateAction;
+use App\Action\Media\MediaQuestionReadAction;
+use App\Action\Media\MediaReadSingleAction;
+use App\Action\Media\MediaUpdateAction;
 use App\Action\Module\ModuleCreateAction;
 use App\Action\Module\ModuleDeleteAction;
 use App\Action\Module\ModuleReadAllAction;
@@ -44,21 +86,26 @@ use App\Action\Participant\ParticipantReadTaskAction;
 use App\Action\Participant\ParticipantReadTopicAction;
 use App\Action\Participant\ParticipantReconnectAction;
 use App\Action\Participant\ParticipantUpdateAction;
-use App\Action\Participant\ParticipantUpdateParameterAction;
 use App\Action\PreflightAction;
-use App\Action\Resource\ResourceCreateAction;
-use App\Action\Resource\ResourceDeleteAction;
-use App\Action\Resource\ResourceReadAllAction;
-use App\Action\Resource\ResourceReadSingleAction;
-use App\Action\Resource\ResourceUpdateAction;
-use App\Action\Selection\SelectionCreateAction;
-use App\Action\Selection\SelectionDeleteAction;
+use App\Action\Question\QuestionCreateAction;
+use App\Action\Question\QuestionDeleteAction;
+use App\Action\Question\QuestionReadAllAction;
+use App\Action\Question\QuestionReadSingleAction;
+use App\Action\Question\QuestionUpdateAction;
+use App\Action\Room\RoomCreateAction;
+use App\Action\Room\RoomDeleteAction;
+use App\Action\Room\RoomReadAllAction;
+use App\Action\Room\RoomReadSingleAction;
+use App\Action\Room\RoomUpdateAction;
+use App\Action\RoomMember\RoomMemberCreateAction;
+use App\Action\RoomMember\RoomMemberCreateOwnAction;
+use App\Action\RoomMember\RoomMemberDeleteAction;
+use App\Action\RoomMember\RoomMemberDeleteOwnAction;
+use App\Action\RoomMember\RoomMemberReadAllAction;
+use App\Action\RoomMember\RoomMemberUpdateAction;
 use App\Action\Selection\SelectionIdeaAddAction;
 use App\Action\Selection\SelectionIdeaDeleteAction;
 use App\Action\Selection\SelectionIdeaReadAction;
-use App\Action\Selection\SelectionReadAllAction;
-use App\Action\Selection\SelectionReadSingleAction;
-use App\Action\Selection\SelectionUpdateAction;
 use App\Action\Session\PublicScreenReadAction;
 use App\Action\Session\PublicScreenUpdateAction;
 use App\Action\Session\SessionCreateFromTemplateAction;
@@ -66,7 +113,7 @@ use App\Action\Session\SessionDeleteAction;
 use App\Action\Session\SessionExportAction;
 use App\Action\Session\SessionParticipantReadAction;
 use App\Action\Session\SessionReadInfosAction;
-use App\Action\Session\SessionSubjectReadAction;
+use App\Action\Session\SessionTagReadAction;
 use App\Action\Session\SessionTemplateReadAction;
 use App\Action\Session\SessionUpdateAction;
 use App\Action\SessionRole\SessionRoleCreateAction;
@@ -81,21 +128,21 @@ use App\Action\Task\TaskDeleteAction;
 use App\Action\Task\TaskReadAllAction;
 use App\Action\Task\TaskReadDependentAction;
 use App\Action\Task\TaskReadSingleAction;
-use App\Action\Task\TaskStateUpdateAction;
 use App\Action\Task\TaskUpdateAction;
-use App\Action\TaskParticipantIteration\TaskParticipantIterationCreateAction;
-use App\Action\TaskParticipantIteration\TaskParticipantIterationReadAllAction;
-use App\Action\TaskParticipantIteration\TaskParticipantIterationReadLastAction;
-use App\Action\TaskParticipantIteration\TaskParticipantIterationUpdateAction;
-use App\Action\TaskParticipantIterationStep\TaskParticipantIterationStepCreateAction;
-use App\Action\TaskParticipantIterationStep\TaskParticipantIterationStepReadAllAction;
-use App\Action\TaskParticipantIterationStep\TaskParticipantIterationStepReadAllFinalAction;
-use App\Action\TaskParticipantIterationStep\TaskParticipantIterationStepReadLastAction;
-use App\Action\TaskParticipantIterationStep\TaskParticipantIterationStepUpdateAction;
-use App\Action\TaskParticipantState\TaskParticipantStateReadAllAction;
-use App\Action\TaskParticipantState\TaskParticipantStateReadAllFromSessionAction;
-use App\Action\TaskParticipantState\TaskParticipantStateReadAllFromTopicAction;
-use App\Action\TaskParticipantState\TaskParticipantStateUpdateAction;
+use App\Action\TaskState\TaskStateReadAllAction;
+use App\Action\TaskState\TaskStateReadAllFromSessionAction;
+use App\Action\TaskState\TaskStateReadAllFromTopicAction;
+use App\Action\TaskState\TaskStateUpdateAction;
+use App\Action\TaskState\TaskStateWinnerReadAllAction;
+use App\Action\TaskState\TaskStateWinnerUpdateAction;
+use App\Action\Choice\ChoiceTaskReadAllAction;
+use App\Action\LevelResult\LevelResultTaskReadAllAction;
+use App\Action\LevelResult\LevelResultTaskUpdateAction;
+use App\Action\TaskTrace\TaskTraceCreateAction;
+use App\Action\TaskTrace\TaskTraceRunReadAllAction;
+use App\Action\TaskTrace\TaskTraceStepReadAllAction;
+use App\Action\TaskTrace\TaskTraceStepReadFinalAction;
+use App\Action\TaskTrace\TaskTraceUpdateAction;
 use App\Action\Topic\TopicCloneAction;
 use App\Action\Topic\TopicCreateAction;
 use App\Action\Topic\TopicDeleteAction;
@@ -104,9 +151,10 @@ use App\Action\Topic\TopicReadSingleAction;
 use App\Action\Topic\TopicUpdateAction;
 use App\Action\Tutorial\TutorialCreateAction;
 use App\Action\Tutorial\TutorialReadAllAction;
-use App\Action\User\UserChangeParameterAction;
+use App\Action\User\UserChangeLanguageAction;
 use App\Action\User\UserChangePasswordAction;
 use App\Action\User\UserConfirmAction;
+use App\Action\User\UserConfirmInvitationAction;
 use App\Action\User\UserConfirmOtherAction;
 use App\Action\User\UserDeleteAction;
 use App\Action\User\UserForgetPasswordAction;
@@ -125,16 +173,11 @@ use App\Action\View\ViewReadSingleAction;
 use App\Action\View\ViewReadTaskInputAction;
 use App\Action\Vote\VoteCreateAction;
 use App\Action\Vote\VoteDeleteAction;
-use App\Action\Vote\VoteHierarchyReadAllAction;
-use App\Action\Vote\VoteHierarchyResultDetailReadAction;
-use App\Action\Vote\VoteHierarchyResultReadAction;
 use App\Action\Vote\VoteReadAllAction;
 use App\Action\Vote\VoteReadSingleAction;
 use App\Action\Vote\VoteResultDetailReadAction;
 use App\Action\Vote\VoteResultParameterReadAction;
 use App\Action\Vote\VoteResultReadAction;
-use App\Action\Vote\VoteParentResultReadAction;
-use App\Action\Vote\VoteParentResultDetailReadAction;
 use App\Action\Vote\VoteUpdateAction;
 use App\Action\Topic\TopicExportAction;
 use App\Middleware\JwtAuthMiddleware;
@@ -172,6 +215,7 @@ return function (App $app) {
             $app->put("/reset/{email}[/]", UserResetPasswordAction::class);
             $app->put("/send-confirm/{email}[/]", UserSendConfirmAction::class);
             $app->put("/confirm/{token}[/]", UserConfirmAction::class);
+            $app->put("/invitation/{token}[/]", UserConfirmInvitationAction::class);
         }
     );
 
@@ -195,7 +239,7 @@ return function (App $app) {
         "/user",
         function (RouteCollectorProxy $app) {
             $app->put("/{id}/confirm[/]", UserConfirmOtherAction::class);
-            $app->put("/parameter[/]", UserChangeParameterAction::class);
+            $app->put("/language/{language}[/]", UserChangeLanguageAction::class);
             $app->put("[/]", UserChangePasswordAction::class);
             $app->delete("[/]", UserDeleteAction::class);
         }
@@ -204,10 +248,12 @@ return function (App $app) {
     $app->group(
         "/participant",
         function (RouteCollectorProxy $app) {
+            $app->post("/{participantId}/media[/]", MediaParticipantCreateAction::class);
+            $app->get("/{participantId}/media[/]", MediaParticipantReadAction::class);
+
             $app->get("/tasks[/]", ParticipantReadTaskAction::class);
             $app->get("/topics[/]", ParticipantReadTopicAction::class);
-            $app->put("/parameter/[/]", ParticipantUpdateParameterAction::class);
-            $app->put("/state/{state}[/]", ParticipantUpdateAction::class);
+            $app->put("[/]", ParticipantUpdateAction::class);
             $app->delete("[/]", ParticipantDeleteAction::class);
             $app->delete("/{id}[/]", ParticipantDeleteAction::class);
         }
@@ -224,7 +270,7 @@ return function (App $app) {
         "/sessions",
         function (RouteCollectorProxy $app) {
             $app->get("/templates[/]", SessionTemplateReadAction::class);
-            $app->get("/subjects[/]", SessionSubjectReadAction::class);
+            $app->get("/tags[/]", SessionTagReadAction::class);
             $app->get("[/]", SessionReadAllAction::class);
         }
     )->add(JwtAuthMiddleware::class);
@@ -246,10 +292,13 @@ return function (App $app) {
             $app->post("/{sessionId}/topic[/]", TopicCreateAction::class);
             $app->get("/{sessionId}/topics[/]", TopicReadAllAction::class);
 
-            $app->post("/{sessionId}/resource[/]", ResourceCreateAction::class);
-            $app->get("/{sessionId}/resources[/]", ResourceReadAllAction::class);
+            $app->post("/{sessionId}/room[/]", RoomCreateAction::class);
+            $app->get("/{sessionId}/rooms[/]", RoomReadAllAction::class);
 
-            $app->get("/{sessionId}/participant_state[/]", TaskParticipantStateReadAllFromSessionAction::class);
+            $app->post("/{sessionId}/chat[/]", ChatCreateAction::class);
+            $app->get("/{sessionId}/chats[/]", ChatReadAllAction::class);
+
+            $app->get("/{sessionId}/state[/]", TaskStateReadAllFromSessionAction::class);
 
             $app->post("/{id}/clone[/]", SessionCloneAction::class);
 
@@ -290,16 +339,7 @@ return function (App $app) {
             $app->post("/{topicId}/task[/]", TaskCreateAction::class);
             //$app->get("/{topicId}/tasks[/]", TaskReadAllAction::class);
 
-            $app->get("/{topicId}/ideas[/]", IdeaReadAllFromTopicAction::class);
-            $app->post("/{topicId}/idea[/]", IdeaCreateForTopicAction::class);
-
-            $app->get("/{topicId}/categories[/]", CategoryReadAllFromTopicAction::class);
-            $app->post("/{topicId}/category[/]", CategoryCreateForTopicAction::class);
-
-            $app->get("/{topicId}/selections[/]", SelectionReadAllAction::class);
-            $app->post("/{topicId}/selection[/]", SelectionCreateAction::class);
-
-            $app->get("/{topicId}/participant_state[/]", TaskParticipantStateReadAllFromTopicAction::class);
+            $app->get("/{topicId}/state[/]", TaskStateReadAllFromTopicAction::class);
 
             $app->post("/{id}/clone[/]", TopicCloneAction::class);
 
@@ -314,14 +354,12 @@ return function (App $app) {
     $app->group(
         "/task",
         function (RouteCollectorProxy $app) {
-            $app->get("/{taskId}/ideas[/]", IdeaReadAllFromTaskAction::class);
-            $app->get("/{taskId}/categories[/]", CategoryReadAllFromTaskAction::class);
+            $app->get("/{taskId}/ideas[/]", IdeaReadAllAction::class);
+            $app->get("/{taskId}/categories[/]", CategoryReadAllAction::class);
             $app->get("/{taskId}/hierarchies/{parentHierarchyId}[/]", HierarchyReadAllAction::class);
             $app->get("/{taskId}/vote_result/detail[/]", VoteResultDetailReadAction::class);
             $app->get("/{taskId}/vote_result[/]", VoteResultReadAction::class);
             $app->get("/{taskId}/vote_result_parameter/{parameter}[/]", VoteResultParameterReadAction::class);
-            $app->get("/{taskId}/vote_result_parent/detail[/]", VoteParentResultDetailReadAction::class);
-            $app->get("/{taskId}/vote_result_parent[/]", VoteParentResultReadAction::class);
             $app->get("/{id}[/]", TaskReadSingleAction::class);
             $app->get("/{taskId}/input[/]", ViewReadTaskInputAction::class);
         }
@@ -330,39 +368,39 @@ return function (App $app) {
     $app->group(
         "/task",
         function (RouteCollectorProxy $app) {
-            $app->put("/{taskId}/client_application_state/{state}[/]", TaskStateUpdateAction::class);
-
             $app->get("/{taskId}/modules[/]", ModuleReadAllAction::class);
             $app->post("/{taskId}/module[/]", ModuleCreateAction::class);
 
-            //$app->get("/{taskId}/ideas[/]", IdeaReadAllFromTaskAction::class);
-            $app->post("/{taskId}/idea[/]", IdeaCreateForTaskAction::class);
+            $app->post("/{taskId}/idea[/]", IdeaCreateAction::class);
 
-            //$app->get("/{taskId}/categories[/]", CategoryReadAllFromTaskAction::class);
-            $app->post("/{taskId}/category[/]", CategoryCreateForTaskAction::class);
+            $app->post("/{taskId}/category[/]", CategoryCreateAction::class);
 
-            //$app->get("/{taskId}/hierarchies/{parentHierarchyId}[/]", HierarchyReadAllAction::class);
             $app->get("/{taskId}/hierarchies[/]", HierarchyReadAllAction::class);
             $app->post("/{taskId}/hierarchy[/]", HierarchyCreateAction::class);
 
             $app->get("/{taskId}/votes[/]", VoteReadAllAction::class);
-            //$app->get("/{taskId}/vote_result[/]", VoteResultReadAction::class);
-            //$app->get("/{taskId}/vote_result_parent[/]", VoteParentResultReadAction::class);
             $app->post("/{taskId}/vote[/]", VoteCreateAction::class);
 
-            $app->get("/{taskId}/participant_state[/]", TaskParticipantStateReadAllAction::class);
-            $app->put("/{taskId}/participant_state[/]", TaskParticipantStateUpdateAction::class);
+            $app->get("/{taskId}/levels[/]", LevelReadAllAction::class);
+            $app->post("/{taskId}/level[/]", LevelCreateAction::class);
 
-            $app->get("/{taskId}/participant_iteration/step[/]", TaskParticipantIterationStepReadAllAction::class);
-            $app->get("/{taskId}/participant_iteration/step/last[/]", TaskParticipantIterationStepReadLastAction::class);
-            $app->get("/{taskId}/participant_iteration/step/final[/]", TaskParticipantIterationStepReadAllFinalAction::class);
-            $app->put("/{taskId}/participant_iteration/step[/]", TaskParticipantIterationStepUpdateAction::class);
-            $app->post("/{taskId}/participant_iteration/step[/]", TaskParticipantIterationStepCreateAction::class);
+            $app->get("/{taskId}/questions[/]", QuestionReadAllAction::class);
+            $app->post("/{taskId}/question[/]", QuestionCreateAction::class);
 
-            $app->get("/{taskId}/participant_iteration/last[/]", TaskParticipantIterationReadLastAction::class);
-            $app->get("/{taskId}/participant_iteration[/]", TaskParticipantIterationReadAllAction::class);
-            $app->put("/{taskId}/participant_iteration[/]", TaskParticipantIterationUpdateAction::class);
-            $app->post("/{taskId}/participant_iteration[/]", TaskParticipantIterationCreateAction::class);
+            $app->get("/{taskId}/state[/]", TaskStateReadAllAction::class);
+            $app->put("/{taskId}/state[/]", TaskStateUpdateAction::class);
+            $app->get("/{taskId}/winners[/]", TaskStateWinnerReadAllAction::class);
+            $app->put("/{taskId}/winner[/]", TaskStateWinnerUpdateAction::class);
+
+            $app->get("/{taskId}/choices[/]", ChoiceTaskReadAllAction::class);
+            $app->get("/{taskId}/level_results[/]", LevelResultTaskReadAllAction::class);
+            $app->put("/{taskId}/level_result[/]", LevelResultTaskUpdateAction::class);
+
+            $app->get("/{taskId}/trace/runs[/]", TaskTraceRunReadAllAction::class);
+            $app->get("/{taskId}/trace/steps/final[/]", TaskTraceStepReadFinalAction::class);
+            $app->get("/{taskId}/trace/steps[/]", TaskTraceStepReadAllAction::class);
+            $app->post("/{taskId}/trace[/]", TaskTraceCreateAction::class);
+            $app->put("/{taskId}/trace[/]", TaskTraceUpdateAction::class);
 
             $app->post("/{id}/clone[/]", TaskCloneAction::class);
 
@@ -383,6 +421,72 @@ return function (App $app) {
     )->add(JwtAuthMiddleware::class);
 
     $app->group(
+        "/level",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{levelId}/result[/]", LevelResultReadAllAction::class);
+            $app->put("/{levelId}/result[/]", LevelResultUpdateAction::class);
+
+            $app->get("/{levelId}/trace/final[/]", LevelTraceReadAllFinalAction::class);
+            $app->get("/{levelId}/trace/last[/]", LevelTraceReadLastAction::class);
+            $app->get("/{levelId}/trace[/]", LevelTraceReadAllAction::class);
+            $app->put("/{levelId}/trace[/]", LevelTraceUpdateAction::class);
+            $app->post("/{levelId}/trace[/]", LevelTraceCreateAction::class);
+
+            $app->get("/{id}[/]", LevelReadSingleAction::class);
+            $app->put("[/]", LevelUpdateAction::class);
+            $app->delete("/{id}[/]", LevelDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/question",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{questionId}/answers[/]", AnswerReadAllAction::class);
+            $app->post("/{questionId}/answer[/]", AnswerCreateAction::class);
+
+            $app->get("/{questionId}/choices[/]", ChoiceReadAllAction::class);
+            $app->post("/{questionId}/choice[/]", ChoiceCreateAction::class);
+
+            $app->post("/{questionId}/media[/]", MediaQuestionCreateAction::class);
+            $app->get("/{questionId}/media[/]", MediaQuestionReadAction::class);
+
+            $app->get("/{id}[/]", QuestionReadSingleAction::class);
+            $app->put("[/]", QuestionUpdateAction::class);
+            $app->delete("/{id}[/]", QuestionDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/answer",
+        function (RouteCollectorProxy $app) {
+            $app->post("/{answerId}/media[/]", MediaAnswerCreateAction::class);
+            $app->get("/{answerId}/media[/]", MediaAnswerReadAction::class);
+
+            $app->get("/{id}[/]", AnswerReadSingleAction::class);
+            $app->put("[/]", AnswerUpdateAction::class);
+            $app->delete("/{id}[/]", AnswerDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/choice",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{id}[/]", ChoiceReadSingleAction::class);
+            $app->put("[/]", ChoiceUpdateAction::class);
+            $app->delete("/{id}[/]", ChoiceDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/idea_tag",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{id}[/]", IdeaTagReadSingleAction::class);
+            $app->put("[/]", IdeaTagUpdateAction::class);
+            $app->delete("/{id}[/]", IdeaTagDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
         "/module_names",
         function (RouteCollectorProxy $app) {
             $app->get("/{taskType}[/]", UsedModuleNamesReadAction::class);
@@ -392,17 +496,18 @@ return function (App $app) {
     $app->group(
         "/idea",
         function (RouteCollectorProxy $app) {
-            $app->get("/{id}/image[/]", IdeaReadImageAction::class);
+            $app->get("/{ideaId}/media[/]", MediaIdeaReadAllAction::class);
+            $app->get("/{ideaId}/tags[/]", IdeaTagReadAllAction::class);
         }
     );
 
     $app->group(
         "/idea",
         function (RouteCollectorProxy $app) {
-            $app->put("/image[/]", IdeaUpdateImageAction::class);
-            $app->delete("/{id}/image[/]", IdeaDeleteImageAction::class);
-
             $app->post("/{id}/clone[/]", IdeaCloneAction::class);
+            $app->post("/{ideaId}/media[/]", MediaIdeaCreateAction::class);
+
+            $app->post("/{ideaId}/tag[/]", IdeaTagCreateAction::class);
 
             $app->get("/{id}[/]", IdeaReadSingleAction::class);
             $app->put("[/]", IdeaUpdateAction::class);
@@ -428,16 +533,6 @@ return function (App $app) {
     $app->group(
         "/hierarchy",
         function (RouteCollectorProxy $app) {
-            $app->get("/{parentId}/vote_result/detail[/]", VoteHierarchyResultDetailReadAction::class);
-            $app->get("/{parentId}/vote_result[/]", VoteHierarchyResultReadAction::class);
-        }
-    );
-
-    $app->group(
-        "/hierarchy",
-        function (RouteCollectorProxy $app) {
-            //$app->get("/{parentId}/vote_result[/]", VoteHierarchyResultReadAction::class);
-            $app->get("/{parentId}/votes[/]", VoteHierarchyReadAllAction::class);
 
             $app->post("/{id}/clone[/]", HiearchyCloneAction::class);
 
@@ -450,20 +545,15 @@ return function (App $app) {
     $app->group(
         "/selection",
         function (RouteCollectorProxy $app) {
-            $app->get("/{selectionId}/ideas[/]", SelectionIdeaReadAction::class);
+            $app->get("/{taskId}/ideas[/]", SelectionIdeaReadAction::class);
         }
     );
 
     $app->group(
         "/selection",
         function (RouteCollectorProxy $app) {
-            //$app->get("/{selectionId}/ideas[/]", SelectionIdeaReadAction::class);
-            $app->post("/{selectionId}/ideas[/]", SelectionIdeaAddAction::class);
-            $app->delete("/{selectionId}/ideas[/]", SelectionIdeaDeleteAction::class);
-
-            $app->get("/{id}[/]", SelectionReadSingleAction::class);
-            $app->put("[/]", SelectionUpdateAction::class);
-            $app->delete("/{id}[/]", SelectionDeleteAction::class);
+            $app->post("/{taskId}/ideas[/]", SelectionIdeaAddAction::class);
+            $app->delete("/{taskId}/ideas[/]", SelectionIdeaDeleteAction::class);
         }
     )->add(JwtAuthMiddleware::class);
 
@@ -484,11 +574,61 @@ return function (App $app) {
     )->add(JwtAuthMiddleware::class);
 
     $app->group(
-        "/resource",
+        "/room",
         function (RouteCollectorProxy $app) {
-            $app->get("/{id}[/]", ResourceReadSingleAction::class);
-            $app->put("[/]", ResourceUpdateAction::class);
-            $app->delete("/{id}[/]", ResourceDeleteAction::class);
+            $app->get("/{roomId}/members[/]", RoomMemberReadAllAction::class);
+            $app->put("/{roomId}/members[/]", RoomMemberUpdateAction::class);
+            $app->post("/{roomId}/members[/]", RoomMemberCreateAction::class);
+            $app->delete("/{roomId}/members[/]", RoomMemberDeleteAction::class);
+            $app->post("/{roomId}/authorized_participant[/]", RoomMemberCreateOwnAction::class);
+            $app->delete("/{roomId}/authorized_participant[/]", RoomMemberDeleteOwnAction::class);
+            $app->get("/{roomId}/chats[/]", ChatRoomReadAction::class);
+
+            $app->get("/{id}[/]", RoomReadSingleAction::class);
+            $app->put("[/]", RoomUpdateAction::class);
+            $app->delete("/{id}[/]", RoomDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/chat",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{id}[/]", ChatReadSingleAction::class);
+            $app->put("[/]", ChatUpdateAction::class);
+            $app->delete("/{id}[/]", ChatDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/parent",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{parentId}/folders[/]", FolderReadAllAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/folder",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{id}[/]", FolderReadSingleAction::class);
+            $app->post("[/]", FolderCreateAction::class);
+            $app->put("[/]", FolderUpdateAction::class);
+            $app->delete("/{id}[/]", FolderDeleteAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/folders",
+        function (RouteCollectorProxy $app) {
+            $app->get("[/]", FolderReadAllAction::class);
+        }
+    )->add(JwtAuthMiddleware::class);
+
+    $app->group(
+        "/media",
+        function (RouteCollectorProxy $app) {
+            $app->get("/{id}[/]", MediaReadSingleAction::class);
+            $app->put("[/]", MediaUpdateAction::class);
+            $app->delete("/{id}[/]", MediaDeleteAction::class);
         }
     )->add(JwtAuthMiddleware::class);
 

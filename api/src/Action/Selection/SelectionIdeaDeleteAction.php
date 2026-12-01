@@ -10,10 +10,10 @@ use Fig\Http\Message\StatusCodeInterface;
  * Action for deleting a list of ideas from a selection.
  *
  * @OA\Delete(
- *   path="/selection/{selectionId}/ideas/",
+ *   path="/selection/{taskId}/ideas/",
  *   summary="Delete the list of idea_ids from a selection.",
  *   tags={"Selection"},
- *   @OA\Parameter(in="path", name="selectionId", description="ID of the selection", required=true),
+ *   @OA\Parameter(in="path", name="taskId", description="ID of the selection", required=true),
  *   @OA\RequestBody(
  *     @OA\MediaType(
  *       mediaType="application/json",

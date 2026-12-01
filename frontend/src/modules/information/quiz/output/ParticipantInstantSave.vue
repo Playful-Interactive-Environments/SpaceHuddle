@@ -277,7 +277,6 @@ import ParticipantModuleDefaultContainer from '@/components/participant/organism
 import * as moduleService from '@/services/module-service';
 import { Module } from '@/types/api/Module';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import * as votingService from '@/services/voting-service';
 import { Vote } from '@/types/api/Vote';
 import PublicBase, {
   PublicAnswerData,
@@ -290,8 +289,7 @@ import {
   QuestionPhase,
   QuestionState,
 } from '@/modules/information/quiz/types/QuestionState';
-import * as hierarchyService from '@/services/hierarchy-service';
-import * as ideaService from '@/services/idea-service';
+import * as quizService from '@/services/quiz-service';
 import QuizResult from '@/modules/information/quiz/organisms/QuizResult.vue';
 import {
   getQuestionResultStorageFromHierarchy,
@@ -400,7 +398,7 @@ export default class Participant extends Vue {
       EndpointAuthorisationType.PARTICIPANT,
       60 * 60
     );
-    hierarchyService.registerGetQuestions(
+    quizService.registerGetQuestions(
       this.taskId,
       this.updateQuestions,
       EndpointAuthorisationType.PARTICIPANT,
@@ -833,7 +831,7 @@ export default class Participant extends Vue {
     ) {
       const deleteAnswer = (answerId: string): void => {
         if (answerId) {
-          ideaService.deleteIdea(
+          quizService.deleteIdea(
             answerId,
             EndpointAuthorisationType.PARTICIPANT,
             false
@@ -868,11 +866,11 @@ export default class Participant extends Vue {
           answer.description = answerValue?.toString();
           answer.link = answerLink;
           answer.image = answerImage;
-          await hierarchyService.putHierarchy(
+          await quizService.putHierarchy(
             answer,
             EndpointAuthorisationType.PARTICIPANT
           );
-          hierarchyService.refreshCash(this.taskId, this.activeQuestionId);
+          quizService.refreshCash(this.taskId, this.activeQuestionId);
         } else {
           deleteAnswer(answer.id);
           answer.id = null;
@@ -882,7 +880,7 @@ export default class Participant extends Vue {
           this.activeAnswer.image = null;
         }
       } else if (hasAnswer) {
-        this.storedActiveAnswer = await hierarchyService.postHierarchy(
+        this.storedActiveAnswer = await quizService.postHierarchy(
           this.taskId,
           {
             parentId: this.activeQuestionId,
@@ -892,7 +890,7 @@ export default class Participant extends Vue {
           },
           EndpointAuthorisationType.PARTICIPANT
         );
-        hierarchyService.refreshCash(this.taskId, this.activeQuestionId);
+        quizService.refreshCash(this.taskId, this.activeQuestionId);
       }
       this.savingActive = false;
       this.questionAnswered = this.getQuestionAnswered();
@@ -909,7 +907,7 @@ export default class Participant extends Vue {
       this.isSavingList.push(answerId);
       const vote = this.votes.find((vote) => vote.ideaId === answerId);
       if (vote) {
-        await votingService
+        await quizService
           .deleteVote(vote.id, EndpointAuthorisationType.PARTICIPANT)
           .then((result) => {
             if (result) {
@@ -920,7 +918,7 @@ export default class Participant extends Vue {
             }
           });
       } else {
-        await votingService
+        await quizService
           .postVote(this.taskId, {
             ideaId: answerId,
             rating: 1,
@@ -936,7 +934,7 @@ export default class Participant extends Vue {
     if (this.activeQuestionType === QuestionType.SINGLECHOICE) {
       const deleteVotes = this.votes.filter((vote) => vote.ideaId !== answerId);
       for (const deleteVote of deleteVotes) {
-        await votingService
+        await quizService
           .deleteVote(deleteVote.id, EndpointAuthorisationType.PARTICIPANT)
           .then((result) => {
             if (result) {
@@ -961,7 +959,7 @@ export default class Participant extends Vue {
     if (this.votes.length <= 0) {
       for (let index = 0; index < this.orderAnswers.length; index++) {
         const answer = this.orderAnswers[index];
-        const call = votingService.postVote(this.taskId, {
+        const call = quizService.postVote(this.taskId, {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           ideaId: answer.answer.id!,
           rating: index,
@@ -980,7 +978,7 @@ export default class Participant extends Vue {
         );
         if (!vote) return;
         callList.push(
-          votingService.putVote({
+          quizService.putVote(this.taskId, {
             id: vote.id,
             // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             ideaId: answer.answer.id!,
@@ -1046,14 +1044,14 @@ export default class Participant extends Vue {
       cashService.deregisterAllGet(this.updateVotes);
       if (newValue?.id) {
         if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          votingService.registerGetHierarchyVotes(
+          quizService.registerGetHierarchyVotes(
             newValue?.id,
             this.updateVotes,
             EndpointAuthorisationType.PARTICIPANT,
             60 * 60
           );
         } else {
-          hierarchyService.registerGetList(
+          quizService.registerGetList(
             this.taskId,
             newValue.id,
             this.updateAnswers,

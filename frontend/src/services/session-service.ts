@@ -8,7 +8,12 @@ import {
 } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { Session, SessionInfo } from '@/types/api/Session';
+import {
+  convertSessionFromApi,
+  convertSessionToApi,
+  Session,
+  SessionInfo,
+} from '@/types/api/Session';
 import { ParticipantInfo } from '@/types/api/Participant';
 import * as cashService from '@/services/cash-service';
 import {
@@ -31,7 +36,9 @@ export const registerGetList = (
     callback,
     [],
     authHeaderType,
-    maxDelaySeconds
+    maxDelaySeconds,
+    async (result: any) =>
+      Array.isArray(result) ? result.map(convertSessionFromApi) : []
   );
 };
 
@@ -49,7 +56,7 @@ export const registerGetSubjects = (
   maxDelaySeconds = 60 * 5
 ): cashService.SimplifiedCashEntry<string[]> => {
   return cashService.registerSimplifiedGet<string[]>(
-    `/${EndpointType.SESSIONS}/subjects/`,
+    `/${EndpointType.SESSIONS}/tags/`,
     callback,
     [],
     authHeaderType,
@@ -60,7 +67,7 @@ export const registerGetSubjects = (
 export const deregisterGetSubjects = (
   callback: (result: any) => void
 ): void => {
-  cashService.deregisterGet(`/${EndpointType.SESSIONS}/subjects/`, callback);
+  cashService.deregisterGet(`/${EndpointType.SESSIONS}/tags/`, callback);
 };
 
 export const registerGetById = (
@@ -74,7 +81,8 @@ export const registerGetById = (
     callback,
     {},
     authHeaderType,
-    maxDelaySeconds
+    maxDelaySeconds,
+    async (result: any) => convertSessionFromApi(result)
   );
 };
 
@@ -98,7 +106,7 @@ export const registerGetParticipantSession = (
     maxDelaySeconds,
     async (result: Session[]) => {
       if (Array.isArray(result) && result.length > 0) {
-        return result[0];
+        return convertSessionFromApi(result[0]);
       }
       return {} as Session;
     }
@@ -112,14 +120,21 @@ export const deregisterGetParticipantSession = (
 };
 
 export const post = async (data: Partial<Session>): Promise<Session> => {
-  return await apiExecutePost<Session>(`/${EndpointType.SESSION}/`, data);
+  return convertSessionFromApi(
+    await apiExecutePost<Session>(
+      `/${EndpointType.SESSION}/`,
+      convertSessionToApi(data)
+    )
+  );
 };
 
 export const put = async (data: Partial<Session>): Promise<Session> => {
-  return await apiExecutePut<Session>(
-    `/${EndpointType.SESSION}/`,
-    data,
-    EndpointAuthorisationType.MODERATOR
+  return convertSessionFromApi(
+    await apiExecutePut<Session>(
+      `/${EndpointType.SESSION}/`,
+      convertSessionToApi(data),
+      EndpointAuthorisationType.MODERATOR
+    )
   );
 };
 

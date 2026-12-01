@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Domain\TaskTrace\Service;
+
+use App\Domain\Base\Service\ServiceReaderTrait;
+
+/**
+ * Read the steps of a task.
+ */
+class TaskTraceStepReader
+{
+    use ServiceReaderTrait;
+    use TaskTraceTrait;
+
+    /**
+     * Executes the repository instructions assigned to the service.
+     * @param array<string, mixed> $data Input data from the request.
+     * @return array|object|null Repository answer.
+     */
+    protected function serviceExecution(array $data): array|object|null
+    {
+        return $this->repository->getSteps($data["taskId"] ?? "");
+    }
+}

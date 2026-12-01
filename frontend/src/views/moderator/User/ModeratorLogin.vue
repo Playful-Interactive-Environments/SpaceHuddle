@@ -129,9 +129,11 @@ export default class ModeratorLogin extends Vue {
       if (result.accessToken) {
         authService.setAccessTokenModerator(result.accessToken);
         authService.setUserData(this.formData.email);
-        if (result.parameter.locale) {
-          authService.setLocale(result.parameter.locale);
-          this.$i18n.locale = result.parameter.locale;
+        // API v2: the preferred language is a column (language) instead of parameter.locale
+        const locale = (result as any).language ?? result.parameter?.locale;
+        if (locale) {
+          authService.setLocale(locale);
+          this.$i18n.locale = locale;
         }
         this.$router.push({
           name: RouteName.MODERATOR_SESSION_OVERVIEW,

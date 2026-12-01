@@ -3,7 +3,7 @@
 
 namespace App\Action\Tutorial;
 
-use App\Action\Base\ActionTrait;
+use App\Action\Base\AuthorisationActionTrait;
 use App\Domain\Tutorial\Service\TutorialCreator;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
@@ -31,7 +31,7 @@ use Fig\Http\Message\StatusCodeInterface;
  */
 class TutorialCreateAction
 {
-    use ActionTrait;
+    use AuthorisationActionTrait;
     protected TutorialCreator $service;
 
     /**

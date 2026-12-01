@@ -8,11 +8,11 @@ use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
 
 /**
- * Action for reading a list of all dependent the tasks for the specified task id.
+ * Action for reading a list of all dependent tasks for the specified task id.
  *
  * @OA\Get(
  *   path="/task/{id}/dependent/",
- *   summary="List of all dependent the tasks for the specified task id.",
+ *   summary="List of all dependent tasks for the specified task id.",
  *   tags={"Task"},
  *   @OA\Parameter(in="path", name="id", description="ID of the task", required=true),
  *   @OA\Response(response="200", description="Success",

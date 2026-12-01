@@ -35,9 +35,10 @@
         "cakephp/database": "^4.4",
         "cakephp/validation": "^4.4",
         "casbin/casbin": "^3.21",
+        "doctrine/dbal": "^3.9",
+        "doctrine/migrations": "^3.8",
         "fig/http-message-util": "^1.1",
         "lcobucci/jwt": "^4.3",
-        "lulco/phoenix": "^2.3",
         "monolog/monolog": "^2.8",
         "nyholm/psr7": "^1.5",
         "nyholm/psr7-server": "^1.0",
@@ -70,7 +71,8 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "src/"
+            "App\\": "src/",
+            "App\\Migrations\\": "migrations/"
         }
     },
     "autoload-dev": {
@@ -91,7 +93,7 @@
         "lint": "phplint ./ --exclude=vendor --no-interaction --no-cache",
         "schema:dump": "php bin/console.php schema-dump",
         "phpstan": "phpstan analyse -c phpstan.neon --no-progress --ansi",
-        "phoenix": "phoenix",
+        "migrate": "php bin/console doctrine:migrations:migrate --no-interaction",
         "sniffer:check": "phpcs --standard=phpcs.xml",
         "sniffer:fix": "phpcbf --standard=phpcs.xml",
         "test": "phpunit --configuration phpunit.xml",

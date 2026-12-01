@@ -44,30 +44,6 @@ class CategoryValidator
     }
 
     /**
-     * Topic validator.
-     * @param array<string, mixed> $data The data
-     * @param array $validStates Valid states
-     * @return void
-     */
-    public function validateTopic(array $data, array $validStates): void
-    {
-        $this->validateEntity(
-            $data,
-            $this->validationFactory->createValidator()
-                ->notEmptyString("topicId", "Empty: This field cannot be left empty")
-                ->requirePresence("topicId", message: "Required: This field is required")
-        );
-
-        $topicId = $data["topicId"];
-        $taskID = $this->repository->getTopicTask($topicId, $validStates);
-        if (!isset($taskID)) {
-            $result = new ValidationResult();
-            $result->addError("topicId", "Topic has no active CATEGORISATION task.");
-            throw new ValidationException("Please check your input", $result);
-        }
-    }
-
-    /**
      * Ideas validator.
      * @param array $data Data to be verified.
      * @param bool $lookForConnected If true, only ideas already associated with the category are valid.

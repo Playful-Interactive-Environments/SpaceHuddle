@@ -7,7 +7,7 @@ import {
 } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { Idea, IdeaImage, IdeaTimestamp } from '@/types/api/Idea';
+import { Idea, IdeaImage } from '@/types/api/Idea';
 import {
   OrderGroup,
   OrderGroupList,
@@ -55,16 +55,94 @@ export const deleteIdea = async (
   );
 };
 
+/*
+ * Images and links of ideas (API v2): stored as media (idea_media).
+ * An idea of the API has mediaCount / mediaTimestamp; image (data) and link (url) are read from its media
+ * and cached per idea until the media timestamp changes.
+ */
+interface IdeaMediaCache {
+  timestamp: string | null;
+  imageMediaId: string | null;
+  linkMediaId: string | null;
+  image: string | null;
+  link: string | null;
+}
+const mediaDB: { [ideaId: string]: IdeaMediaCache } = {};
+
+const loadIdeaMedia = async (
+  ideaId: string,
+  timestamp: string | null,
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<IdeaMediaCache> => {
+  const cached = mediaDB[ideaId];
+  if (cached && cached.timestamp === timestamp) return cached;
+  const mediaList = await apiExecuteGetHandled<any[]>(
+    `/${EndpointType.IDEA}/${ideaId}/media/`,
+    [],
+    authHeaderType
+  );
+  const imageMedia = (mediaList ?? []).find((media) => media.data);
+  const linkMedia = (mediaList ?? []).find((media) => media.url && !media.data);
+  const entry: IdeaMediaCache = {
+    timestamp: timestamp,
+    imageMediaId: imageMedia?.id ?? null,
+    linkMediaId: linkMedia?.id ?? null,
+    image: imageMedia?.data ?? null,
+    link: linkMedia?.url ?? null,
+  };
+  mediaDB[ideaId] = entry;
+  if (entry.image) addIdeaImage(ideaId, entry.image, timestamp);
+  return entry;
+};
+
+const mediaType = (url: string): string =>
+  /youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|ogv)([?#]|$)/i.test(url)
+    ? 'video'
+    : 'image';
+
+/** create, change or delete the image (data) or link (url) media of an idea */
+const saveIdeaMedia = async (
+  ideaId: string,
+  kind: 'image' | 'link',
+  value: string | null,
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<void> => {
+  const cached =
+    mediaDB[ideaId] ?? (await loadIdeaMedia(ideaId, null, authHeaderType));
+  const mediaId = kind === 'image' ? cached.imageMediaId : cached.linkMediaId;
+  const content =
+    kind === 'image'
+      ? { type: 'image', data: value }
+      : { type: value ? mediaType(value) : 'image', url: value };
+  if (!value) {
+    if (mediaId)
+      await apiExecuteDelete<any>(
+        `/media/${mediaId}/`,
+        null,
+        authHeaderType,
+        false
+      );
+  } else if (mediaId) {
+    await apiExecutePut<any>(
+      `/media/`,
+      { id: mediaId, ...content },
+      authHeaderType
+    );
+  } else {
+    await apiExecutePost<any>(
+      `/${EndpointType.IDEA}/${ideaId}/media/`,
+      content,
+      authHeaderType
+    );
+  }
+  delete mediaDB[ideaId];
+};
+
 export const deleteIdeaImage = async (
   id: string,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<void> => {
-  await apiExecuteDelete<any>(
-    `/${EndpointType.IDEA}/${id}/${EndpointType.IMAGE}/`,
-    null,
-    authHeaderType,
-    false
-  );
+  await saveIdeaMedia(id, 'image', null, authHeaderType);
 };
 
 export const postIdea = async (
@@ -73,8 +151,10 @@ export const postIdea = async (
   authHeaderType = EndpointAuthorisationType.PARTICIPANT
 ): Promise<Idea> => {
   const image = data.image;
+  const link = data.link;
   data = { ...data };
   delete data.image;
+  delete data.link;
   const idea = await apiExecutePost<Idea>(
     `/${EndpointType.TASK}/${taskId}/${EndpointType.IDEA}`,
     data,
@@ -83,7 +163,10 @@ export const postIdea = async (
   if (image) {
     idea.image = image;
     await putIdeaImage({ id: idea.id, image: image }, authHeaderType);
-    //addIdeaImage(idea.id, image, idea.imageTimestamp);
+  }
+  if (link) {
+    idea.link = link;
+    await saveIdeaMedia(idea.id, 'link', link, authHeaderType);
   }
   return idea;
 };
@@ -94,17 +177,21 @@ export const putIdea = async (
   effectImages = true
 ): Promise<Idea> => {
   const image = data.image;
+  const link = data.link;
   data = { ...data };
   delete data.image;
-  if (effectImages) {
+  delete data.link;
+  if (effectImages && data.id) {
     const dbItem = imageDB.find((db) => db.id === data.id);
     if ((dbItem && dbItem.image !== image) || (!dbItem && image)) {
-      const dbCalls: Promise<void>[] = [];
       if (image)
-        dbCalls.push(
-          putIdeaImage({ id: data.id, image: image }, authHeaderType)
-        );
-      else if (data.id) dbCalls.push(deleteIdeaImage(data.id, authHeaderType));
+        await putIdeaImage({ id: data.id, image: image }, authHeaderType);
+      else await deleteIdeaImage(data.id, authHeaderType);
+    }
+    if (link !== undefined) {
+      const cached = mediaDB[data.id];
+      if (!cached || cached.link !== link)
+        await saveIdeaMedia(data.id, 'link', link, authHeaderType);
     }
   }
   const idea = await apiExecutePut<Idea>(
@@ -112,10 +199,8 @@ export const putIdea = async (
     data,
     authHeaderType
   );
-  if (image) {
-    idea.image = image;
-    //addIdeaImage(idea.id, image, idea.imageTimestamp);
-  }
+  if (image) idea.image = image;
+  if (link !== undefined) idea.link = link;
   return idea;
 };
 
@@ -123,24 +208,9 @@ export const putIdeaImage = async (
   data: Partial<IdeaImage>,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<void> => {
-  const result = await apiExecutePut<IdeaTimestamp>(
-    `/${EndpointType.IDEA}/${EndpointType.IMAGE}/`,
-    data,
-    authHeaderType
-  );
-  if (data.id && data.image)
-    addIdeaImage(data.id, data.image, result.image_timestamp);
-};
-
-const getIdeaImage = async (
-  ideaId: string,
-  authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<IdeaImage> => {
-  return await apiExecuteGetHandled<IdeaImage>(
-    `/${EndpointType.IDEA}/${ideaId}/${EndpointType.IMAGE}/`,
-    null,
-    authHeaderType
-  );
+  if (!data.id) return;
+  await saveIdeaMedia(data.id, 'image', data.image ?? null, authHeaderType);
+  if (data.image) addIdeaImage(data.id, data.image, null);
 };
 
 export const getIdeaImages = async (
@@ -150,30 +220,32 @@ export const getIdeaImages = async (
   return (await getItemImages(ideas, authHeaderType)) as Idea[];
 };
 
+/** add image and link (from media) to ideas */
 export const getItemImages = async (
   ideas: Idea[] | Hierarchy[],
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<Idea[] | Hierarchy[]> => {
-  const dbCalls: Promise<IdeaImage>[] = [];
-  for (const idea of ideas) {
-    if (idea.imageTimestamp && idea.id) {
-      const dbItem = imageDB.find((db) => db.id === idea.id);
-      if (dbItem) idea.image = dbItem.image;
-      if (!dbItem || dbItem.imageTimestamp !== idea.imageTimestamp) {
-        const dbCall = getIdeaImage(idea.id, authHeaderType);
-        dbCall.then((imageResult) => {
-          addIdeaImage(
-            imageResult.id,
-            imageResult.image,
-            imageResult.imageTimestamp
-          );
-          idea.image = imageResult.image;
-        });
-        dbCalls.push(dbCall);
-      }
+  const calls: Promise<void>[] = [];
+  for (const idea of ideas as any[]) {
+    if (!idea || !idea.id) continue;
+    if (idea.mediaCount > 0) {
+      idea.imageTimestamp = idea.mediaTimestamp ?? null;
+      calls.push(
+        loadIdeaMedia(
+          idea.id,
+          idea.mediaTimestamp ?? null,
+          authHeaderType
+        ).then((media) => {
+          idea.image = media.image;
+          idea.link = media.link;
+        })
+      );
+    } else if (idea.mediaCount === 0) {
+      idea.image = null;
+      idea.link = null;
     }
   }
-  //await Promise.all(dbCalls);
+  await Promise.all(calls);
   return ideas;
 };
 

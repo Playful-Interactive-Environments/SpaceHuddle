@@ -43,10 +43,10 @@ export const changePassword = async (
   );
 };
 
-export const changeParameter = async (parameter: object): Promise<boolean> => {
+export const changeLanguage = async (language: string): Promise<boolean> => {
   return await apiExecutePut<boolean>(
-    `/${EndpointType.USER}/${EndpointType.PARAMETER}/`,
-    { parameter: parameter },
+    `/${EndpointType.USER}/language/${language}/`,
+    null,
     EndpointAuthorisationType.MODERATOR
   );
 };
@@ -73,7 +73,7 @@ export const deleteUser = async (): Promise<boolean> => {
 export const resetPassword = async (username: string): Promise<ApiResponse> => {
   return await apiExecutePut<ApiResponse>(
     `/${EndpointType.USER}/reset/${username}/`,
-    null,
+    {},
     EndpointAuthorisationType.UNAUTHORISED
   );
 };
@@ -85,6 +85,22 @@ export const changeForgetPassword = async (
 ): Promise<ApiResponse> => {
   return await apiExecutePut<ApiResponse>(
     `/${EndpointType.USER}/forget-password/`,
+    {
+      token: token,
+      password: newPassword,
+      passwordConfirmation: passwordRepeat,
+    },
+    EndpointAuthorisationType.UNAUTHORISED
+  );
+};
+
+export const confirmInvitation = async (
+  token: string,
+  newPassword: string,
+  passwordRepeat: string
+): Promise<ApiResponse> => {
+  return await apiExecutePut<ApiResponse>(
+    `/${EndpointType.USER}/invitation/${token}/`,
     {
       token: token,
       password: newPassword,

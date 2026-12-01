@@ -64,7 +64,7 @@ trait ParticipantConnectServiceTrait
             "accessToken" => $jwt,
             "tokenType" => "Bearer",
             "expiresIn" => $this->jwtAuth->getLifetime(),
-            "parameter" => json_encode($participant->parameter)
+            "language" => $participant->language,
         ]);
 
         return new ParticipantTokenData($participant, $tokenResult);

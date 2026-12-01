@@ -7,17 +7,22 @@ use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
 
 /**
- * Action that sets participant status.
+ * Action for updating a participant.
  *
  * @OA\Put(
- *   path="/participant/state/{state}/",
- *   summary="Set the participant state.",
+ *   path="/participant/",
+ *   summary="Update a participant.",
  *   tags={"Participant"},
- *   @OA\Parameter(in="path", name="state",
- *     description="display status of the participant",
+ *   @OA\RequestBody(
  *     required=true,
- *     @OA\Schema(ref="#/components/schemas/ParticipantState")),
- *   @OA\Response(response="200", description="Success"),
+ *     @OA\MediaType(
+ *         mediaType="application/json",
+ *         @OA\Schema(ref="#/components/schemas/ParticipantData")
+ *     )
+ *   ),
+ *   @OA\Response(response="200", description="Success",
+ *     @OA\JsonContent(ref="#/components/schemas/ParticipantData"),
+ *   ),
  *   @OA\Response(response="404", description="Not Found"),
  *   security={{"api_key": {}}, {"bearerAuth": {}}}
  * )

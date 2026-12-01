@@ -41,6 +41,15 @@ interface RepositoryInterface
     public function get(array $conditions = [], array $sortConditions = []): null|object|array;
 
     /**
+     * Get entity.
+     * @param array $conditions The WHERE conditions to add with AND.
+     * @param array $sortConditions The ORDER BY conditions.
+     * @return array<object> The result entity(s).
+     * @throws GenericException
+     */
+    public function getList(array $conditions = [], array $sortConditions = []): array;
+
+    /**
      * Get list of entities for the parent ID.
      * @param string $parentId The entity parent ID.
      * @return array<object> The result entity list.
@@ -92,7 +101,8 @@ interface RepositoryInterface
     /**
      * Delete entity row.
      * @param string $id The entity ID.
-     * @return void
+     * @param bool $returnParent If true, return parentId
+     * @return string|null Deleted entity ID
      * @throws GenericException
      */
     public function deleteById(string $id, bool $returnParent = false): string | null;

@@ -4,15 +4,14 @@ namespace App\Domain\Selection\Repository;
 
 use App\Data\AuthorisationData;
 use App\Domain\Base\Data\ModificationData;
+use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Idea\Data\IdeaData;
-use App\Domain\Selection\Data\SelectionData;
+use App\Domain\Idea\Repository\IdeaRepository;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Task\Type\TaskType;
-use App\Domain\Topic\Repository\TopicRepository;
 use App\Factory\QueryFactory;
-use Selective\ArrayReader\ArrayReader;
 
 /**
  * Repository.
@@ -20,6 +19,12 @@ use Selective\ArrayReader\ArrayReader;
 class SelectionRepository implements RepositoryInterface
 {
     use RepositoryTrait;
+
+    /**
+     * The type of task involved.
+     * @var string
+     */
+    protected string $taskType = TaskType::SELECTION;
 
     /**
      * The constructor.
@@ -30,89 +35,28 @@ class SelectionRepository implements RepositoryInterface
     {
         $this->setUp(
             $queryFactory,
-            "selection",
-            SelectionData::class,
-            "topic_id",
-            TopicRepository::class
+            "idea_selection",
+            IdeaData::class,
+            "task_id",
+            TaskRepository::class
         );
+        $this->taskType = strtoupper($this->taskType);
     }
 
     /**
-     * Remove task dependencies in json parameters.
-     * @param string $taskId Task that contains the parameters to be cleaned.
-     * @param string $dependencyId Id of the dependency.
-     * @return void
+     * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     * @param string|null $id Primary key to be checked.
+     * @param string|null $detailEntity Detail entity which should be modified
+     * @param bool $checkReadRole If true, then determine the parent read role.
+     * @return string|null Role with which the user is authorised to access the entry.
+     * @throws GenericException
      */
-    public function removeSelectionDependency(string $taskId, string $dependencyId): void
-    {
-        $query = $this->queryFactory->newSelect("task");
-        $query->select(["parameter", "task_type"]);
-        $query->andWhere(["id" => $taskId]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $taskType = strtolower($resultItem["task_type"]);
-                if ($taskType == TaskType::SELECTION) {
-                    $parameter = json_decode($resultItem["parameter"]);
-                    $parameter->selectionId = "";
-                    $this->queryFactory->newUpdate("task", ["parameter" => json_encode($parameter)])
-                        ->andWhere(["id" => $taskId])
-                        ->execute();
-                    $task = new TaskRepository($this->queryFactory);
-                    $task->deleteById($taskId);
-                } else {
-                    $parameter = json_decode($resultItem["parameter"]);
-                    foreach ($parameter->selectionId as $index => $selectionId) {
-                        if ($selectionId == $dependencyId) {
-                            unset($parameter->selectionId[$index]);
-                        }
-                    }
-                    $this->queryFactory->newUpdate("task", ["parameter" => json_encode($parameter)])
-                        ->andWhere(["id" => $taskId])
-                        ->execute();
-                }
-            }
-        }
-    }
-
-    /**
-     * Delete dependent data.
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        $query = $this->queryFactory->newSelect("task_input");
-        $query->select(["task_id", "input_type"]);
-        $query->whereInList("input_type", ["SELECTION"])
-            ->andWhere(["input_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $task = new TaskRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $taskId = $resultItem["task_id"];
-                $inputType = $resultItem["input_type"];
-                $task->removeTaskDependency($taskId, $inputType, $id);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("task_selection");
-        $query->select(["task_id"]);
-        $query->andWhere(["selection_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $taskId = $resultItem["task_id"];
-                $this->removeSelectionDependency($taskId, $id);
-            }
-        }
-
-        $this->queryFactory->newDelete("selection_idea")
-            ->andWhere(["selection_id" => $id])
-            ->execute();
+    public function getAuthorisationRole(
+        ?string $id,
+        string | null $detailEntity = null,
+        bool $checkReadRole = false
+    ): ?string {
+        return $this->getParentRepository()->getAuthorisationRole($id, $detailEntity, $checkReadRole);
     }
 
     /**
@@ -123,93 +67,69 @@ class SelectionRepository implements RepositoryInterface
     protected function formatDatabaseInput(object $data): array
     {
         return [
-            "id" => $data->id ?? null,
-            "topic_id" => $data->topicId ?? null,
-            "name" => $data->name ?? null
+            "task_id" => $data->taskId ?? null,
+            "idea_id" => $data->ideaId ?? null,
+            "order" => $data->order ?? null
         ];
     }
 
     /**
-     * Get list of ideas for the selection ID.
-     * @param string $selectionId The selection ID.
-     * @param AuthorisationData | null $authorisation Authorisation data
-     * @return array<IdeaData> The result entity list.
+     * Get entity.
+     * @param array $conditions The WHERE conditions to add with AND.
+     * @param array $sortConditions The ORDER BY conditions.
+     * @param string|null $refId The referenced taskId for sorting by categories.
+     * @param string|null $orderType Order by type.
+     * @return array<IdeaData> The result entity(s).
+     * @throws GenericException
      */
-    public function getIdeas(string $selectionId, AuthorisationData | null $authorisation = null): array
-    {
-        //$taskType = strtoupper(TaskType::BRAINSTORMING);
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.id",
-            "idea.keywords",
-            "idea.description",
-            "idea.image_timestamp",
-            "idea.link",
-            "idea.order",
-            "idea.parameter",
-            "idea.participant_id",
-            "idea.state",
-            "idea.task_id",
-            "idea.timestamp",
-            "selection_idea.order"
-        ])
-            ->innerJoin("task", "task.id = idea.task_id")
-            ->innerJoin("selection_idea", "selection_idea.idea_id = idea.id")
-            ->andWhere([
-                //"task.task_type" => $taskType,
-                "selection_idea.selection_id" => $selectionId,
-            ])
-            ->order(["selection_idea.order"]);
-
-        $result = $this->fetchAll($query, IdeaData::class);
-
-        if (isset($authorisation)) {
-            if (is_array($result)) {
-                foreach ($result as $resultItem) {
-                    $this->getDetails($resultItem, $authorisation);
-                }
-            } elseif (is_object($result)) {
-                $this->getDetails($result, $authorisation);
-            }
-        }
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+    public function getIdeas(
+        array $conditions = [],
+        array $sortConditions = [],
+        ?string $refId = null,
+        ?string $orderType = null
+    ): array {
+        $ideaRepository = new IdeaRepository($this->queryFactory);
+        $ideaRepository->setAuthorisation($this->authorisation);
+        return $ideaRepository->getList(
+            $conditions,
+            $sortConditions,
+            $refId,
+            $orderType,
+            true
+        );
     }
 
     /**
      * Get last modification date of ideas for the selection ID.
-     * @param string $selectionId The selection ID.
+     * @param string $taskId The selection ID.
      * @param AuthorisationData | null $authorisation Authorisation data
      * @return ModificationData Modification Data
      */
-    public function getIdeasModification(string $selectionId, AuthorisationData | null $authorisation = null): ModificationData
-    {
+    public function getIdeasModification(
+        string $taskId,
+        AuthorisationData | null $authorisation = null
+    ): ModificationData {
         $query = $this->queryFactory->newSelect("idea");
         $query->select([
-            "idea.modification_date"
+            "idea.timestamp"
         ])
-            ->innerJoin("task", "task.id = idea.task_id")
-            ->innerJoin("selection_idea", "selection_idea.idea_id = idea.id")
+            ->innerJoin("idea_selection", "idea_selection.idea_id = idea.id")
             ->andWhere([
                 //"task.task_type" => $taskType,
-                "selection_idea.selection_id" => $selectionId,
+                "idea_selection.task_id" => $taskId,
             ])
-            ->order(["modification_date" => "DESC"]);
+            ->order(["timestamp" => "DESC"]);
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Set Properties
+     * Add additional result properties
      * @param IdeaData $data Idea data
-     * @param AuthorisationData $authorisation Authorisation data
+     * @throws GenericException
      */
-    private function getDetails(IdeaData $data, AuthorisationData $authorisation): void
+    protected function addResultProperties(IdeaData $data): void
     {
+        $authorisation = $this->getAuthorisation();
         if ($authorisation->isParticipant()) {
             $data->isOwn = ($data->participantId == $authorisation->id);
         }
@@ -229,8 +149,12 @@ class SelectionRepository implements RepositoryInterface
         $query->select(["idea.id"])
             ->innerJoin("task", "task.id = idea.task_id")
             ->innerJoin("topic", "topic.id = task.topic_id")
-            ->innerJoin("selection", ["selection.id" => $selectionId])
             ->join([
+                "selection" => [
+                    "table" => "task",
+                    "type" => "INNER",
+                    "conditions" => ["selection.id" => $selectionId]
+                ],
                 "selection_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
@@ -239,18 +163,14 @@ class SelectionRepository implements RepositoryInterface
             ])
             ->whereInList("idea.id", $ideas)
             ->andWhere([
-                //"task.task_type" => $taskTypeIdeas,
                 "selection_topic.session_id = topic.session_id",
             ]);
 
         if ($lookForConnected) {
             $query->innerJoin(
-                "selection_idea",
-                "selection_idea.idea_id = idea.id"
-            )
-                ->andWhere([
-                    "selection_idea.selection_id" => $selectionId,
-                ]);
+                "idea_selection",
+                ["idea_selection.idea_id = idea.id", "idea_selection.task_id = selection.id"]
+            );
         }
 
         return ($query->execute()->rowCount() == sizeof($ideas));
@@ -258,85 +178,65 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * Add a list of ideas to a category.
-     * @param string $selectionId The selection ID.
+     * @param string $taskId The selection ID.
      * @param array $ideas The list of ideas to add.
      * @return void
      */
-    public function addIdeas(string $selectionId, array $ideas): void
+    public function addIdeas(string $taskId, array $ideas): void
     {
-        foreach ($ideas as $index => $value) {
-            $existQuery = $this->queryFactory->newSelect("selection_idea");
-            $existQuery->select(["idea_id"])
-                ->andWhere([
-                    "selection_id" => $selectionId,
-                    "idea_id" => $value
-                ])
-                ->limit(1);
+        $rows = $this->queryFactory->newSelect("idea_selection")
+            ->select(["idea_id", "order"])
+            ->whereInList("idea_id", $ideas)
+            ->andWhere(["task_id" => $taskId])
+            ->execute()
+            ->fetchAll("assoc");
 
-            if ($existQuery->execute()->rowCount() == 0) {
+        $existingIdeas = [];
+        if (is_array($rows) and sizeof($rows) > 0) {
+            $existingIdeas = array_column($rows, "idea_id");
+        }
+
+        foreach ($ideas as $index => $value) {
+            if (in_array($value, $existingIdeas)) {
+                $order = $rows[$index]["order"];
+                if ($index != $order) {
+                    $this->queryFactory->newUpdate(
+                        "idea_selection",
+                        [
+                            "order" => $index,
+                            "timestamp" => date('Y-m-d H:i:s')
+                        ]
+                    )
+                        ->andWhere([
+                            "task_id" => $taskId,
+                            "idea_id" => $value
+                        ])
+                        ->execute();
+                }
+            } else {
                 $this->queryFactory->newInsert(
-                    "selection_idea",
+                    "idea_selection",
                     [
-                        "selection_id" => $selectionId,
+                        "task_id" => $taskId,
                         "idea_id" => $value,
                         "order" => $index
                     ]
                 )->execute();
-            } else {
-                $this->queryFactory->newUpdate(
-                    "selection_idea",
-                    [
-                        "order" => $index
-                    ]
-                )
-                    ->andWhere([
-                        "selection_id" => $selectionId,
-                        "idea_id" => $value
-                    ])
-                    ->execute();
             }
         }
     }
 
     /**
      * Delete a list of ideas from a category.
-     * @param string $selectionId The selection ID.
+     * @param string $taskId The selection ID.
      * @param array $ideas The list of ideas to add.
      * @return void
      */
-    public function deleteIdeas(string $selectionId, array $ideas): void
+    public function deleteIdeas(string $taskId, array $ideas): void
     {
-        $this->queryFactory->newDelete("selection_idea")
+        $this->queryFactory->newDelete("idea_selection")
             ->whereInList("idea_id", $ideas)
-            ->andWhere(["selection_id" => $selectionId])
+            ->andWhere(["task_id" => $taskId])
             ->execute();
-    }
-
-    /**
-     * Include dependent data.
-     * @param string $oldId Old table primary key
-     * @param string $newId Old table primary key
-     * @return void
-     */
-    protected function cloneDependencies(string $oldId, string $newId): void
-    {
-        $newId = $this->queryFactory->newClone(
-            "selection_idea",
-            ["selection_id" => $oldId],
-            ["idea_id", "order"],
-            "selection_id",
-            $newId
-        );
-    }
-
-    /**
-     * List of columns to be cloned
-     * @return array<string> The array
-     */
-    protected function cloneColumns(): array
-    {
-        return [
-            "name",
-        ];
     }
 }

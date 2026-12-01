@@ -63,7 +63,7 @@ import { defaultCenter } from '@/utils/map';
 import { CustomInit } from '@/types/ui/CustomParameter';
 import defaultLevelConfig from '@/modules/playing/coolit/data/defaultLevels.json';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 
 mapStyle.setMapStyleStreets();
@@ -156,7 +156,7 @@ export default class ModeratorConfig extends Vue implements CustomInit {
           items: structuredClone(config.items),
         },
       };
-      await ideaService.postIdea(
+      await levelService.postIdea(
         taskId,
         addIdea,
         EndpointAuthorisationType.MODERATOR

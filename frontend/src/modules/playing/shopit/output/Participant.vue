@@ -90,7 +90,7 @@ import JoinState from '@/modules/playing/shopit/organisms/JoinState.vue';
 import SingleplayerState from '@/modules/playing/shopit/organisms/SingleplayerState.vue';
 import TutorialGame from '@/modules/playing/shopit/organisms/TutorialGame.vue';
 import { Idea } from '@/types/api/Idea';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
 import { until, delay } from '@/utils/wait';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
@@ -100,7 +100,6 @@ import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipant
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { Vote } from '@/types/api/Vote';
-import * as votingService from '@/services/voting-service';
 import EndpointType from '@/types/enum/EndpointType';
 
 export enum GameStep {
@@ -199,7 +198,7 @@ export default class Participant extends Vue {
       500
     );
 
-    votingService.registerGetVotes(
+    levelService.registerGetVotes(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -325,7 +324,7 @@ export default class Participant extends Vue {
     await this.checkAvailability();
     await until(() => this.checkedAvailability);
     cashService.deregisterAllGet(this.checkGames);
-    this.gameIdeaInstance = await ideaService.postIdea(
+    this.gameIdeaInstance = await levelService.postIdea(
       this.taskId,
       {
         keywords: '' + this.hostID,
@@ -341,13 +340,14 @@ export default class Participant extends Vue {
           ready: false,
         },
       },
-      EndpointAuthorisationType.PARTICIPANT
+      EndpointAuthorisationType.PARTICIPANT,
+      'game'
     );
     await this.startGame();
   }
 
   async checkAvailability() {
-    ideaService.registerGetIdeasForTask(
+    levelService.registerGetIdeasForTask(
       this.taskId,
       null,
       null,
@@ -372,7 +372,7 @@ export default class Participant extends Vue {
 
   //eslint-disable-next-line @typescript-eslint/no-unused-vars
   async joinGame() {
-    ideaService.registerGetIdeasForTask(
+    levelService.registerGetIdeasForTask(
       this.taskId,
       null,
       null,
@@ -395,7 +395,7 @@ export default class Participant extends Vue {
       this.gameIdeaInstance.parameter.playerNum == 2
     ) {
       this.gameIdeaInstance.parameter.active = true;
-      ideaService.putIdea(
+      levelService.putIdea(
         this.gameIdeaInstance,
         EndpointAuthorisationType.PARTICIPANT
       );
@@ -446,7 +446,7 @@ export default class Participant extends Vue {
 
   async startGame() {
     if (this.gameIdeaInstance) {
-      await ideaService.putIdea(
+      await levelService.putIdea(
         this.gameIdeaInstance,
         EndpointAuthorisationType.PARTICIPANT
       );
@@ -617,14 +617,12 @@ export default class Participant extends Vue {
         this.highscore.parameter.lifetime = parameter.game.lifetime;
         this.highscore.parameter.water = parameter.game.water;
         this.highscore.parameter.money = parameter.game.money;
-        votingService.putVote(this.highscore).then(() => {
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+        levelService.putVote(this.taskId, this.highscore).then(() => {
+          levelService.refreshVotes(this.taskId);
         });
       }
     } else {
-      votingService
+      levelService
         .postVote(this.taskId, {
           rating: parameter.rate,
           detailRating: parameter.rate,
@@ -641,9 +639,7 @@ export default class Participant extends Vue {
         })
         .then((vote) => {
           this.highscore = vote;
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+          levelService.refreshVotes(this.taskId);
         });
     }
   }

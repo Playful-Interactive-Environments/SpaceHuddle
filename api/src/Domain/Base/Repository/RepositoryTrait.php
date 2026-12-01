@@ -13,13 +13,14 @@ trait RepositoryTrait
     use GenericTrait;
     use AuthorisationRoleTrait;
     use SelectTrait;
-    use InsertTrait, UpdateTrait {
-        InsertTrait::formatDatabaseInput insteadof UpdateTrait;
-    }
+    use InsertTrait;
+    use UpdateTrait;
     use CloneTrait;
     use DeleteTrait;
     use CheckTrait;
     use AuthorisationTrait;
+    use ModificationTrait;
+    use ActingParticipantTrait;
 
     protected QueryFactory $queryFactory;
 

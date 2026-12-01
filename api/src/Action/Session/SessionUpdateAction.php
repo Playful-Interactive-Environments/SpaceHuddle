@@ -13,19 +13,13 @@ use Fig\Http\Message\StatusCodeInterface;
  *   path="/session/",
  *   summary="Update a session.",
  *   tags={"Session"},
- *   @OA\RequestBody(
- *     @OA\MediaType(
- *       mediaType="application/json",
- *       @OA\Schema(required={"id"},
- *         @OA\Property(property="id", type="string", example="uuid"),
- *         @OA\Property(property="title", type="string"),
- *         @OA\Property(property="description", type="string"),
- *         @OA\Property(property="maxParticipants", type="integer", example=100),
- *         @OA\Property(property="expirationDate", type="string", format="date"),
- *         @OA\Property(property="publicScreenModuleId", type="string", example=null)
+ *     @OA\RequestBody(
+ *       required=true,
+ *       @OA\MediaType(
+ *           mediaType="application/json",
+ *           @OA\Schema(ref="#/components/schemas/SessionData")
  *       )
- *     )
- *   ),
+ *     ),
  *   @OA\Response(response="200", description="Success",
  *     @OA\JsonContent(ref="#/components/schemas/SessionData"),
  *   ),

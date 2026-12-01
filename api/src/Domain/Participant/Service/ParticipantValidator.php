@@ -2,10 +2,8 @@
 
 namespace App\Domain\Participant\Service;
 
-use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Service\ValidatorTrait;
 use App\Domain\Participant\Repository\ParticipantRepository;
-use App\Domain\Participant\Type\ParticipantState;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
 use Selective\Validation\Exception\ValidationException;
@@ -51,13 +49,7 @@ class ParticipantValidator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
             ->requirePresence("id", "update", "Required: This field is required")
             ->notEmptyString("sessionKey", "Empty: This field cannot be left empty")
-            ->requirePresence("sessionKey", "create", "Required: This field is required")
-            ->add("state", "custom", [
-                "rule" => function ($value) {
-                    return self::isTypeOption($value, ParticipantState::class);
-                },
-                "message" => "Type: Wrong participant state."
-            ]);
+            ->requirePresence("sessionKey", "create", "Required: This field is required");
     }
 
     /**

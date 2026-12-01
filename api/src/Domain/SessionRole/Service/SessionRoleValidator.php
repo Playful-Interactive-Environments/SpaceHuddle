@@ -64,8 +64,8 @@ class SessionRoleValidator
     {
         $this->validateEntity($data);
 
-        $username = $data["username"];
-        $this->validateUsername($username);
+        //$username = $data["username"];
+        //$this->validateUsername($username);
     }
 
     /**

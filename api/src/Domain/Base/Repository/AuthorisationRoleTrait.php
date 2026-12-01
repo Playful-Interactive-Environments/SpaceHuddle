@@ -36,8 +36,9 @@ trait AuthorisationRoleTrait
             if ($itemCount > 0) {
                 if ($checkParentRole) {
                     $parentId = $statement->fetch("assoc")[$this->getParentIdName()];
-                    if ($checkReadRole)
+                    if ($checkReadRole) {
                         return $this->getParentRepository()->getAuthorisationReadRole($parentId);
+                    }
                     return $this->getParentRepository()->getAuthorisationRole($parentId, $detailEntity);
                 } else {
                     $result = $statement->fetch("assoc");

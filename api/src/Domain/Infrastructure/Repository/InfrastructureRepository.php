@@ -6,16 +6,27 @@ use App\Domain\Base\Repository\AuthorisationTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\InstantiateTrait;
 use App\Domain\Category\Repository\CategoryRepository;
+use App\Domain\Chat\Repository\ChatRepository;
+use App\Domain\Choice\Repository\ChoiceRepository;
+use App\Domain\Folder\Repository\FolderRepository;
 use App\Domain\Hierarchy\Repository\HierarchyRepository;
 use App\Domain\Idea\Repository\IdeaRepository;
+use App\Domain\IdeaTag\Repository\IdeaTagRepository;
+use App\Domain\Level\Repository\LevelRepository;
+use App\Domain\LevelResult\Repository\LevelResultRepository;
+use App\Domain\LevelTrace\Repository\LevelTraceRepository;
+use App\Domain\Media\Repository\MediaRepository;
 use App\Domain\Module\Repository\ModuleRepository;
 use App\Domain\Participant\Repository\ParticipantRepository;
-use App\Domain\Resource\Repository\ResourceRepository;
+use App\Domain\Answer\Repository\AnswerRepository;
+use App\Domain\Question\Repository\QuestionRepository;
+use App\Domain\Room\Repository\RoomRepository;
+use App\Domain\RoomMember\Repository\RoomMemberRepository;
 use App\Domain\Selection\Repository\SelectionRepository;
 use App\Domain\SessionRole\Repository\SessionRoleRepository;
-use App\Domain\TaskParticipantIteration\Repository\TaskParticipantIterationRepository;
-use App\Domain\TaskParticipantIterationStep\Repository\TaskParticipantIterationStepRepository;
-use App\Domain\TaskParticipantState\Repository\TaskParticipantStateRepository;
+use App\Domain\TaskState\Repository\TaskStateRepository;
+use App\Domain\Tutorial\Repository\TutorialRepository;
+use App\Domain\View\Repository\ViewRepository;
 use App\Domain\Vote\Repository\VoteRepository;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\Task\Repository\TaskRepository;
@@ -38,18 +49,29 @@ class InfrastructureRepository
         "task" => TaskRepository::class,
         "module" => ModuleRepository::class,
         "idea" => IdeaRepository::class,
-        "image" => IdeaRepository::class,
+        "view" => ViewRepository::class,
         "category" => CategoryRepository::class,
         "hierarchy" => HierarchyRepository::class,
         "selection" => SelectionRepository::class,
+        "media" => MediaRepository::class,
         "vote" => VoteRepository::class,
-        "resource" => ResourceRepository::class,
+        "room" => RoomRepository::class,
+        "level" => LevelRepository::class,
+        "result" => LevelResultRepository::class,
+        "trace" => LevelTraceRepository::class,
+        "question" => QuestionRepository::class,
+        "answer" => AnswerRepository::class,
+        "choice" => ChoiceRepository::class,
+        "idea_tag" => IdeaTagRepository::class,
         "session_role" => SessionRoleRepository::class,
+        "folder" => FolderRepository::class,
+        "parent" => FolderRepository::class,
         "user" => UserRepository::class,
         "participant" => ParticipantRepository::class,
-        "participant_state" => TaskParticipantStateRepository::class,
-        "participant_iteration" => TaskParticipantIterationRepository::class,
-        "step" => TaskParticipantIterationStepRepository::class
+        "state" => TaskStateRepository::class,
+        "tutorial" => TutorialRepository::class,
+        "member" => RoomMemberRepository::class,
+        "chat" => ChatRepository::class,
     ];
 
     /**

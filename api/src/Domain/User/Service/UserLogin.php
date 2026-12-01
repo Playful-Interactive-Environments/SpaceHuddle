@@ -54,7 +54,7 @@ final class UserLogin
             "accessToken" => $jwt,
             "tokenType" => "Bearer",
             "expiresIn" => $this->jwtAuth->getLifetime(),
-            "parameter" => json_encode($result->parameter)
+            "language" => $result->language
         ]);
     }
 }

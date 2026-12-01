@@ -68,7 +68,7 @@ import { Prop } from 'vue-property-decorator';
 import { Options, Vue } from 'vue-class-component';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { Avatar } from '@/types/api/Participant';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
 import { VoteParameterResult } from '@/types/api/Vote';
@@ -87,7 +87,7 @@ export default class Highscore extends Vue {
   sortOrder = 1;
 
   mounted(): void {
-    votingService.registerGetParameterResult(
+    levelService.registerGetParameterResult(
       this.taskId,
       '-',
       this.updateHighScore,

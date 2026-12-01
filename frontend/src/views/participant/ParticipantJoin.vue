@@ -180,7 +180,9 @@ export default class ParticipantJoin extends Vue {
     participantData: Partial<Participant> | Participant
   ): boolean {
     if (participantData.participant && participantData.token) {
-      if (participantData.participant.state === ConnectState.ACTIVE) {
+      // API v2 has no participant state any more (a connected participant is active)
+      const state = participantData.participant.state ?? ConnectState.ACTIVE;
+      if (state === ConnectState.ACTIVE) {
         authService.setBrowserKey(
           participantData.participant.browserKey as string
         );
@@ -188,9 +190,13 @@ export default class ParticipantJoin extends Vue {
         authService.setAccessTokenParticipant(
           participantData.token.accessToken as string
         );
-        if (participantData.participant.parameter.locale) {
-          authService.setLocale(participantData.participant.parameter.locale);
-          this.$i18n.locale = participantData.participant.parameter.locale;
+        // API v2: the preferred language is a column (language) instead of parameter.locale
+        const locale =
+          (participantData.participant as any).language ||
+          participantData.participant.parameter?.locale;
+        if (locale) {
+          authService.setLocale(locale);
+          this.$i18n.locale = locale;
         }
         this.$router.push({
           name: RouteName.PARTICIPANT_OVERVIEW,

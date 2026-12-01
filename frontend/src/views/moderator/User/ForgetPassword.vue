@@ -1,8 +1,15 @@
 <template>
   <div class="confirm__content full-height-header" :lang="$i18n.locale">
-    <h1>{{ $t('moderator.view.forgetPassword.header') }}</h1>
+    <h1 v-if="invitation">
+      {{ $t('moderator.view.forgetPassword.invitationHeader') }}
+    </h1>
+    <h1 v-else>{{ $t('moderator.view.forgetPassword.header') }}</h1>
     <p class="profile__email">
-      {{ $t('moderator.view.forgetPassword.info') }} {{ email }}
+      <span v-if="invitation">
+        {{ $t('moderator.view.forgetPassword.invitationInfo') }}
+      </span>
+      <span v-else>{{ $t('moderator.view.forgetPassword.info') }}</span>
+      {{ email }}
     </p>
     <ValidationForm
       :form-data="formData"
@@ -67,6 +74,7 @@ import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ForgetPassword extends Vue {
   @Prop() readonly token!: string;
+  @Prop({ default: false }) readonly invitation!: boolean;
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   dataForm(): ValidationMethods {
@@ -86,20 +94,21 @@ export default class ForgetPassword extends Vue {
   }
 
   async save(): Promise<void> {
-    await userService
-      .changeForgetPassword(
-        this.token,
-        this.formData.newPassword,
-        this.formData.passwordRepeat
-      )
-      .then(
-        () => {
-          this.$router.push({ name: 'moderator-login' });
-        },
-        (error) => {
-          this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
-        }
-      );
+    const save = this.invitation
+      ? userService.confirmInvitation
+      : userService.changeForgetPassword;
+    await save(
+      this.token,
+      this.formData.newPassword,
+      this.formData.passwordRepeat
+    ).then(
+      () => {
+        this.$router.push({ name: 'moderator-login' });
+      },
+      (error) => {
+        this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
+      }
+    );
   }
 }
 </script>

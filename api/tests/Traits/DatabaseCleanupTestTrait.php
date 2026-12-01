@@ -13,9 +13,8 @@ trait DatabaseCleanupTestTrait
      */
     protected function cleanup(): void
     {
-        if (method_exists($this, "setUpDatabase")) {
-            $this->setUpDatabase(__DIR__ . "/../../resources/schema/schema.sql");
-        }
+        // the schema is built by the Doctrine migrations (only once per test run)
+        \App\Test\TestDatabase::rebuildOnce();
     }
 
     /**

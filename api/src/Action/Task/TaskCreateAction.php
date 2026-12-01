@@ -16,19 +16,13 @@ use Fig\Http\Message\StatusCodeInterface;
  *   summary="Create a new task for the topic.",
  *   tags={"Task"},
  *   @OA\Parameter(in="path", name="topicId", description="ID of the topic", required=true),
- *   @OA\RequestBody(
- *     @OA\MediaType(
- *       mediaType="application/json",
- *       @OA\Schema(required={"taskType"},
- *         @OA\Property(property="taskType", type="string"),
- *         @OA\Property(property="name", type="string"),
- *         @OA\Property(property="description", type="string"),
- *         @OA\Property(property="parameter", type="object", format="json"),
- *         @OA\Property(property="order", type="integer"),
- *         @OA\Property(property="modules", type="array", @OA\Items(type="string"))
+ *     @OA\RequestBody(
+ *       required=true,
+ *       @OA\MediaType(
+ *           mediaType="application/json",
+ *           @OA\Schema(ref="#/components/schemas/TaskData")
  *       )
- *     )
- *   ),
+ *     ),
  *   @OA\Response(response="200", description="Success",
  *     @OA\JsonContent(ref="#/components/schemas/TaskData"),
  *   ),

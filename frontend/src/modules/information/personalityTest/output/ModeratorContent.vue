@@ -105,7 +105,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import * as taskService from '@/services/task-service';
 import * as topicService from '@/services/topic-service';
-import * as hierarchyService from '@/services/hierarchy-service';
+import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings.vue';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
@@ -118,7 +118,6 @@ import ValidationForm from '@/components/shared/molecules/ValidationForm.vue';
 import { defaultFormRules, ValidationRuleDefinition } from '@/utils/formRules';
 import { Hierarchy } from '@/types/api/Hierarchy';
 import { VoteResult } from '@/types/api/Vote';
-import * as votingService from '@/services/voting-service';
 import * as cashService from '@/services/cash-service';
 import { TimerEntity } from '@/types/enum/TimerEntity';
 import { convertToSaveVersion, Task } from '@/types/api/Task';
@@ -196,7 +195,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     cashService.deregisterAllGet(this.updateQuestions);
     cashService.deregisterAllGet(this.updateFinalResult);
     taskService.registerGetTaskById(this.taskId, this.updateTask);
-    this.questionCash = hierarchyService.registerGetQuestions(
+    this.questionCash = quizService.registerGetQuestions(
       this.taskId,
       this.updateQuestions,
       EndpointAuthorisationType.MODERATOR,
@@ -240,14 +239,14 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       cashService.deregisterAllGet(this.updateHierarchyResult);
       if (newValue?.question?.id) {
         if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          votingService.registerGetHierarchyResultDetail(
+          quizService.registerGetHierarchyResultDetail(
             newValue.question.id,
             this.updateVotes,
             EndpointAuthorisationType.MODERATOR,
             20
           );
         } else {
-          hierarchyService.registerGetList(
+          quizService.registerGetList(
             this.taskId,
             newValue.question.id,
             this.updateHierarchyResult,
@@ -256,7 +255,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
           );
         }
       } else {
-        votingService.registerGetParentResult(
+        quizService.registerGetParentResult(
           this.taskId,
           this.updateParentVotes,
           EndpointAuthorisationType.MODERATOR,
@@ -267,7 +266,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 
   updateHierarchyResult(answers: Hierarchy[]): void {
-    this.votes = hierarchyService.getHierarchyResult(
+    this.votes = quizService.getHierarchyResult(
       answers,
       this.editQuestion?.question.parameter?.correctValue
     );
@@ -306,13 +305,13 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   questionHierarchy: Hierarchy[] = [];
   updateQuestions(items: Hierarchy[]): void {
     this.questionHierarchy = items;
-    const questions = hierarchyService.convertToQuestions(items);
+    const questions = quizService.convertToQuestions(items);
     if (this.questions.length === 0) {
       this.questions = questions;
       this.initPublicQuestion();
       this.editQuestion = this.questions[0];
       questions.forEach(async (question) => {
-        hierarchyService.registerGetList(
+        quizService.registerGetList(
           this.taskId,
           question.question.id,
           this.updateAnswers,
@@ -330,7 +329,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   updateParentVotes(votes: VoteResult[]): void {
     if (!this.editQuestion?.question?.id) {
-      this.votes = hierarchyService.getParentResult(
+      this.votes = quizService.getParentResult(
         votes,
         this.questionHierarchy
       );

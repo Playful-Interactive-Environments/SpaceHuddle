@@ -74,10 +74,9 @@ import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { VoteParameterResult } from '@/types/api/Vote';
 import * as cashService from '@/services/cash-service';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import { Idea } from '@/types/api/Idea';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
-import * as ideaService from '@/services/idea-service';
 
 @Options({
   components: {},
@@ -95,7 +94,7 @@ export default class Highscore extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      ideaService.registerGetIdeasForTask(
+      levelService.registerGetIdeasForTask(
         this.taskId,
         null,
         null,
@@ -103,7 +102,7 @@ export default class Highscore extends Vue {
         this.authHeaderTyp,
         3
       );
-      votingService.registerGetParameterResult(
+      levelService.registerGetParameterResult(
         this.taskId,
         '-',
         this.updateHighScore,

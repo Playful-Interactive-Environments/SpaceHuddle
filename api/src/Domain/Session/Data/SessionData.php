@@ -32,11 +32,30 @@ class SessionData
     public ?string $description;
 
     /**
-     * The session subject.
+     * The entity folder ID.
+     * @var string|null
+     * @OA\Property(example="uuid")
+     */
+    public ?string $folderId = null;
+
+    /**
+     * The entity folder name.
      * @var string|null
      * @OA\Property()
      */
-    public ?string $subject;
+    public ?string $folderName = null;
+
+    /**
+     * The session subject.
+     * @var array<string>
+     * @OA\Property(
+     *        type="array",
+     *        @OA\Items(
+     *          type="string"
+     *        )
+     *      )
+     */
+    public array $tags = [];
 
     /**
      * The session theme.
@@ -46,13 +65,6 @@ class SessionData
     public ?string $theme;
 
     /**
-     * The session topic activation type.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/TopicActivation")
-     */
-    public ?string $topicActivation;
-
-    /**
      * The key with which the participants can connect to the session.
      * @var string|null
      * @OA\Property(example="ABCD1234")
@@ -60,11 +72,60 @@ class SessionData
     public ?string $connectionKey;
 
     /**
+     * Public screen task ID.
+     * @var string|null
+     * @OA\Property(example=null)
+     */
+    public ?string $publicScreenTaskId;
+
+    /**
      * What is the maximum number of users allowed to participate in the session?
      * @var int|null
      * @OA\Property(example=1000)
      */
     public ?int $maxParticipants;
+
+    /**
+     * The session topic activation type.
+     * @var string|null
+     * @OA\Property(ref="#/components/schemas/TopicActivation")
+     */
+    public ?string $topicActivation;
+
+    /**
+     * Visibility of the session.
+     * @var string|null
+     * @OA\Property(ref="#/components/schemas/SessionVisibilityType")
+     */
+    public ?string $visibility;
+
+    /**
+     * Allow everyone to view public screen.
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $allowAnonymous;
+
+    /**
+     * should the session calculate points for player motivation?
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $calculatePoints;
+
+    /**
+     * with how many points should the session start?
+     * @var int
+     * @OA\Property()
+     */
+    public int $startPoints;
+
+    /**
+     * allow the participants to customize their avatar?
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $allowParticipantCustomization;
 
     /**
      * How long is the session valid?
@@ -81,25 +142,11 @@ class SessionData
     public ?string $creationDate;
 
     /**
-     * Public screen module ID.
-     * @var string|null
-     * @OA\Property(example=null)
-     */
-    public ?string $publicScreenModuleId;
-
-    /**
      * Role in the session.
      * @var string|null
      * @OA\Property(ref="#/components/schemas/SessionRoleType")
      */
     public ?string $role;
-
-    /**
-     * Visibility of the session.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/SessionVisibilityType")
-     */
-    public ?string $visibility;
 
     /**
      * Number of topics assigned to the session.
@@ -116,20 +163,6 @@ class SessionData
     public int $taskCount;
 
     /**
-     * Allow everyone to view public screen.
-     * @var bool
-     * @OA\Property()
-     */
-    public bool $allowAnonymous;
-
-    /**
-     * Variable json parameters depending on the task type.
-     * @var object|null
-     * @OA\Property(type="object", format="json")
-     */
-    public ?object $parameter;
-
-    /**
      * Creates a new Participant.
      * @param array $data Participant data.
      */
@@ -139,26 +172,30 @@ class SessionData
         $this->id = $reader->findString("id");
         $this->title = $reader->findString("title");
         $this->description = $reader->findString("description");
-        $this->subject = $reader->findString("subject");
+        $this->folderId = $reader->findString("folder_id");
+        $this->folderName = $reader->findString("folder_name");
         $this->theme = $reader->findString("theme");
-        $this->topicActivation = $reader->findString("topic_activation");
         $this->connectionKey = $reader->findString("connection_key");
+        $this->publicScreenTaskId = $reader->findString("public_screen_task_id");
         $this->maxParticipants = $reader->findInt("max_participants");
+        $this->topicActivation = $reader->findString("topic_activation");
+        $this->visibility = $reader->findString("visibility");
+        $this->allowAnonymous = $reader->findBool("allow_anonymous") ?? false;
+        $this->calculatePoints = $reader->findBool("calculate_points") ?? false;
+        $this->startPoints = $reader->findInt("start_points") ?? 0;
+        $this->allowParticipantCustomization = $reader->findBool("allow_participant_customization") ?? false;
         $this->expirationDate = $reader->findString("expiration_date");
         $this->creationDate = $reader->findString("creation_date");
-        $this->publicScreenModuleId = $reader->findString("public_screen_module_id");
         $this->role = $reader->findString("role");
-        $this->visibility = $reader->findString("visibility");
         $this->topicCount = $reader->findInt("topic_count") ?? 0;
         $this->taskCount = $reader->findInt("task_count") ?? 0;
-        $this->allowAnonymous = $reader->findBool("allow_anonymous") ?? false;
-        $parameterString = $reader->findString("parameter");
-        if ($parameterString)
-            $this->parameter = (object)json_decode($parameterString);
-        else $this->parameter = (object)json_decode("{}");
 
         if (isset($this->role)) {
             $this->role = strtoupper($this->role);
+        }
+        $tags = $reader->findString("tags") ?? "";
+        if (is_string($tags) && $tags !== "") {
+            $this->tags = explode(",", $tags);
         }
     }
 }

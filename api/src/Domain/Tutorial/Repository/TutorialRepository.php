@@ -5,11 +5,10 @@ namespace App\Domain\Tutorial\Repository;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Tutorial\Data\TutorialData;
 use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
-use function DI\add;
+use Cake\Database\Query;
 
 /**
  * Repository
@@ -38,10 +37,10 @@ class TutorialRepository implements RepositoryInterface
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return object|array<object>|null The result entity(s).
+     * @return Query The result Query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|object|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser()) {
@@ -50,34 +49,27 @@ class TutorialRepository implements RepositoryInterface
                 ->andWhere(["user_id" => $authorisation->id])
                 ->andWhere($conditions)
                 ->order($sortConditions);
-
-            return $this->fetchAll($query);
+            return $query;
         } elseif ($authorisation->isParticipant()) {
             $query = $this->queryFactory->newSelect("tutorial_participant");
             $query->select(["*"])
                 ->andWhere(["participant_id" => $authorisation->id])
                 ->andWhere($conditions)
                 ->order($sortConditions);
-
-            return $this->fetchAll($query);
+            return $query;
         }
-        return [];
+        return $this->queryFactory->newQuery();
     }
 
     /**
      * Get list of entities for the parent ID.
      * @param string $parentId The entity parent ID.
      * @return array<object> The result entity list.
+     * @throws GenericException
      */
     public function getAll(string $parentId): array
     {
-        $result = $this->get([]);
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->getList();
     }
 
     /**

@@ -524,6 +524,8 @@
       },
       "forgetPassword": {
         "header": "Passwort zurücksetzen",
+        "invitationHeader": "Einladung annehmen",
+        "invitationInfo": "Wähle ein Passwort für dein Konto, um die Einladung anzunehmen. E-Mail Adresse: ",
         "info": "E-Mail Adresse: ",
         "newPassword": "Neues Passwort",
         "newPasswordInfo": "Gib dein neues Passwort ein",

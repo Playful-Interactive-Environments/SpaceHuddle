@@ -39,13 +39,6 @@ class ModuleData
     public ?int $order;
 
     /**
-     * Current status of the module.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/ModuleState")
-     */
-    public ?string $state;
-
-    /**
      * Control public screen and participant view synchronously.
      * @var bool|null
      * @OA\Property()
@@ -68,14 +61,9 @@ class ModuleData
         $reader = new ArrayReader($data);
         $this->id = $reader->findString("id");
         $this->taskId = $reader->findString("task_id");
-        $this->name = $reader->findString("module_name");
+        $this->name = $reader->findString("name");
         $this->order = $reader->findInt("order");
-        $this->state = strtoupper($reader->findString("state") ?? "");
         $this->syncPublicParticipant = $reader->findBool("sync_public_participant");
-
-        $parameter = $reader->findString("parameter");
-        if ($parameter != null) {
-            $this->parameter = (object)json_decode($parameter);
-        }
+        $this->parameter = (object)json_decode($reader->findString("parameter") ?? "{}");
     }
 }

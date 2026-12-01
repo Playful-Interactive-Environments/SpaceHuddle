@@ -3,6 +3,8 @@ if (!Object.hasOwn) {
     Object.prototype.hasOwnProperty.call(obj, prop);
 }
 
+// must be the first import: hides third-party warnings written while the packages are loaded
+import '@/utils/consoleFilter';
 import { createApp } from 'vue';
 import VueCookies from 'vue3-cookies';
 import setViewportVariables from '@/vunit';

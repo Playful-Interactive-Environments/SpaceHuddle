@@ -12,7 +12,7 @@ use App\Domain\Base\Service\ServiceCreatorTrait;
 class SessionRoleCreator
 {
     use ServiceCreatorTrait;
-    use SessionRoleServiceTrait;
+    use SessionRoleServiceJwtTrait;
     use MailTrait;
 
     /**
@@ -32,14 +32,26 @@ class SessionRoleCreator
         // Insert entity and get new ID
         $result = $this->repository->insert((object)$data);
 
-        $this->sendMailWithUrl(
-            $email,
-            "You have been activated as co-moderator for a new session on #application",
-            "Log in to join the session.",
-            $sessionName,
-            "session",
-            $sessionId
-        );
+        if ($result->invited) {
+            $this->sendMailWithTokenUrl(
+                $email,
+                "You have been invited to a session in #application",
+                "Click this link to confirm the invitation.",
+                "confirm invitation",
+                "invite",
+                "invite",
+            );
+        } else {
+            $this->sendMailWithUrl(
+                $email,
+                "You have been activated as co-moderator for a new session on #application",
+                "Log in to join the session.",
+                $sessionName,
+                "session",
+                $sessionId
+            );
+        }
+
         return $result;
     }
 }

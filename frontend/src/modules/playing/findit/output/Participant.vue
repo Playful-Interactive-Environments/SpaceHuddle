@@ -86,7 +86,7 @@ import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
 import CollectedState from '@/modules/playing/findit/organisms/CollectedState.vue';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import { Vote } from '@/types/api/Vote';
 import EndpointType from '@/types/enum/EndpointType';
 
@@ -153,7 +153,7 @@ export default class Participant extends Vue {
       },
       500
     );
-    votingService.registerGetVotes(
+    levelService.registerGetVotes(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -378,13 +378,11 @@ export default class Participant extends Vue {
         this.highScore.detailRating = detailRating;
         this.highScore.parameter = { ...parameter };
       }
-      votingService.putVote(this.highScore).then(() => {
-        cashService.refreshCash(
-          `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-        );
+      levelService.putVote(this.taskId, this.highScore).then(() => {
+        levelService.refreshVotes(this.taskId);
       });
     } else {
-      votingService
+      levelService
         .postVote(this.taskId, {
           ideaId: this.selectedLevel?.id,
           rating: parameter.stars,
@@ -393,9 +391,7 @@ export default class Participant extends Vue {
         })
         .then((vote) => {
           this.highScore = vote;
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+          levelService.refreshVotes(this.taskId);
         });
     }
   }

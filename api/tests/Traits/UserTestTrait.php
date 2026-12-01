@@ -22,7 +22,7 @@ trait UserTestTrait
                 "title" => "php unit test session",
                 "description" => "create from unit test",
                 "maxParticipants" => 100,
-                "expirationDate" => "2022-01-01"
+                "expirationDate" => "2099-01-01"
             ],
             $token
         );
@@ -231,9 +231,10 @@ trait UserTestTrait
      */
     protected function getFirstIdeaId() : ?string
     {
-        $topicId = $this->getFirstTopicId();
+        // ideas are read per task (topic level endpoints were removed in v2)
+        $taskId = $this->getFirstBrainstormingTaskId();
         $result = $this->getFirstEntity(
-            "topic/$topicId/ideas"
+            "task/$taskId/ideas"
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
@@ -247,11 +248,11 @@ trait UserTestTrait
      */
     protected function getFirstCategoryId() : ?string
     {
-        $topicId = $this->getFirstTopicId();
+        $taskId = $this->getFirstCategorisationTaskId();
         $result = $this->getFirstEntity(
-            "topic/$topicId/categories",
+            "task/$taskId/categories",
             [
-                "keyword" => "php unit test category"
+                "keywords" => "php unit test category"
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
@@ -266,17 +267,8 @@ trait UserTestTrait
      */
     protected function getFirstSelectionId() : ?string
     {
-        $topicId = $this->getFirstTopicId();
-        $result = $this->getFirstEntity(
-            "topic/$topicId/selections",
-            [
-                "name" => "php unit test selection"
-            ]
-        );
-        if (is_object($result) and property_exists($result, "id")) {
-            return $result->id;
-        }
-        return "";
+        // v2: a selection is a task of type SELECTION
+        return $this->getFirstSelectionTaskId();
     }
 
     /**
@@ -288,25 +280,6 @@ trait UserTestTrait
         $taskId = $this->getFirstVotingTaskId();
         $result = $this->getFirstEntity(
             "task/$taskId/votes"
-        );
-        if (is_object($result) and property_exists($result, "id")) {
-            return $result->id;
-        }
-        return "";
-    }
-
-    /**
-     * Determine first resource id
-     * @return string|null json token
-     */
-    protected function getFirstResourceId() : ?string
-    {
-        $sessionId = $this->getFirstSessionId();
-        $result = $this->getFirstEntity(
-            "session/$sessionId/resources",
-            [
-                "title" => "php unit test resource"
-            ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;

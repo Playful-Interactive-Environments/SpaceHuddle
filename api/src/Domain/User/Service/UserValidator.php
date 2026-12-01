@@ -87,7 +87,7 @@ final class UserValidator
         $this->validateEntity($data);
 
         $username = $data["username"];
-        if ($this->getRepository()->existsUsername($username)) {
+        if ($this->getRepository()->existsUsername($username, true)) {
             $result = new ValidationResult();
             $result->addError("username", "Exist: User $username already exists.");
             throw new ValidationException("Please check your input", $result);
@@ -189,7 +189,11 @@ final class UserValidator
                     "/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).*$/",
                     "PatternMatch: Password must contain at least one lowercase and uppercase letter, a number and a special character."
                 )
-                ->equalToField("passwordConfirmation", "password", "Comparison: Password and confirmation do not match.")
+                ->equalToField(
+                    "passwordConfirmation",
+                    "password",
+                    "Comparison: Password and confirmation do not match."
+                )
         );
     }
 

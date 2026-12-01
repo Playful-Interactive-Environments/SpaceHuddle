@@ -29,6 +29,11 @@ use Slim\Factory\AppFactory;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Middleware\ErrorMiddleware;
 use Slim\Views\PhpRenderer;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
+use Doctrine\Migrations\Configuration\Migration\ConfigurationArray;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Tools\Console\ConsoleRunner;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -149,7 +154,34 @@ return [
             $application->add($container->get($class));
         }
 
+        // Doctrine migrations commands (doctrine:migrations:*)
+        ConsoleRunner::addCommands($application, $container->get(DependencyFactory::class));
+        // Additionally register the commands as doctrine:migrations:* (Symfony bundle naming).
+        foreach ($application->all("migrations") as $command) {
+            $command->setAliases(array_merge($command->getAliases(), ["doctrine:" . $command->getName()]));
+            $application->add($command);
+        }
+
         return $application;
+    },
+
+    DependencyFactory::class => function (ContainerInterface $container) {
+        $settings = $container->get("settings");
+        $db = $settings["db"];
+        $connection = DriverManager::getConnection([
+            "driver" => "pdo_mysql",
+            "host" => $db["host"] ?? "localhost",
+            "port" => $db["port"] ?? 3306,
+            "dbname" => $db["database"],
+            "user" => $db["username"],
+            "password" => $db["password"] ?? "",
+            "charset" => $db["encoding"] ?? "utf8mb4",
+        ]);
+
+        return DependencyFactory::fromConnection(
+            new ConfigurationArray($settings["migrations"]),
+            new ExistingConnection($connection)
+        );
     },
 
     PhpRenderer::class => function (ContainerInterface $container) {

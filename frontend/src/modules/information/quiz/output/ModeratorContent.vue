@@ -397,7 +397,7 @@ import { Idea } from '@/types/api/Idea';
 import * as taskService from '@/services/task-service';
 import * as topicService from '@/services/topic-service';
 import * as sessionService from '@/services/session-service';
-import * as hierarchyService from '@/services/hierarchy-service';
+import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings.vue';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
@@ -410,7 +410,6 @@ import ValidationForm from '@/components/shared/molecules/ValidationForm.vue';
 import { defaultFormRules, ValidationRuleDefinition } from '@/utils/formRules';
 import { Hierarchy } from '@/types/api/Hierarchy';
 import { VoteResult } from '@/types/api/Vote';
-import * as votingService from '@/services/voting-service';
 import * as cashService from '@/services/cash-service';
 import { TimerEntity } from '@/types/enum/TimerEntity';
 import { convertToSaveVersion, Task } from '@/types/api/Task';
@@ -545,13 +544,13 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     cashService.deregisterAllGet(this.updateHierarchy);
     cashService.deregisterAllGet(this.updateFinalResult);
     taskService.registerGetTaskById(this.taskId, this.updateTask);
-    this.questionCash = hierarchyService.registerGetQuestions(
+    this.questionCash = quizService.registerGetQuestions(
       this.taskId,
       this.updateQuestions,
       EndpointAuthorisationType.MODERATOR,
       20
     );
-    this.hierarchyCash = hierarchyService.registerGetList(
+    this.hierarchyCash = quizService.registerGetList(
       this.taskId,
       'all',
       this.updateHierarchy,
@@ -634,14 +633,14 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       cashService.deregisterAllGet(this.updateHierarchyResult);
       if (newValue?.question?.id) {
         if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          votingService.registerGetHierarchyResultDetail(
+          quizService.registerGetHierarchyResultDetail(
             newValue.question.id,
             this.updateVotes,
             EndpointAuthorisationType.MODERATOR,
             20
           );
         } else {
-          hierarchyService.registerGetList(
+          quizService.registerGetList(
             this.taskId,
             newValue.question.id,
             this.updateHierarchyResult,
@@ -650,7 +649,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
           );
         }
       } else {
-        votingService.registerGetParentResult(
+        quizService.registerGetParentResult(
           this.taskId,
           this.updateParentVotes,
           EndpointAuthorisationType.MODERATOR,
@@ -661,7 +660,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 
   updateHierarchyResult(answers: Hierarchy[]): void {
-    this.votes = hierarchyService.getHierarchyResult(
+    this.votes = quizService.getHierarchyResult(
       answers,
       this.formData.question.parameter?.correctValue
     );
@@ -774,7 +773,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   deleteAnswer(answer: Hierarchy): void {
     if (answer.id) {
-      hierarchyService.deleteHierarchy(answer.id);
+      quizService.deleteHierarchy(answer.id);
       const index = this.possibleAnswers.findIndex(
         (item) => item.id === answer.id
       );
@@ -789,7 +788,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.formData.question.parameter.questionType = this.formData.questionType;
     this.formData.question.parameter.hasAnswer = this.hasAnswer;
     if (this.formData.question.id) {
-      await hierarchyService.putHierarchy(this.formData.question);
+      await quizService.putHierarchy(this.formData.question);
       if (
         getQuestionResultStorageFromQuestionType(this.formData.questionType) ===
         QuestionResultStorage.VOTING
@@ -797,7 +796,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
         this.formData.answers.forEach((answer) => {
           if (answer.id) {
             if (answer.description) answer.keywords = answer.description;
-            hierarchyService.putHierarchy(answer);
+            quizService.putHierarchy(answer);
             const index = this.possibleAnswers.findIndex(
               (item) => item.id === answer.id
             );
@@ -805,7 +804,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
             this.possibleAnswers[index].description = answer.description;
           } else {
             answer.parentId = this.formData.question.id;
-            hierarchyService
+            quizService
               .postHierarchy(this.taskId, {
                 parentId: answer.parentId,
                 keywords: answer.description ?? answer.keywords,
@@ -830,7 +829,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       ) {
         for (const answer of this.editQuestion.answers) {
           if (answer.id) {
-            await hierarchyService.deleteHierarchy(
+            await quizService.deleteHierarchy(
               answer.id,
               EndpointAuthorisationType.MODERATOR,
               false
@@ -852,7 +851,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     } else {
       if (this.formData.question.order === null)
         this.formData.question.order = this.questions.length;
-      const question = await hierarchyService.postHierarchy(this.taskId, {
+      const question = await quizService.postHierarchy(this.taskId, {
         keywords: this.formData.question.keywords,
         description: this.formData.question.description,
         link: this.formData.question.link,
@@ -867,7 +866,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       ) {
         for (const answer of this.formData.answers) {
           answer.parentId = question.id;
-          await hierarchyService
+          await quizService
             .postHierarchy(this.taskId, {
               parentId: answer.parentId,
               keywords: answer.description ?? answer.keywords,
@@ -894,7 +893,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   deleteQuestion(): void {
     if (this.formData.question.id) {
-      hierarchyService
+      quizService
         .deleteHierarchy(this.formData.question.id)
         .then((result) => {
           if (result) {
@@ -907,7 +906,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   cloneQuestion(): void {
     if (this.formData.question.id) {
-      hierarchyService.clone(this.formData.question.id).then(() => {
+      quizService.clone(this.formData.question.id).then(() => {
         this.questionCash.refreshData();
         this.hierarchyCash.refreshData();
       });
@@ -964,7 +963,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   questionHierarchy: Hierarchy[] = [];
   updateQuestions(items: Hierarchy[]): void {
     this.questionHierarchy = items;
-    const questions = hierarchyService.convertToQuestions(items);
+    const questions = quizService.convertToQuestions(items);
     const deletedQuestions = this.questions
       .filter((qOld) => {
         return !questions.find((qNew) => qNew.question.id === qOld.question.id);
@@ -989,7 +988,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     }
     this.questions = questions;
     newQuestions.forEach(async (question) => {
-      hierarchyService.registerGetList(
+      quizService.registerGetList(
         this.taskId,
         question.question.id,
         this.updateAnswers,
@@ -1012,7 +1011,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   updateParentVotes(votes: VoteResult[]): void {
     if (!this.formData?.question?.id) {
-      this.votes = hierarchyService.getParentResult(
+      this.votes = quizService.getParentResult(
         votes,
         this.questionHierarchy
       );
@@ -1067,7 +1066,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
         .filter((q) => q.question.id)
         .map((q) => q.question.id as string);
     questions.forEach(async (question) => {
-      hierarchyService.deregisterGetList(
+      quizService.deregisterGetList(
         this.taskId,
         question,
         this.updateAnswers
@@ -1224,7 +1223,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     list.forEach((question, index) => {
       if (question.question.id) {
         question.question.order = index;
-        hierarchyService.putHierarchy(question.question);
+        quizService.putHierarchy(question.question);
       }
     });
   }

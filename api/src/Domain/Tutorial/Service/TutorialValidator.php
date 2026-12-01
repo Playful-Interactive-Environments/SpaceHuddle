@@ -3,10 +3,7 @@
 namespace App\Domain\Tutorial\Service;
 
 use App\Domain\Base\Service\ValidatorTrait;
-use App\Domain\Task\Type\TaskState;
-use App\Domain\Task\Type\TaskType;
 use App\Domain\Tutorial\Repository\TutorialRepository;
-use App\Domain\View\Repository\ViewRepository;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
 

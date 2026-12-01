@@ -2,6 +2,7 @@
 
 namespace App\Domain\SessionRole\Data;
 
+use App\Domain\Participant\Data\AvatarData;
 use Selective\ArrayReader\ArrayReader;
 
 /**
@@ -25,6 +26,19 @@ class SessionRoleData
     public ?string $role;
 
     /**
+     * To visually distinguish in the front end, each participant is assigned its own avatar.
+     * @OA\Property(ref="#/components/schemas/AvatarData")
+     */
+    public ?AvatarData $avatar;
+
+    /**
+     * Was the user invited to the session?
+     * @var bool|null
+     * @OA\Property()
+     */
+    public ?bool $invited;
+
+    /**
      * Creates a new user role for a session.
      * @param array $data Selection data.
      */
@@ -33,5 +47,7 @@ class SessionRoleData
         $reader = new ArrayReader($data);
         $this->username = $reader->findString("username");
         $this->role = strtoupper($reader->findString("role"));
+        $this->avatar = new AvatarData($data);
+        $this->invited = $reader->findBool("invited");
     }
 }

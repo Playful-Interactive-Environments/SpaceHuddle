@@ -40,6 +40,9 @@ class User01RegisterActionTest extends TestCase
 
         // Check database
         $this->assertTableRowCount($tableRowCount+1, "user");
+
+        // confirm the email for the following login tests
+        $this->getConnection()->exec("UPDATE `user` SET confirmed = 1 WHERE username = 'admin@fhooe.at'");
     }
 
     /**

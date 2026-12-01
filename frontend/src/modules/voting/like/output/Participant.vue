@@ -423,7 +423,7 @@ export default class Participant extends Vue {
     }
     if (this.task)
       cashService.refreshCash(
-        `/${EndpointType.SESSION}/${this.task.sessionId}/${EndpointType.PARTICIPANT_STATE}`
+        `/${EndpointType.SESSION}/${this.task.sessionId}/${EndpointType.STATE}`
       );
   }
 }

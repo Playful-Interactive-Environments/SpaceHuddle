@@ -82,11 +82,38 @@ class TaskData
     public ?int $topicOrder;
 
     /**
-     * Current status of the task.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/TaskState")
+     * Is task active?
+     * @var bool|null
+     * @OA\Property(example=1)
      */
-    public ?string $state;
+    public ?bool $isActive;
+
+    /**
+     * The dependence to other tasks.
+     * @OA\Property(ref="#/components/schemas/DependenceData")
+     */
+    public DependenceData $dependence;
+
+    /**
+     * Is task active?
+     * @var string|null
+     * @OA\Property(example="uuid")
+     */
+    public ?string $activeUserId;
+
+    /**
+     * Module that is active on the public screen.
+     * @var string|null
+     * @OAProperty(example="uuid")
+     */
+    public ?string $activeModuleId;
+
+    /**
+     * Active question of a moderated quiz flow.
+     * @var string|null
+     * @OAProperty(example="uuid")
+     */
+    public ?string $activeQuestionId;
 
     /**
      * How long is the task active?
@@ -94,13 +121,6 @@ class TaskData
      * @OA\Property(example=-1)
      */
     public ?int $remainingTime;
-
-    /**
-     * Is task active on participant?
-     * @var bool|null
-     * @OA\Property()
-     */
-    public ?bool $activeOnParticipant;
 
     /**
      * Control public screen and participant view synchronously.
@@ -122,17 +142,23 @@ class TaskData
     public array $modules;
 
     /**
+     * List of connected modules.
+     * @var array<InputData>
+     * @OA\Property(
+     *       type="array",
+     *       @OA\Items(
+     *         ref="#/components/schemas/InputData"
+     *       )
+     *     )
+     */
+    public array $input;
+
+    /**
      * Number of participants who have worked on this task.
      * @var int|null
      * @OA\Property()
      */
     public ?int $participantCount;
-
-    /**
-     * Number of participants who have worked on this task.
-     * @OA\Property(ref="#/components/schemas/DependencyData")
-     */
-    public DependencyData $dependency;
 
     /**
      * Creates a new task.
@@ -144,17 +170,20 @@ class TaskData
         $this->id = $reader->findString("id");
         $this->topicId = $reader->findString("topic_id");
         $this->sessionId = $reader->findString("session_id");
-        $this->taskType = strtoupper($reader->findString("task_type"));
+        $this->taskType = strtoupper($reader->findString("task_type") ?? "");
         $this->name = $reader->findString("name");
         $this->description = $reader->findString("description");
         $this->keywords = $reader->findString("keywords");
-        $this->parameter = (object)json_decode($reader->findString("parameter"));
+        $this->parameter = (object)json_decode($reader->findString("parameter") ?? "{}");
         $this->order = $reader->findInt("order");
         $this->topicOrder = $reader->findInt("topic_order");
-        $this->state = strtoupper($reader->findString("state"));
+        $this->isActive = $reader->findBool("is_active");
+        $this->activeUserId = $reader->findString("active_user_id");
+        $this->activeModuleId = $reader->findString("active_module_id");
+        $this->activeQuestionId = $reader->findString("active_question_id");
         $expirationTime = $reader->findString("expiration_time");
         $this->participantCount = $reader->findInt("participant_count");
-        $this->dependency = new DependencyData($data);
+        $this->dependence = new DependenceData($data);
 
         if ($expirationTime) {
             $expirationTime = strtotime($expirationTime);
@@ -169,12 +198,8 @@ class TaskData
             $this->remainingTime = null;
         }
 
-        $this->activeOnParticipant = $reader->findString("active_on_participant") !== null;
         $this->syncPublicParticipant = $reader->findString("synchro_task") !== null;
-
-        $module_id = $reader->findString("module_id");
-        if ($module_id) {
-            $this->modules = [new ModuleData(["id" => $module_id])];
-        }
+        $this->modules = [];
+        $this->input = [];
     }
 }

@@ -45,7 +45,7 @@ import * as cashService from '@/services/cash-service';
 import * as taskParticipantService from '@/services/task-participant-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
-import * as hierarchyService from '@/services/hierarchy-service';
+import * as quizService from '@/services/quiz-service';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { Hierarchy } from '@/types/api/Hierarchy';
@@ -61,7 +61,6 @@ import {
 import { Task } from '@/types/api/Task';
 import * as taskService from '@/services/task-service';
 import Highscore from '@/modules/information/quiz/organisms/Highscore.vue';
-import * as ideaService from '@/services/idea-service';
 import { Idea } from '@/types/api/Idea';
 
 @Options({
@@ -210,7 +209,7 @@ export default class ModuleStatistic extends Vue {
     cashService.deregisterAllGet(this.updateIdeas);
     cashService.deregisterAllGet(this.updateHierarchy);
     taskService.registerGetTaskById(this.taskId, this.updateTask);
-    hierarchyService.registerGetQuestions(
+    quizService.registerGetQuestions(
       this.taskId,
       this.updateQuestions,
       EndpointAuthorisationType.MODERATOR,
@@ -224,14 +223,14 @@ export default class ModuleStatistic extends Vue {
       20
     );
 
-    ideaService.registerGetIdeasForTask(
+    quizService.registerGetIdeasForTask(
       this.taskId,
       null,
       null,
       this.updateIdeas
     );
 
-    hierarchyService.registerGetList(this.taskId, 'all', this.updateHierarchy);
+    quizService.registerGetList(this.taskId, 'all', this.updateHierarchy);
   }
 
   updateTask(task: Task): void {
@@ -251,7 +250,7 @@ export default class ModuleStatistic extends Vue {
   questions: Question[] = [];
   updateQuestions(items: Hierarchy[]): void {
     this.questionHierarchy = items;
-    this.questions = hierarchyService.convertToQuestions(items);
+    this.questions = quizService.convertToQuestions(items);
   }
 
   trackingResult: TaskParticipantIterationStep[] = [];

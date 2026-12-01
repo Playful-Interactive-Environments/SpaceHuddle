@@ -50,7 +50,7 @@ import { Bar } from 'vue-chartjs';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import type { ChartData, ChartDataset } from 'chart.js';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import { Idea } from '@/types/api/Idea';
 import { AvatarUnicode } from '@/types/enum/AvatarUnicode';
 import * as themeColors from '@/utils/themeColors';
@@ -96,7 +96,7 @@ export default class LevelStatistic extends Vue {
   onTaskIdChanged(): void {
     if (this.taskId) {
       if (!this.ideaId) {
-        ideaService.registerGetIdeasForTask(
+        levelService.registerGetIdeasForTask(
           this.taskId,
           null,
           null,

@@ -2,6 +2,8 @@
 
 namespace App\Test\Traits;
 
+use App\Test\TestState;
+
 /**
  * Participant Test Trait.
  */
@@ -36,6 +38,17 @@ trait ParticipantTestTrait
         if (is_null($sessionKey)) {
             $sessionKey = $this->getFirstSessionKey();
         }
+        // The same participant is used for all tests of a session (the backend does not recognise
+        // a participant by its IP), unless it was deleted in the meantime.
+        $cacheKey = "$sessionKey|$ip";
+        $cached = TestState::$participantAccess[$cacheKey] ?? null;
+        if (is_object($cached) and isset($cached->participant->id)) {
+            $statement = $this->getConnection()->prepare("SELECT COUNT(*) FROM participant WHERE id = ?");
+            $statement->execute([$cached->participant->id]);
+            if ((int)$statement->fetchColumn() > 0) {
+                return $cached;
+            }
+        }
 
         $request = $this->createJsonRequest(
             "POST",
@@ -46,7 +59,11 @@ trait ParticipantTestTrait
             ]
         );
         $response = $this->app->handle($request);
-        return json_decode($response->getBody());
+        $json = json_decode($response->getBody());
+        if (is_object($json) and isset($json->participant->id)) {
+            TestState::$participantAccess[$cacheKey] = $json;
+        }
+        return $json;
     }
 
     /**
@@ -120,9 +137,10 @@ trait ParticipantTestTrait
      */
     protected function getFirstIdeaId() : ?string
     {
-        $topicId = $this->getFirstTopicId();
+        // v2: ideas are read and created per task (topic level endpoints were removed)
+        $taskId = $this->getFirstBrainstormingTaskId();
         $result = $this->getFirstEntity(
-            "topic/$topicId/ideas",
+            "task/$taskId/ideas",
             [
                 "keywords" => "php unit test idea"
             ]
@@ -136,6 +154,31 @@ trait ParticipantTestTrait
     /**
      * Determine first vote id
      * @return string|null json token
+     */
+    protected function getFirstVotingTaskId() : ?string
+    {
+        // the voting task is created by the moderator (user token), participants can only vote
+        $token = $this->getUserAccessToken();
+        $session = $this->getFirstUserSession($token);
+        $sessionId = is_object($session) ? $session->id : "";
+        $topic = $this->getFirstEntity(
+            "session/$sessionId/topics",
+            ["title" => "php unit test topic", "description" => "create from unit test"],
+            $token
+        );
+        $topicId = is_object($topic) ? $topic->id : "";
+        $task = $this->getFirstEntity(
+            "topic/$topicId/tasks",
+            ["taskType" => "VOTING", "name" => "php unit test task"],
+            $token,
+            ["taskType" => "VOTING"]
+        );
+        return is_object($task) ? $task->id : "";
+    }
+
+    /**
+     * Determine first vote id
+     * @return string|null vote id
      */
     protected function getFirstVoteId() : ?string
     {

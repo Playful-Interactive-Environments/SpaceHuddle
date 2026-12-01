@@ -30,7 +30,7 @@ class Session01CreateActionTest extends TestCase
                 "title" => "php unit test session",
                 "description" => "create from unit test",
                 "maxParticipants" => 100,
-                "expirationDate" => "2022-01-01"
+                "expirationDate" => "2099-01-01"
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -56,7 +56,7 @@ class Session01CreateActionTest extends TestCase
             "/session/",
             [
                 "maxParticipants" => 100,
-                "expirationDate" => "2022-01-01"
+                "expirationDate" => "2099-01-01"
             ]
         );
         $request = $this->withJwtAuth($request);

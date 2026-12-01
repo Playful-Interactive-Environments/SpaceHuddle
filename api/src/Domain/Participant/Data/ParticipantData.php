@@ -25,24 +25,45 @@ class ParticipantData
     public ?string $browserKey;
 
     /**
-     * Current status of the participant.
-     * @var string|null
-     * @OA\Property(ref="#/components/schemas/ParticipantState")
-     */
-    public ?string $state;
-
-    /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
-     * Variable json parameters depending on the task type.
-     * @var object|null
-     * @OA\Property(type="object", format="json")
+     * Current language of the participant.
+     * @var string|null
+     * @OA\Property()
      */
-    public ?object $parameter;
+    public ?string $language;
+
+    /**
+     * Nickname of the participant.
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $nickname;
+
+    /**
+     * Avatar image of the participant.
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $mediaId;
+
+    /**
+     * How many points the participant has earned.
+     * @var int|null
+     * @OA\Property()
+     */
+    public ?int $pointsEarned;
+
+    /**
+     * How many points the participant has spent.
+     * @var int|null
+     * @OA\Property()
+     */
+    public ?int $pointsSpent;
 
     /**
      * Creates a new Participant.
@@ -53,8 +74,11 @@ class ParticipantData
         $reader = new ArrayReader($data);
         $this->id = $reader->findString("id");
         $this->browserKey = $reader->findString("browser_key");
-        $this->state = strtoupper((string)$reader->findString("state"));
-        $this->parameter = (object)json_decode((string)$reader->findString("parameter"));
+        $this->language = strtoupper((string)$reader->findString("language"));
+        $this->nickname = (string)$reader->findString("nickname");
+        $this->mediaId = (string)$reader->findString("media_id");
+        $this->pointsEarned = (int)$reader->findInt("points_earned");
+        $this->pointsSpent = (int)$reader->findInt("points_spent");
         $this->avatar = new AvatarData($data);
     }
 }

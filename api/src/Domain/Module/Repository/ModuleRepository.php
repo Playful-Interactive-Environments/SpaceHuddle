@@ -38,13 +38,7 @@ class ModuleRepository implements RepositoryInterface
      */
     public function getAll(string $parentId): array
     {
-        $result = $this->get([$this->getParentIdName() => $parentId], ["order"]);
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->getList([$this->getParentIdName() => $parentId], ["order"]);
     }
 
     /**
@@ -61,32 +55,16 @@ class ModuleRepository implements RepositoryInterface
         }
 
         $query = $this->queryFactory->newSelect("user_module");
-        $query->select(["module_name"])
+        $query->select(["name"])
             ->andWhere($conditions)
-            ->order("module_name")
-            ->distinct("module_name");
+            ->order("name")
+            ->distinct("name");
 
         $rows = $query->execute()->fetchAll("assoc");
         if (is_array($rows) and sizeof($rows) > 0) {
-            $result = [];
-            foreach ($rows as $resultItem) {
-                array_push($result, $resultItem["module_name"]);
-            }
-            return $result;
+            return array_column($rows, "name");
         }
         return [];
-    }
-
-    /**
-     * Delete dependent data.
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        $this->queryFactory->newUpdate("session", ["public_screen_module_id" => null])
-            ->andWhere(["public_screen_module_id" => $id])
-            ->execute();
     }
 
     /**
@@ -99,10 +77,12 @@ class ModuleRepository implements RepositoryInterface
         return [
             "id" => $data->id ?? null,
             "task_id" => $data->taskId ?? null,
-            "module_name" => $data->name ?? null,
+            "name" => $data->name ?? null,
             "order" => $data->order ?? null,
-            "state" => $data->state ?? null,
-            "sync_public_participant" => isset($data->syncPublicParticipant) ? $this->convertBoolToTinyInt($data->syncPublicParticipant) : null,
+            "sync_public_participant" =>
+                isset($data->syncPublicParticipant)
+                    ? $this->convertBoolToTinyInt($data->syncPublicParticipant)
+                    : null,
             "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
         ];
     }
@@ -114,9 +94,9 @@ class ModuleRepository implements RepositoryInterface
     protected function cloneColumns(): array
     {
         return [
-            "module_name",
+            "name",
             "order",
-            "state",
+            "is_main",
             "sync_public_participant",
             "parameter"
         ];

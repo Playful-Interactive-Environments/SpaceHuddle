@@ -28,22 +28,6 @@ class SelectionValidator
     }
 
     /**
-     * Create validator.
-     *
-     * @return Validator The validator
-     */
-    protected function createValidator(): Validator
-    {
-        $validator = $this->validationFactory->createValidator();
-
-        return $validator
-            ->notEmptyString("id", "Empty: This field cannot be left empty")
-            ->requirePresence("id", "update", "Required: This field is required")
-            ->notEmptyString("name", "Empty: This field cannot be left empty")
-            ->requirePresence("name", "create", "Required: This field is required");
-    }
-
-    /**
      * Ideas validator.
      * @param array $data Data to be verified.
      * @param bool $lookForConnected If true, only ideas already associated with the category are valid.
@@ -54,16 +38,16 @@ class SelectionValidator
         $this->validateEntity(
             $data,
             $this->validationFactory->createValidator()
-                ->notEmptyString("selectionId", "Empty: This field cannot be left empty")
-                ->requirePresence("selectionId", message: "Required: This field is required")
+                ->notEmptyString("taskId", "Empty: This field cannot be left empty")
+                ->requirePresence("taskId", message: "Required: This field is required")
                 ->notEmptyArray("ideas", "Empty: This field cannot be left empty")
                 ->requirePresence("ideas", message: "Required: This field is required")
         );
 
-        $selectionId = $data["selectionId"];
+        $taskId = $data["taskId"];
         $ideas = $data["ideas"];
 
-        if (!$this->repository->ideasAgreeWithSelection($selectionId, $ideas, $lookForConnected)) {
+        if (!$this->repository->ideasAgreeWithSelection($taskId, $ideas, $lookForConnected)) {
             $result = new ValidationResult();
             $message = "NotValid: Not all ideas are valid idea keys or do not belong to the same session as the selection.";
             if ($lookForConnected) {

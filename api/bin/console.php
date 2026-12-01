@@ -6,7 +6,8 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-$env = (new ArgvInput())->getParameterOption(['--env', '-e'], 'dev');
+// Without --env only config/env.php is used (e.g. on the production server).
+$env = (new ArgvInput())->getParameterOption(['--env', '-e'], null);
 
 if ($env) {
     $_ENV['APP_ENV'] = $env;

@@ -529,7 +529,7 @@ import * as pixiUtil from '@/utils/pixi';
 import { ObjectSpaceType } from '@/types/enum/ObjectSpaceType';
 import { delay, until } from '@/utils/wait';
 import * as tutorialService from '@/services/tutorial-service';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Tutorial } from '@/types/api/Tutorial';
 import * as cashService from '@/services/cash-service';
@@ -1776,7 +1776,7 @@ export default class PlayLevel extends Vue {
   @Watch('level', { immediate: true })
   async onLevelChanged(): Promise<void> {
     if (this.level) {
-      votingService.registerGetVotes(
+      levelService.registerGetVotes(
         this.taskId,
         this.updateHighScore,
         EndpointAuthorisationType.PARTICIPANT,
@@ -2909,10 +2909,8 @@ export default class PlayLevel extends Vue {
         this.highScore.parameter.moleculeEmitCount =
           this.playStateResult.moleculeEmitCount;
       }
-      votingService.putVote(this.highScore).then(() => {
-        cashService.refreshCash(
-          `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-        );
+      levelService.putVote(this.taskId, this.highScore).then(() => {
+        levelService.refreshVotes(this.taskId);
       });
     } else {
       const parameter: any = {
@@ -2944,7 +2942,7 @@ export default class PlayLevel extends Vue {
           };
         }
       }
-      votingService
+      levelService
         .postVote(this.taskId, {
           ideaId: this.level?.id,
           rating: this.stars,
@@ -2953,9 +2951,7 @@ export default class PlayLevel extends Vue {
         })
         .then((vote) => {
           this.highScore = vote;
-          cashService.refreshCash(
-            `/${EndpointType.TASK}/${this.taskId}/${EndpointType.VOTES}`
-          );
+          levelService.refreshVotes(this.taskId);
         });
     }
     this.$emit('finished', this.playStateResult);

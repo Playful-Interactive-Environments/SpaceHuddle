@@ -8,7 +8,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import { CustomInit } from '@/types/ui/CustomParameter';
 import CustomConfig from '@/modules/information/quiz/organisms/CustomConfig.vue';
 import surveyConfig from '@/modules/information/brainhex/data/survey.json';
-import * as hierarchyService from '@/services/hierarchy-service';
+import * as quizService from '@/services/quiz-service';
 import { QuestionType } from '@/modules/information/quiz/types/Question';
 import { QuestionnaireType } from '@/modules/information/quiz/types/QuestionnaireType';
 
@@ -36,7 +36,7 @@ export default class ModeratorConfig extends Vue implements CustomInit {
   async initCreationData(taskId: string): Promise<void> {
     for (let i = 0; i < surveyConfig.questions.length; i++) {
       const config = surveyConfig.questions[i];
-      hierarchyService
+      quizService
         .postHierarchy(taskId, {
           keywords: i.toString(),
           description: config.question,
@@ -54,7 +54,7 @@ export default class ModeratorConfig extends Vue implements CustomInit {
             const options = surveyConfig.questions[index].options;
             if (options) {
               for (let j = 0; j < options.length; j++) {
-                hierarchyService.postHierarchy(taskId, {
+                quizService.postHierarchy(taskId, {
                   parentId: question.id,
                   keywords: j.toString(),
                   description: options[j].answer,

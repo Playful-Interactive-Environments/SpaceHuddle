@@ -470,7 +470,7 @@ import { Options, Vue } from 'vue-class-component';
 import IdeaMap from '@/components/shared/organisms/IdeaMap.vue';
 import { Prop, Watch } from 'vue-property-decorator';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { Idea } from '@/types/api/Idea';
@@ -865,7 +865,7 @@ export default class SelectLevel extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      ideaService.registerGetIdeasForTask(
+      levelService.registerGetIdeasForTask(
         this.taskId,
         null,
         null,
@@ -885,7 +885,7 @@ export default class SelectLevel extends Vue {
   /*@Watch('temperatureRise', { immediate: true })
   onTemperatureRiseChanged(): void {
     cashService.deregisterAllGet(this.updateHighScore);
-    votingService.registerGetParameterResult(
+    levelService.registerGetParameterResult(
       this.taskId,
       //`${this.temperatureRise}.time`,
       'normalisedTime',

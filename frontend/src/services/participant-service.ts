@@ -86,10 +86,12 @@ export const remove = async (
   );
 };
 
-export const changeParameter = async (parameter: object): Promise<boolean> => {
+export const changeLanguage = async (language: string): Promise<boolean> => {
   return await apiExecutePut<boolean>(
-    `/${EndpointType.PARTICIPANT}/${EndpointType.PARAMETER}/`,
-    { parameter: parameter },
+    `/${EndpointType.PARTICIPANT}/`,
+    {
+      language: language,
+    },
     EndpointAuthorisationType.PARTICIPANT
   );
 };

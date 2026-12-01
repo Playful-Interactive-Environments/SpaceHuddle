@@ -3,12 +3,16 @@
 namespace App\Domain\SessionRole\Repository;
 
 use App\Domain\Base\Data\ModificationData;
+use App\Domain\Base\Repository\EncryptTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
+use App\Domain\Participant\Repository\ParticipantRepository;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\SessionRole\Data\SessionRoleData;
+use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
+use Cake\Database\Query;
 use DomainException;
 
 /**
@@ -17,6 +21,7 @@ use DomainException;
 class SessionRoleRepository implements RepositoryInterface
 {
     use RepositoryTrait;
+    use EncryptTrait;
 
     /**
      * The constructor.
@@ -38,18 +43,19 @@ class SessionRoleRepository implements RepositoryInterface
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return SessionRoleData|array<SessionRoleData>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|SessionRoleData|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["session_role.*", "user.username"])
+        $query->select(["session_role.*", "user.username", "participant.color", "participant.symbol",  "participant.nickname", "user.invited"])
             ->innerJoin("user", "session_role.user_id = user.id")
+            ->innerJoin("participant", "participant.id = session_role.participant_id")
             ->andWhere($conditions)
             ->order($sortConditions);
 
-        return $this->fetchAll($query);
+        return $query;
     }
 
     /**
@@ -61,9 +67,9 @@ class SessionRoleRepository implements RepositoryInterface
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["session_role.modification_date"])
+        $query->select(["session_role.timestamp"])
             ->andWhere($conditions)
-            ->order(["modification_date" => "DESC"]);
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
@@ -88,6 +94,17 @@ class SessionRoleRepository implements RepositoryInterface
             return $result;
         }
         return null;
+    }
+
+    /**
+     * Get list of entities for the parent ID.
+     * @param string $parentId The entity parent ID.
+     * @return array<object> The result entity list.
+     * @throws GenericException
+     */
+    public function getAll(string $parentId): array
+    {
+        return $this->getList(["session_role.session_id" => $parentId]);
     }
 
     /**
@@ -118,6 +135,9 @@ class SessionRoleRepository implements RepositoryInterface
     public function getByUsername(string $sessionId, string $username): ?SessionRoleData
     {
         $userId = $this->getUserId($username);
+        if (is_null($userId)) {
+            return null;
+        }
         $result = $this->get([
             "session_role.session_id" => $sessionId,
             "session_role.user_id" =>  $userId
@@ -198,6 +218,23 @@ class SessionRoleRepository implements RepositoryInterface
         $result = $this->getByUsername($data->sessionId, $data->username);
         if (is_null($result)) {
             $data->userId = $this->getUserId($data->username);
+            $isInvited = false;
+
+            if (is_null($data->userId)) {
+                $userRepository = new UserRepository($this->queryFactory);
+                $data->userId = $userRepository->inviteUser($data->username);
+                $isInvited = true;
+            }
+
+            $participantRepository = new ParticipantRepository($this->queryFactory);
+            $participantRepository->setAuthorisation($this->getAuthorisation());
+            // default symbol for moderator and facilitator
+            $participant = $participantRepository->insertModerator(
+                $data->sessionId,
+                null,
+                strtoupper($data->role ?? "") == "FACILITATOR" ? "user-ninja" : "user"
+            );
+            $data->participantId = $participant->id;
 
             $usedKeys = array_values($this->translateKeys((array)$data));
             $row = $this->formatDatabaseInput($data);
@@ -207,6 +244,9 @@ class SessionRoleRepository implements RepositoryInterface
             $query->execute();
 
             $result = $this->getByUsername($data->sessionId, $data->username);
+            if ($isInvited) {
+                $result->invited = true;
+            }
         } else {
             $result = $this->update($data);
         }
@@ -235,8 +275,9 @@ class SessionRoleRepository implements RepositoryInterface
             $this->getEntityName(),
             [
                 "role" => $data["role"],
-                "modification_date" => date('Y-m-d H:i:s')
-            ])
+                "timestamp" => date('Y-m-d H:i:s')
+            ]
+        )
             ->andWhere([
                 "session_id" => $data["session_id"],
                 "user_id" => $data["user_id"],
@@ -255,12 +296,21 @@ class SessionRoleRepository implements RepositoryInterface
     public function delete(object $data): void
     {
         $data->userId = $this->getUserId($data->username);
+        $participantId = $this->queryFactory->newSelect("session_role")
+            ->select(["participant_id"])
+            ->andWhere([
+                "session_id" => $data->sessionId,
+                "user_id" => $data->userId
+            ])
+            ->execute()
+            ->fetch("assoc")["participant_id"];
         $this->queryFactory->newDelete($this->getEntityName())
             ->andWhere([
                 "session_id" => $data->sessionId,
                 "user_id" => $data->userId
             ])
             ->execute();
+        $this->deleteModeratorParticipant($participantId);
     }
 
     /**
@@ -273,12 +323,78 @@ class SessionRoleRepository implements RepositoryInterface
     {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser()) {
+            $participantId = $this->queryFactory->newSelect("session_role")
+                ->select(["participant_id"])
+                ->andWhere([
+                    "session_id" => $sessionId,
+                    "user_id" => $authorisation->id
+                ])
+                ->execute()
+                ->fetch("assoc")["participant_id"];
             $this->queryFactory->newDelete($this->getEntityName())
                 ->andWhere([
                     "session_id" => $sessionId,
                     "user_id" => $authorisation->id
                 ])
                 ->execute();
+            $this->deleteModeratorParticipant($participantId);
+        }
+    }
+
+    /**
+     * Clone entity row.
+     * @param string $oldId Old table primary key
+     * @param string | null $newParentId New parent key value to be inserted
+     * @param bool $cloneDependencies If false, ignore cloneDependencies function
+     * @param string | null $batchId The batch id the clone belongs to
+     * @return string | null The new created entity id
+     */
+    public function clone(
+        string $oldId,
+        ?string $newParentId = null,
+        bool $cloneDependencies = true,
+        ?string &$batchId = null
+    ): ?string {
+        // Every role in the new session gets its own moderator participant (same avatar as in the old session).
+        $participantRepository = new ParticipantRepository($this->queryFactory);
+        $participantRepository->setAuthorisation($this->getAuthorisation());
+        $roles = $this->queryFactory->newSelect("session_role")
+            ->select(["session_role.user_id", "session_role.role", "participant.symbol", "participant.color"])
+            ->innerJoin("participant", "session_role.participant_id = participant.id")
+            ->andWhere(["session_role.session_id" => $oldId])
+            ->execute()
+            ->fetchAll("assoc");
+        foreach ($roles as $role) {
+            $exists = $this->queryFactory->newSelect("session_role")
+                ->select(["user_id"])
+                ->andWhere(["session_id" => $newParentId, "user_id" => $role["user_id"]])
+                ->execute()
+                ->rowCount() > 0;
+            if ($exists) {
+                continue;
+            }
+            $participant = $participantRepository->insertModerator($newParentId, $role["color"], $role["symbol"]);
+            $this->queryFactory->newInsert("session_role", [
+                "session_id" => $newParentId,
+                "user_id" => $role["user_id"],
+                "participant_id" => $participant->id,
+                "role" => $role["role"],
+            ])->execute();
+        }
+        return null;
+    }
+
+    /**
+     * Delete the moderator participant of a removed session role (dependent rows are deleted by the foreign keys).
+     * @param string|null $participantId The participant ID.
+     * @return void
+     */
+    private function deleteModeratorParticipant(?string $participantId): void
+    {
+        if ($participantId) {
+            $participantRepository = new ParticipantRepository($this->queryFactory);
+            $participantRepository->setAuthorisation($this->getAuthorisation());
+            $participantRepository->deleteById($participantId);
         }
     }
 
@@ -292,7 +408,21 @@ class SessionRoleRepository implements RepositoryInterface
         return [
             "session_id" => $data->sessionId ?? null,
             "user_id" => $data->userId ?? null,
+            "participant_id" => $data->participantId ?? null,
             "role" => $data->role ?? null
+        ];
+    }
+
+    /**
+     * List of columns to be cloned
+     * @return array<string> The array
+     */
+    protected function cloneColumns(): array
+    {
+        return [
+            "user_id",
+            "participant_id",
+            "role"
         ];
     }
 }

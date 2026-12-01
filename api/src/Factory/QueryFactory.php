@@ -92,8 +92,8 @@ final class QueryFactory
      *
      * @param string $table The table to insert rows from
      * @param array $conditions The WHERE conditions to add with AND.
-     * @param string | null $parentIdColumn Name of the parent column if there is a new parent key value
-     * @param string | null $newParentId New parent key value to be inserted
+     * @param string | null | array<string> $parentIdColumn Name of the parent column if there is a new parent key value
+     * @param string | null | array<string> $newParentId New parent key value to be inserted
      * @param array<string> $columns Columns to be cloned
      * @param bool $createUuid Table has unique id column
      *
@@ -103,37 +103,68 @@ final class QueryFactory
         string $table,
         array $conditions = [],
         array $columns = [],
-        ?string $parentIdColumn = null,
-        ?string $newParentId = null,
+        null|string|array $parentIdColumn = null,
+        null|string|array $newParentId = null,
         bool $createUuid = true
-    ): ?string
-    {
+    ): ?string {
         $specialColumns = [];
         $specialColumnsValues = [];
-        if ($createUuid) {
-            $id = uuid_create();
-            array_push($specialColumns, "id");
-            array_push($specialColumnsValues, "'$id' as id");
-        }
         if ($parentIdColumn) {
-            array_push($specialColumns, $parentIdColumn);
-            if ($newParentId) {
-                array_push($specialColumnsValues, "'$newParentId' as $parentIdColumn");
+            if (is_array($parentIdColumn)) {
+                for ($i = 0; $i < count($parentIdColumn); $i++) {
+                    array_push($specialColumns, $parentIdColumn[$i]);
+                    if ($newParentId[$i]) {
+                        array_push($specialColumnsValues, "'$newParentId[$i]' as $parentIdColumn[$i]");
+                    } else {
+                        array_push($specialColumnsValues, $parentIdColumn[$i]);
+                    }
+                }
             } else {
-                array_push($specialColumnsValues, $parentIdColumn);
+                array_push($specialColumns, $parentIdColumn);
+                if ($newParentId) {
+                    array_push($specialColumnsValues, "'$newParentId' as $parentIdColumn");
+                } else {
+                    array_push($specialColumnsValues, $parentIdColumn);
+                }
             }
         }
+        $nullColumns = array_keys(array_filter($conditions, function ($value) {
+            return $value === null;
+        }));
+        $conditions = array_filter($conditions, function ($value) {
+            return $value !== null;
+        });
+        if ($createUuid) {
+            $rowCount = $this->newQuery()->from($table)
+                ->select([1])
+                ->where($conditions)
+                ->whereNull($nullColumns)
+                ->execute()
+                ->rowCount();
+
+            if ($rowCount > 1) {
+                array_push($specialColumns, "id");
+                array_push($specialColumnsValues, "UUID() AS id");
+            } else {
+                $id = uuid_create();
+                array_push($specialColumns, "id");
+                array_push($specialColumnsValues, "'$id' AS id");
+            }
+        }
+
         $select = $this->newQuery()->from($table)
             ->select(array_merge($specialColumnsValues, $columns))
-            ->where($conditions);
+            ->where($conditions)
+            ->whereNull($nullColumns);
         $itemCount = $this->newQuery()->insert(array_merge($specialColumns, $columns))
             ->into($table)
             ->values($select)
             ->execute()
             ->rowCount();
 
-        if ($itemCount > 0 && $createUuid)
+        if ($itemCount == 1 && $createUuid) {
             return $id;
+        }
         return null;
     }
 }

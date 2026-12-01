@@ -25,6 +25,13 @@ class CategoryInfoData
     public ?string $name;
 
     /**
+     * Category color.
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $color;
+
+    /**
      * Variable json parameters depending on the task type.
      * @var object|null
      * @OA\Property(type="object", format="json")
@@ -41,6 +48,7 @@ class CategoryInfoData
         $reader = new ArrayReader($data);
         $this->id = $reader->findString("category_id");
         $this->name = $reader->findString("category");
+        $this->color = $reader->findString("category_color");
         $this->parameter = (object)json_decode($reader->findString("category_parameter"));
     }
 

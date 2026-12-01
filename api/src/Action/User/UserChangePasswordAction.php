@@ -3,7 +3,7 @@
 
 namespace App\Action\User;
 
-use App\Domain\User\Service\UserUpdater;
+use App\Domain\User\Service\UserUpdaterPassword;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
 
@@ -32,15 +32,15 @@ use Fig\Http\Message\StatusCodeInterface;
 class UserChangePasswordAction
 {
     use UserSelfActionTrait;
-    protected UserUpdater $service;
+    protected UserUpdaterPassword $service;
 
     /**
      * The constructor.
      *
      * @param Responder $responder The responder
-     * @param UserUpdater $service The service
+     * @param UserUpdaterPassword $service The service
      */
-    public function __construct(Responder $responder, UserUpdater $service)
+    public function __construct(Responder $responder, UserUpdaterPassword $service)
     {
         $this->setUp($responder);
         $this->service = $service;

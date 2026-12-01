@@ -126,6 +126,7 @@
 import { Options, Vue } from 'vue-class-component';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import * as ideaService from '@/services/idea-service';
+import * as quizService from '@/services/quiz-service';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import IdeaSortOrder, {
@@ -211,7 +212,10 @@ export default class PublicScreen extends Vue {
       (this.task.taskType === 'BRAINSTORMING' ||
         this.task.taskType === 'INFORMATION')
     ) {
-      ideaService.registerGetIdeasForTask(
+      (quizService.isQuizTask(this.task)
+        ? quizService
+        : ideaService
+      ).registerGetIdeasForTask(
         this.taskId,
         this.task ? this.task.parameter.orderType : IdeaSortOrder.TIMESTAMP,
         null,
@@ -258,7 +262,10 @@ export default class PublicScreen extends Vue {
       (this.task.taskType === 'BRAINSTORMING' ||
         this.task.taskType === 'INFORMATION')
     ) {
-      ideaService.registerGetIdeasForTask(
+      (quizService.isQuizTask(this.task)
+        ? quizService
+        : ideaService
+      ).registerGetIdeasForTask(
         this.taskId,
         this.task ? this.task.parameter.orderType : IdeaSortOrder.TIMESTAMP,
         null,

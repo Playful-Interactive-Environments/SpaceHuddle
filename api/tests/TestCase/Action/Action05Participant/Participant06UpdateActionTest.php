@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Test.
  *
- * @coversDefaultClass \App\Action\User\UserLoginAction
+ * @coversDefaultClass \App\Action\Participant\ParticipantUpdateAction
  */
 class Participant06UpdateActionTest extends TestCase
 {
@@ -19,7 +19,7 @@ class Participant06UpdateActionTest extends TestCase
     }
 
     /**
-     * Test.
+     * Test: the logged-in participant changes nickname and language (v2: PUT /participant instead of /participant/state).
      *
      * @return void
      */
@@ -27,7 +27,11 @@ class Participant06UpdateActionTest extends TestCase
     {
         $request = $this->createJsonRequest(
             "PUT",
-            "/participant/state/INACTIVE/"
+            "/participant/",
+            [
+                "nickname" => "php unit test participant",
+                "language" => "de"
+            ]
         );
 
         $request = $this->withJwtAuth($request);
@@ -36,40 +40,43 @@ class Participant06UpdateActionTest extends TestCase
         // Check response
         $this->assertSame(StatusCodeInterface::STATUS_ACCEPTED, $response->getStatusCode());
         $this->assertJsonContentType($response);
+
+        // Check database
+        $this->assertSame(
+            1,
+            (int)$this->getConnection()
+                ->query("SELECT COUNT(*) FROM participant WHERE nickname = 'php unit test participant'")
+                ->fetchColumn()
+        );
     }
 
     /**
-     * Test.
+     * Test: only the nickname is changed, the language stays (partial update).
      *
      * @return void
      */
-    public function testUpdateParticipantValidation(): void
+    public function testUpdateParticipantPartial(): void
     {
+        // same participant for both requests
+        $token = $this->getAccessToken();
+        $request = $this->createJsonRequest("PUT", "/participant/", ["language" => "de"]);
+        $this->app->handle($this->withJwtAuth($request, $token));
+
         $request = $this->createJsonRequest(
             "PUT",
-            "/participant/state/ERROR/"
+            "/participant/",
+            [
+                "nickname" => "php unit test participant 2"
+            ]
         );
 
-        $request = $this->withJwtAuth($request);
+        $request = $this->withJwtAuth($request, $token);
         $response = $this->app->handle($request);
 
-        // Check response
-        $this->assertSame(StatusCodeInterface::STATUS_UNPROCESSABLE_ENTITY, $response->getStatusCode());
-        $this->assertJsonContentType($response);
-        $this->assertJsonData(
-            [
-                "error" => [
-                    "message" => "Please check your input",
-                    "code" => 422,
-                    "details" => [
-                        0 => [
-                            "message" => "Type: Wrong participant state.",
-                            "field" => "state",
-                        ],
-                    ],
-                ],
-            ],
-            $response
-        );
+        $this->assertSame(StatusCodeInterface::STATUS_ACCEPTED, $response->getStatusCode());
+        $row = $this->getConnection()
+            ->query("SELECT nickname, language FROM participant WHERE nickname = 'php unit test participant 2'")
+            ->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame(["nickname" => "php unit test participant 2", "language" => "de"], $row);
     }
 }

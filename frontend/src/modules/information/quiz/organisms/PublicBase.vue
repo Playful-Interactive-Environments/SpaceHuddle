@@ -110,8 +110,7 @@ import {
 import * as timerService from '@/services/timer-service';
 import { Hierarchy } from '@/types/api/Hierarchy';
 import * as taskService from '@/services/task-service';
-import * as hierarchyService from '@/services/hierarchy-service';
-import * as votingService from '@/services/voting-service';
+import * as quizService from '@/services/quiz-service';
 import QuizResult from '@/modules/information/quiz/organisms/QuizResult.vue';
 import {
   moduleNameValid,
@@ -320,7 +319,7 @@ export default class PublicBase extends Vue {
       this.authHeaderTyp,
       5
     );
-    hierarchyService.registerGetQuestions(
+    quizService.registerGetQuestions(
       this.taskId,
       this.updateQuestions,
       this.authHeaderTyp,
@@ -405,7 +404,7 @@ export default class PublicBase extends Vue {
       this.resultCash = null;
       this.resultHierarchyCash = null;
       if (!newValue?.id) {
-        this.resultParentCash = votingService.registerGetParentResult(
+        this.resultParentCash = quizService.registerGetParentResult(
           this.taskId,
           this.updateParentVotes,
           this.authHeaderTyp,
@@ -413,14 +412,14 @@ export default class PublicBase extends Vue {
         );
       } else {
         if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          this.resultCash = votingService.registerGetHierarchyResultDetail(
+          this.resultCash = quizService.registerGetHierarchyResultDetail(
             newValue?.id,
             this.updateVotes,
             this.authHeaderTyp,
             20
           );
         } else {
-          this.resultHierarchyCash = hierarchyService.registerGetList(
+          this.resultHierarchyCash = quizService.registerGetList(
             this.taskId,
             newValue?.id,
             this.updateHierarchyResult,
@@ -444,7 +443,7 @@ export default class PublicBase extends Vue {
 
   updateParentVotes(votes: VoteResult[]): void {
     if (!this.activeQuestionId) {
-      this.voteResult = hierarchyService.getParentResult(
+      this.voteResult = quizService.getParentResult(
         votes,
         this.questionHierarchy
       );
@@ -499,13 +498,13 @@ export default class PublicBase extends Vue {
     this.questionHierarchy = questions;
     if (!this.activeQuestion?.id) {
       this.voteResult = [
-        ...hierarchyService.getParentResult(
+        ...quizService.getParentResult(
           this.voteResult,
           this.questionHierarchy
         ),
       ];
     }
-    this.questions = hierarchyService.convertToQuestions(questions);
+    this.questions = quizService.convertToQuestions(questions);
     this.updatePublicQuestion();
   }
 
@@ -532,7 +531,7 @@ export default class PublicBase extends Vue {
       this.voteResult = [];
       this.publicQuestion = newPublicQuestion;
       if (newPublicQuestion?.question.id) {
-        hierarchyService.registerGetList(
+        quizService.registerGetList(
           this.taskId,
           newPublicQuestion?.question.id,
           this.updateAnswers,
@@ -554,7 +553,7 @@ export default class PublicBase extends Vue {
         .filter((q) => q.question.id)
         .map((q) => q.question.id as string);
     questions.forEach(async (question) => {
-      hierarchyService.deregisterGetList(
+      quizService.deregisterGetList(
         this.taskId,
         question,
         this.updateAnswers
@@ -587,7 +586,7 @@ export default class PublicBase extends Vue {
       getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
         QuestionResultStorage.CHILD_HIERARCHY
     ) {
-      this.voteResult = hierarchyService.getHierarchyResult(
+      this.voteResult = quizService.getHierarchyResult(
         answers,
         this.activeQuestion?.parameter.correctValue
       );

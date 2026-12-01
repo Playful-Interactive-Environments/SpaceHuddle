@@ -10,10 +10,10 @@ use Fig\Http\Message\StatusCodeInterface;
  * Action for adding a list of ideas to a selection.
  *
  * @OA\Post(
- *   path="/selection/{selectionId}/ideas/",
+ *   path="/selection/{taskId}/ideas/",
  *   summary="Add list of idea_ids to a selection.",
  *   tags={"Selection"},
- *   @OA\Parameter(in="path", name="selectionId", description="ID of the selection", required=true),
+ *   @OA\Parameter(in="path", name="taskId", description="ID of the selection", required=true),
  *   @OA\RequestBody(
  *     @OA\MediaType(
  *       mediaType="application/json",

@@ -41,7 +41,7 @@ class Selection06AddIdeasActionTest extends TestCase
      */
     public function testAddIdeaToSelection(): void
     {
-        $tableRowCount = $this->getTableRowCount("selection_idea");
+        $tableRowCount = $this->getTableRowCount("idea_selection");
         $request = $this->createJsonRequest(
             "POST",
             "/selection/$this->selectionId/ideas/",
@@ -57,7 +57,7 @@ class Selection06AddIdeasActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "selection_idea");
+        $this->assertTableRowCount($tableRowCount+1, "idea_selection");
     }
 
     /**

@@ -3,8 +3,6 @@
 
 namespace App\Domain\Base\Repository;
 
-use Cake\Chronos\Date;
-
 /**
  * Trait that provides the update database entries functionality.
  */
@@ -25,13 +23,13 @@ trait UpdateTrait
 
         if (!is_array($data)) {
             $usedKeys = array_values($this->translateKeys((array)$data));
-            $data = $this->formatDatabaseInput($data);
+            $data = $this->formatDatabaseUpdateInput($data);
             $data = $this->unsetUnused($data, $usedKeys);
         }
 
         $id = $data["id"];
         unset($data["id"]);
-        $data["modification_date"] = date('Y-m-d H:i:s');
+        $data["timestamp"] = date('Y-m-d H:i:s');
 
         $this->queryFactory->newUpdate($this->getEntityName(), $data)
             ->andWhere(["id" => $id])
@@ -55,8 +53,8 @@ trait UpdateTrait
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
-    protected function formatDatabaseInput(object $data): array
+    protected function formatDatabaseUpdateInput(object $data): array
     {
-        return (array)$data;
+        return $this->formatDatabaseInput($data);
     }
 }

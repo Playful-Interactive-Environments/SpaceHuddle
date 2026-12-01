@@ -37,8 +37,14 @@ trait BaseManipulationServiceTrait
         $this->serviceValidation($data);
 
         $this->transaction->begin();
-        // Executes the repository instructions assigned to the service.
-        $result = $this->serviceExecution($data);
+        try {
+            // Executes the repository instructions assigned to the service.
+            $result = $this->serviceExecution($data);
+        } catch (\Throwable $exception) {
+            // do not leave an open transaction (and its locks) behind
+            $this->transaction->rollback();
+            throw $exception;
+        }
         $this->transaction->commit();
 
         // Logging

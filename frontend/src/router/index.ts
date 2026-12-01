@@ -79,6 +79,15 @@ const routes: Array<RouteRecordRaw> = [
     }),
   },
   {
+    path: '/invite/:token',
+    name: 'moderator-invite',
+    component: ForgetPassword,
+    props: (route) => ({
+      token: route.params.token,
+      invitation: true,
+    }),
+  },
+  {
     path: '/profile',
     name: 'moderator-profile',
     component: ModeratorProfile,

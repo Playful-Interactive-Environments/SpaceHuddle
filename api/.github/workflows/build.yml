@@ -68,7 +68,7 @@ jobs:
         run: composer update --prefer-dist --no-progress --ignore-platform-req=php
 
       - name: Install tables
-        run: php vendor/bin/phoenix migrate
+        run: php bin/console doctrine:migrations:migrate --no-interaction
 
       - name: Run test suite
         run: composer check

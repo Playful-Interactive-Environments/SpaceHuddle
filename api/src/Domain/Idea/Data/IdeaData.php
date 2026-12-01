@@ -19,18 +19,23 @@ class IdeaData extends IdeaAbstract
     public ?string $state;
 
     /**
+     * Tags of the idea.
+     * @var array<IdeaTagResultData>
+     * @OA\Property(
+     *       type="array",
+     *       @OA\Items(
+     *          ref="#/components/schemas/IdeaTagResultData"
+     *        )
+     *     )
+     */
+    public array $tags = [];
+
+    /**
      * Time of idea storage.
      * @var string|null
      * @OA\Property(format="date")
      */
     public ?string $timestamp;
-
-    /**
-     * Time of image storage.
-     * @var string|null
-     * @OA\Property(format="date")
-     */
-    public ?string $imageTimestamp;
 
     /**
      * Idea count.
@@ -72,7 +77,14 @@ class IdeaData extends IdeaAbstract
     public ?CategoryInfoData $category;
 
     /**
-     * Participant id of the creator.
+     * Reference id of the parent idea.
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $referenceId;
+
+    /**
+     * Participant is the creator of the task.
      * @var string|null
      * @OA\Property()
      */
@@ -83,6 +95,7 @@ class IdeaData extends IdeaAbstract
      * @var bool|null
      * @OA\Property()
      */
+
     public ?bool $isOwn;
 
     /**
@@ -96,14 +109,14 @@ class IdeaData extends IdeaAbstract
         $reader = new ArrayReader($data);
         $this->state = strtoupper($reader->findString("state"));
         $this->timestamp = $reader->findString("timestamp");
-        $this->imageTimestamp = $reader->findString("image_timestamp");
         $this->count = $reader->findInt("count");
         $this->participantId = $reader->findString("participant_id");
+        $this->referenceId = $reader->findString("reference_id");
         $this->isOwn = false;
         if ($reader->findString("category_id")) {
             $this->category = new CategoryInfoData($data);
         }
-        $avatar = new AvatarData($data);
+        $avatar = new AvatarData($data, "participant_");
         if (str_contains($avatar->color ?? "", ",")) {
             $colors = explode(",", $avatar->color);
             $symbols = explode(",", $avatar->symbol);
@@ -118,5 +131,6 @@ class IdeaData extends IdeaAbstract
         } else {
             $this->avatar = [$avatar];
         }
+        $this->tags = [];
     }
 }

@@ -2,9 +2,7 @@
 
 namespace App\Domain\Vote\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceReaderTrait;
-use App\Domain\Task\Type\TaskState;
 
 /**
  * Service to read result of the voting for one task.

@@ -66,7 +66,7 @@ import { defaultFormRules, ValidationRuleDefinition } from '@/utils/formRules';
 import { CustomInit } from '@/types/ui/CustomParameter';
 import defaultLevelConfig from '@/modules/playing/findit/data/defaultLevels.json';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
 import * as configParameter from '@/utils/game/configParameter';
@@ -119,7 +119,7 @@ export default class ModeratorConfig extends Vue implements CustomInit {
           items: structuredClone(config.items),
         },
       };
-      await ideaService.postIdea(
+      await levelService.postIdea(
         taskId,
         addIdea,
         EndpointAuthorisationType.MODERATOR

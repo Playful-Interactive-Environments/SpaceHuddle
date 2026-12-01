@@ -267,6 +267,7 @@ import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import IdeaSortOrder from '@/types/enum/IdeaSortOrder';
 import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings.vue';
@@ -411,7 +412,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   @Watch('taskId', { immediate: true })
   reloadTaskSettings(): void {
     this.deregisterAll();
-    this.ideaCash = ideaService.registerGetIdeasForTask(
+    this.ideaCash = levelService.registerGetIdeasForTask(
       this.taskId,
       IdeaSortOrder.ORDER,
       null,
@@ -505,7 +506,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   async dragDone(): Promise<void> {
     this.ideas.forEach((idea, index) => {
       idea.order = index;
-      ideaService.putIdea(idea, EndpointAuthorisationType.MODERATOR, false);
+      levelService.putIdea(idea, EndpointAuthorisationType.MODERATOR, false);
     });
   }
 
@@ -566,7 +567,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 
   saveIdea(idea: Idea): void {
-    ideaService.putIdea(idea, EndpointAuthorisationType.MODERATOR).then(() => {
+    levelService.putIdea(idea, EndpointAuthorisationType.MODERATOR).then(() => {
       this.refreshIdeas();
     });
   }

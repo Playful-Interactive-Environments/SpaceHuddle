@@ -26,7 +26,7 @@ class VoteResultDetailData
     public ?int $rating;
 
     /**
-     * the idea weighting.
+     * Sum of the detailed (decimal) ratings, e.g. the weighted rating.
      * @var float|null
      * @OA\Property()
      */

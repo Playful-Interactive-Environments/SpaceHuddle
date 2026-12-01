@@ -32,9 +32,9 @@ class SelectionIdeaDeleter
     protected function serviceExecution(
         array $data
     ): array|object|null {
-        $selectionId = $data["selectionId"];
+        $taskId = $data["taskId"];
         $ideas = $data["ideas"];
-        $this->repository->deleteIdeas($selectionId, $ideas);
+        $this->repository->deleteIdeas($taskId, $ideas);
         return (object)[
             "state" => "Success",
             "message" => "Ideas were successfully removed."

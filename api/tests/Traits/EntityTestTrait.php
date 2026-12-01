@@ -50,7 +50,10 @@ trait EntityTestTrait
         }
 
         if (is_null($result) and isset($postData)) {
-            $entityNameSingular = substr_replace($entityUrl ,"", -1);
+            // plural to singular: "categories" -> "category", "ideas" -> "idea"
+            $entityNameSingular = str_ends_with($entityUrl, "ies")
+                ? substr($entityUrl, 0, -3) . "y"
+                : substr_replace($entityUrl, "", -1);
             $request = $this->createJsonRequest(
                 "POST",
                 "/$entityNameSingular/",

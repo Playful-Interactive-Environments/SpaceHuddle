@@ -39,6 +39,7 @@ $settings["application"]["baseUrl"] = "http://localhost:8080";
 $settings["application"]["forgetPassword"] = "/forget-password/";
 $settings["application"]["session"] = "/session/";
 $settings["application"]["confirm"] = "/confirm-email/";
+$settings["application"]["invite"] = "/invite/";
 $settings["application"]["name"] = "spacehuddle.io";
 
 // EMail

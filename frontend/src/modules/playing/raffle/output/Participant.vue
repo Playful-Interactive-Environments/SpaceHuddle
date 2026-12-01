@@ -43,8 +43,8 @@ import * as moduleService from '@/services/module-service';
 import { Module } from '@/types/api/Module';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
-import * as ideaService from '@/services/idea-service';
-import { Idea } from '@/types/api/Idea';
+import * as taskParticipantService from '@/services/task-participant-service';
+import { TaskWinner } from '@/services/task-participant-service';
 import * as authService from '@/services/auth-service';
 import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
 import { Avatar } from '@/types/api/Participant';
@@ -75,10 +75,8 @@ export default class Participant extends Vue {
 
   mounted(): void {
     this.avatar = authService.getAvatar();
-    ideaService.registerGetIdeasForTask(
+    taskParticipantService.registerGetWinners(
       this.taskId,
-      null,
-      null,
       this.updateIdeas,
       EndpointAuthorisationType.PARTICIPANT,
       60 * 60
@@ -101,21 +99,21 @@ export default class Participant extends Vue {
     this.module = module;
   }
 
-  updateIdeas(ideas: Idea[]): void {
+  updateIdeas(ideas: TaskWinner[]): void {
     this.hasRaffle = ideas.length > 0;
     const myState = ideas.find(
-      (item) => item.parameter.participant === authService.getParticipantId()
+      (item) => item.participantId === authService.getParticipantId()
     );
     if (myState) {
       const raffleList = ideas
-        .filter((item) => item.parameter.raffle === myState.parameter.raffle)
-        .sort((a, b) => a.parameter.count - b.parameter.count);
+        .filter((item) => item.raffle === myState.raffle)
+        .sort((a, b) => a.count - b.count);
       const index = raffleList.findIndex(
-        (item) => item.parameter.participant === authService.getParticipantId()
+        (item) => item.participantId === authService.getParticipantId()
       );
-      this.winRaffle = myState.parameter.raffle + 1;
+      this.winRaffle = myState.raffle + 1;
       this.winRaffleIndex = index;
-      this.winCount = myState.parameter.count;
+      this.winCount = myState.count;
     }
     this.hasWon = !!myState;
   }

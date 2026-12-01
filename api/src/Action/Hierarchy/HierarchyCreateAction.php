@@ -15,18 +15,13 @@ use Fig\Http\Message\StatusCodeInterface;
  *   summary="Create a new hierarchy for the task.",
  *   tags={"Hierarchy"},
  *   @OA\Parameter(in="path", name="taskId", description="ID of the task", required=true),
- *   @OA\RequestBody(
- *     @OA\MediaType(
- *       mediaType="application/json",
- *       @OA\Schema(required={"keywords"},
- *         @OA\Property(property="keywords", type="string"),
- *         @OA\Property(property="description", type="string"),
- *         @OA\Property(property="parentId", type="string"),
- *         @OA\Property(property="order", type="number"),
- *         @OA\Property(property="parameter", type="object", format="json")
+ *     @OA\RequestBody(
+ *       required=true,
+ *       @OA\MediaType(
+ *           mediaType="application/json",
+ *           @OA\Schema(ref="#/components/schemas/HierarchyData")
  *       )
- *     )
- *   ),
+ *     ),
  *   @OA\Response(response="200", description="Success",
  *     @OA\JsonContent(ref="#/components/schemas/HierarchyData"),
  *   ),

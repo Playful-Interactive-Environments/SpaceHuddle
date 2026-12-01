@@ -12,6 +12,8 @@ use App\Domain\Idea\Type\IdeaSortOrder;
 use App\Domain\Topic\Repository\TopicRepository;
 use App\Domain\View\Data\ViewData;
 use App\Factory\QueryFactory;
+use Cake\Database\Query;
+use Selective\ArrayReader\ArrayReader;
 use function DI\add;
 
 /**
@@ -41,10 +43,10 @@ class ViewRepository implements RepositoryInterface
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return object|array<object>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|object|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
@@ -57,25 +59,19 @@ class ViewRepository implements RepositoryInterface
             ->andWhere($conditions)
             ->order($sortConditions);
 
-        return $this->fetchAll($query);
+        return $query;
     }
 
     /**
      * Get list of entities for the session ID.
      * @param string $sessionId The entity session ID.
      * @return array<object> The result entity list.
+     * @throws GenericException
      */
     public function getSessionList(
         string $sessionId
     ): array|null {
-        $result = $this->get(["topic.session_id" => $sessionId]);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->getList(["topic.session_id" => $sessionId]);
     }
 
     /**
@@ -101,7 +97,7 @@ class ViewRepository implements RepositoryInterface
         ?string $countRefId = null
     ): array {
         $authorisation = $this->getAuthorisation();
-        $orderType = strtolower($orderType);
+        $orderType = strtolower($orderType ?? "");
         $type = strtolower($type);
         if (!$orderType) {
             $orderType = $countOrderType;
@@ -117,17 +113,16 @@ class ViewRepository implements RepositoryInterface
             "idea.id",
             "idea.keywords",
             "idea.description",
-            "idea.image_timestamp",
-            "idea.link",
-            "idea.order",
+            "idea.color",
             "idea.parameter",
-            "idea.participant_id",
+            "idea.reference_id",
             "idea.state",
             "idea.task_id",
             "idea.timestamp",
             "view_idea.order",
-            "GROUP_CONCAT(participant.symbol) AS symbol",
-            "GROUP_CONCAT(participant.color) AS color",
+            "GROUP_CONCAT(participant.symbol) AS participant_symbol",
+            "GROUP_CONCAT(participant.color) AS participant_color",
+            "GROUP_CONCAT(participant.nickname) AS participant_nickname",
             "participant.id AS participant_id",
             "COUNT(*) AS count"
         ];
@@ -137,17 +132,16 @@ class ViewRepository implements RepositoryInterface
                 "idea.id",
                 "idea.keywords",
                 "idea.description",
-                "idea.image_timestamp",
-                "idea.link",
-                "idea.order",
+                "idea.color",
                 "idea.parameter",
-                "idea.participant_id",
+                "idea.reference_id",
                 "idea.state",
                 "idea.task_id",
                 "idea.timestamp",
                 "view_idea.order",
-                "MAX(participant.symbol) AS symbol",
-                "MAX(participant.color) AS color",
+                "MAX(participant.symbol) AS participant_symbol",
+                "MAX(participant.color) AS participant_color",
+                "MAX(participant.nickname) AS participant_nickname",
                 "MAX(participant.id) AS participant_id",
                 "COUNT(*) AS count"
             ];
@@ -157,6 +151,7 @@ class ViewRepository implements RepositoryInterface
             $query->select(array_merge($defaultColumns, [
                 "hierarchy.category_idea_id as category_id",
                 "COALESCE(category.keywords, 'zzz') AS category",
+                "category.color AS category_color",
                 "category.parameter AS category_parameter",
                 "hierarchy.order AS hierarchy_order"
             ]));
@@ -178,7 +173,7 @@ class ViewRepository implements RepositoryInterface
             ->andWhere([
                 "view_idea.parent_id" => $typeId
             ])
-            ->distinct(["idea.task_id", "idea.keywords", "idea.description", "idea.image", "idea.link"]);
+            ->distinct(["idea.task_id", "idea.keywords", "idea.description"]);
 
         if (isset($filter) and count($filter) > 0) {
             $query->whereInList("idea.state", $filter);
@@ -188,9 +183,9 @@ class ViewRepository implements RepositoryInterface
             $query
                 ->join([
                     "hierarchy" => [
-                        "table" => "hierarchy_task",
+                        "table" => "hierarchy",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.sub_idea_id = idea.id", "hierarchy.task_id" => $refId]
+                        "conditions" => ["hierarchy.sub_idea_id = idea.id"]
                     ]
                 ])
                 ->join([
@@ -222,13 +217,7 @@ class ViewRepository implements RepositoryInterface
             $query->limit($count);
         }
 
-        $result = $this->fetchAll($query, IdeaData::class);
-        $resultList = [];
-        if (is_array($result)) {
-            $resultList = $result;
-        } elseif (isset($result)) {
-            $resultList = [$result];
-        }
+        $resultList = $this->fetchList($query, IdeaData::class);
 
         $orderTypeList = IdeaRepository::convertToList($orderType);
         if (sizeof($orderTypeList) > 0) {
@@ -254,27 +243,45 @@ class ViewRepository implements RepositoryInterface
         ?string $orderType = null,
         ?string $refId = null
     ): array {
-        $query = $this->queryFactory->newSelect("task");
+        $query = $this->queryFactory->newSelect("task_input_type");
         $query->select([
-            "parameter"
+            "type",
+            "input_task_id",
+            "input_idea_id",
+            "max_count",
+            "filter",
+            "order",
         ])
-            ->andWhere(["id" => $taskId]);
+            ->andWhere(["task_id" => $taskId]);
 
-        $taskData = $query->execute()->fetchAll()[0];
-        $parameter = json_decode($taskData[0]);
+        $taskInput= $query->execute()->fetchAll("assoc");
         $resultList = [];
-        if (property_exists($parameter, "input")) {
-            $inputs = $parameter->input;
-            foreach ($inputs as $input) {
+        if (is_array($taskInput) and sizeof($taskInput) > 0) {
+            foreach ($taskInput as $resultItem) {
+                $reader = new ArrayReader($resultItem);
+                $type = $reader->findString("type") ?? "TASK";
+                $taskId = $reader->findString("input_task_id") ?? "";
+                $ideaId = $reader->findString("input_idea_id");
+                $maxCount = $reader->findInt("max_count");
+                $filter = $reader->findString("filter") ?? "";
+                $order = $reader->findString("order");
+                // task_input.filter is a JSON array of idea states (v1 stored a comma separated list)
+                $decoded = $filter ? json_decode($filter, true) : [];
+                if (is_array($decoded)) {
+                    $filter = array_values(array_filter($decoded, "is_string"));
+                } else {
+                    $filter = array_filter(array_map("trim", explode(",", $filter)));
+                }
+
                 $data = $this->getDetails(
-                    $input->view->type,
-                    $input->view->id,
-                    $orderType ?? $input->order,
-                    $orderType ? $refId : $input->refId,
-                    $input->filter,
-                    $input->maxCount,
-                    $input->order,
-                    property_exists($input, "refId") ? $input->refId : null
+                    $type,
+                    $ideaId ?? $taskId,
+                    $orderType ?? $order,
+                    $orderType ? $refId : null,
+                    $filter,
+                    $maxCount,
+                    $order,
+                    null
                 );
                 $resultList = array_merge($resultList, $data);
             }
@@ -304,7 +311,7 @@ class ViewRepository implements RepositoryInterface
         ?string $countOrderType = null,
         ?string $countRefId = null
     ): ModificationData {
-        $orderType = strtolower($orderType);
+        $orderType = strtolower($orderType ?? "");
         $type = strtolower($type);
         if (!$orderType) {
             $orderType = $countOrderType;
@@ -314,7 +321,7 @@ class ViewRepository implements RepositoryInterface
         }
 
         $query = $this->queryFactory->newSelect("selection_view_idea_$type AS view_idea");
-        $query->select(["idea.modification_date"]);
+        $query->select(["idea.timestamp"]);
 
         $query->innerJoin("idea", "idea.id = view_idea.idea_id")
             ->andWhere([
@@ -346,7 +353,7 @@ class ViewRepository implements RepositoryInterface
         ?string $refId = null,
     ): array {
         $sortConditions = IdeaRepository::convertOrderType($orderType, $refId);
-        if (strtolower($type) == 'vote' and strtolower($orderType) == 'order') {
+        if (strtolower($type) == 'vote' and strtolower($orderType ?? "") == 'order') {
             $sortConditions = ["view_idea.order" => "desc"];
         } else {
             foreach ($sortConditions as $key => $order) {
@@ -425,11 +432,7 @@ class ViewRepository implements RepositoryInterface
 
         $rows = $query->execute()->fetchAll("assoc");
         if (is_array($rows) and sizeof($rows) > 0) {
-            $result = [];
-            foreach ($rows as $resultItem) {
-                array_push($result, $resultItem["id"]);
-            }
-            return $result;
+            return array_column($rows, "id");
         }
         return [];
     }

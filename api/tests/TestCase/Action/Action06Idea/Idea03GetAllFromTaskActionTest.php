@@ -10,7 +10,7 @@ use Monolog\Test\TestCase;
 /**
  * Test.
  *
- * @coversDefaultClass \App\Action\Idea\IdeaReadAllFromTaskAction
+ * @coversDefaultClass \App\Action\Idea\IdeaReadAllAction
  */
 class Idea03GetAllFromTaskActionTest extends TestCase
 {
@@ -62,6 +62,7 @@ class Idea03GetAllFromTaskActionTest extends TestCase
         $request = $this->withJwtAuth($request)->withoutHeader("Authorization");
         $response = $this->app->handle($request);
 
-        $this->assertSame(StatusCodeInterface::STATUS_UNAUTHORIZED, $response->getStatusCode());
+        // the route allows anonymous access (policy.csv), the data check denies it
+        $this->assertSame(StatusCodeInterface::STATUS_FORBIDDEN, $response->getStatusCode());
     }
 }

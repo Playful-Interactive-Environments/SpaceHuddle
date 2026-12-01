@@ -2,12 +2,12 @@
 
 namespace App\Domain\Vote\Repository;
 
+use Cake\Database\Query;
 use App\Data\AuthorisationData;
 use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
-use App\Domain\Idea\Data\IdeaData;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Task\Type\TaskType;
 use App\Domain\Vote\Data\VoteData;
@@ -149,22 +149,12 @@ class VoteRepository implements RepositoryInterface
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
-     * @return IdeaData|array<IdeaData>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|object|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
-
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["vote.*", "participant.symbol", "participant.color"])
-            ->leftJoin("participant", "participant.id = vote.participant_id")
-            ->andWhere($conditions)
-            ->andWhere($authorisation_conditions)
-            ->order($sortConditions);
-
-        return $this->fetchAll($query);
+        return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
@@ -190,7 +180,7 @@ class VoteRepository implements RepositoryInterface
                     "task_id" => $taskId
                 ]);
         } else {
-            $query->select(["vote.idea_id", "vote.parameter", "participant.color", "participant.symbol"])
+            $query->select(["vote.idea_id", "vote.parameter", "participant.color", "participant.symbol", "participant.nickname"])
                 ->innerJoin("participant", "participant.id = vote.participant_id")
                 ->andWhere([
                     "task_id" => $taskId
@@ -271,8 +261,6 @@ class VoteRepository implements RepositoryInterface
             "idea.id",
             "idea.keywords",
             "idea.description",
-            "idea.image",
-            "idea.link",
             "idea.order",
             "idea.parameter",
             "vote_result.sum_rating AS rating",
@@ -283,16 +271,9 @@ class VoteRepository implements RepositoryInterface
             ->andWhere([
                 "vote_result.task_id" => $taskId
             ])
-            ->order(["detail_rating" => "desc"]);
+            ->order(["detail_rating" => "desc", "rating" => "desc"]);
 
-        $result = $this->fetchAll($query, VoteResultData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->fetchList($query, VoteResultData::class);
     }
 
     /**
@@ -302,326 +283,25 @@ class VoteRepository implements RepositoryInterface
      */
     public function getResultDetails(string $taskId): array
     {
-        $query = $this->queryFactory->newSelect("vote_result_detail");
+        $query = $this->queryFactory->newSelect("vote");
         $query->select([
             "idea.id",
             "idea.keywords",
             "idea.description",
-            "idea.image",
-            "idea.link",
             "idea.order",
             "idea.parameter",
-            "vote_result_detail.rating",
-            "vote_result_detail.detail_rating",
-            "vote_result_detail.count_participant"
+            "vote.rating",
+            "AVG(COALESCE(vote.detail_rating, vote.rating)) AS detail_rating",
+            "COUNT(vote.participant_id) AS count_participant"
         ])
-            ->innerJoin("idea", "idea.id = vote_result_detail.idea_id")
+            ->innerJoin("idea", "idea.id = vote.idea_id")
             ->andWhere([
-                "vote_result_detail.task_id" => $taskId
+                "vote.task_id" => $taskId
             ])
+            ->group("vote.idea_id", "vote.rating")
             ->order(["idea.order" => "asc", "rating" => "desc"]);
 
-        $result = $this->fetchAll($query, VoteResultDetailData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Read the result of the voting for the task ID.
-     * @param string $taskId The task ID.
-     * @return array<object> The voting result.
-     */
-    public function getParentResult(string $taskId): array
-    {
-        $subQuery = $this->queryFactory->newSelect("hierarchy_idea")
-            ->select(["parent_idea_id"])
-            ->where(function ($exp, $q) {
-                return $exp->equalFields("hierarchy_idea.parent_idea_id", "idea.id");
-            });
-
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.id",
-            "idea.keywords",
-            "idea.description",
-            "idea.image",
-            "idea.link",
-            "idea.order",
-            "idea.parameter",
-            "IFNULL(vote_result_parent.sum_rating, 0) AS rating",
-            "IFNULL(vote_result_parent.sum_detail_rating, 0) AS detail_rating",
-            "IFNULL(vote_result_parent.count_participant, 0) AS count_participant"
-        ])
-            ->leftJoin("vote_result_parent", "idea.id = vote_result_parent.idea_id")
-            ->andWhere([
-                "idea.task_id" => $taskId
-            ])
-            ->where(function ($exp, $q) use ($subQuery) {
-                return $exp->exists($subQuery);
-            })
-            ->order(["idea.order" => "asc"]);
-
-        $result = $this->fetchAll($query, VoteResultData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Read the result details of the voting for the task ID.
-     * @param string $taskId The task ID.
-     * @return array<object> The voting result.
-     */
-    public function getParentResultDetails(string $taskId): array
-    {
-        $subQuery = $this->queryFactory->newSelect("hierarchy_idea")
-            ->select(["parent_idea_id"])
-            ->where(function ($exp, $q) {
-                return $exp->equalFields("hierarchy_idea.parent_idea_id", "idea.id");
-            });
-
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.id",
-            "idea.keywords",
-            "idea.description",
-            "idea.image",
-            "idea.link",
-            "idea.order",
-            "idea.parameter",
-            "IFNULL(vote_result_parent_detail.rating, 0) AS rating",
-            "IFNULL(vote_result_parent_detail.detail_rating, 0) AS detail_rating",
-            "IFNULL(vote_result_parent_detail.count_participant, 0) AS count_participant"
-        ])
-            ->leftJoin("vote_result_parent_detail", "idea.id = vote_result_parent_detail.idea_id")
-            ->andWhere([
-                "idea.task_id" => $taskId
-            ])
-            ->where(function ($exp, $q) use ($subQuery) {
-                return $exp->exists($subQuery);
-            })
-            ->order(["idea.order" => "asc", "rating" => "desc"]);
-
-        $result = $this->fetchAll($query, VoteResultDetailData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Read the result of the voting for the parent idea ID.
-     * @param string $parent_id The parent idea ID.
-     * @return array<object> The voting result.
-     */
-    public function getHierarchyResult(string $parent_id): array
-    {
-        $query = $this->queryFactory->newSelect("hierarchy_idea");
-        $query->select([
-            "idea.id",
-            "idea.keywords",
-            "idea.description",
-            "idea.image",
-            "idea.link",
-            "idea.order",
-            "idea.parameter",
-            "IFNULL(vote_result_hierarchy.sum_rating, 0) AS rating",
-            "IFNULL(vote_result_hierarchy.sum_detail_rating, 0) AS detail_rating",
-            "IFNULL(vote_result_hierarchy.count_participant, 0) AS count_participant"
-        ])
-            ->innerJoin("idea", "idea.id = hierarchy_idea.child_idea_id")
-            ->leftJoin("vote_result_hierarchy", [
-                "vote_result_hierarchy.parent_idea_id = hierarchy_idea.parent_idea_id",
-                "vote_result_hierarchy.idea_id = hierarchy_idea.child_idea_id"
-                ])
-            ->andWhere([
-                "hierarchy_idea.parent_idea_id" => $parent_id
-            ])
-            ->order(["hierarchy_idea.order" => "asc"]);
-
-        $result = $this->fetchAll($query, VoteResultData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Read the result detail of the voting for the parent idea ID.
-     * @param string $parent_id The parent idea ID.
-     * @return array<object> The voting result.
-     */
-    public function getHierarchyResultDetail(string $parent_id): array
-    {
-        $query = $this->queryFactory->newSelect("hierarchy_idea");
-        $query->select([
-            "idea.id",
-            "idea.keywords",
-            "idea.description",
-            "idea.image",
-            "idea.link",
-            "idea.order",
-            "idea.parameter",
-            "IFNULL(vote_result_hierarchy_detail.rating, 0) AS rating",
-            "IFNULL(vote_result_hierarchy_detail.detail_rating, 0) AS detail_rating",
-            "IFNULL(vote_result_hierarchy_detail.count_participant, 0) AS count_participant"
-        ])
-            ->innerJoin("idea", "idea.id = hierarchy_idea.child_idea_id")
-            ->leftJoin("vote_result_hierarchy_detail", [
-                "vote_result_hierarchy_detail.parent_idea_id = hierarchy_idea.parent_idea_id",
-                "vote_result_hierarchy_detail.idea_id = hierarchy_idea.child_idea_id"
-            ])
-            ->andWhere([
-                "hierarchy_idea.parent_idea_id" => $parent_id
-            ])
-            ->order(["hierarchy_idea.order" => "asc"]);
-
-        $result = $this->fetchAll($query, VoteResultDetailData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Get list of entities for the parent ID.
-     * @param string $parentId The entity parent ID.
-     * @return array<object> The result entity list.
-     */
-    public function getAllForHierarchy(string $parentId): array
-    {
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = [];
-        if ($authorisation->isParticipant()) {
-            $authorisation_conditions = [
-                "participant_id" => $authorisation->id
-            ];
-        }
-
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["vote.*"])
-            ->innerJoin("hierarchy_idea", "hierarchy_idea.child_idea_id = vote.idea_id")
-            ->andWhere(["hierarchy_idea.parent_idea_id" => $parentId])
-            ->andWhere($authorisation_conditions)
-            ->order("hierarchy_idea.order");
-
-        $result = $this->fetchAll($query);
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
-    }
-
-    /**
-     * Read last modification timestamp of the voting for the task ID.
-     * @param string $taskId The task ID.
-     * @return ModificationData Modification Data
-     */
-    public function getResultModification(string $taskId): ModificationData
-    {
-        $query = $this->queryFactory->newSelect("vote_result");
-        $query->select([
-            "vote_result.modification_date",
-        ])
-            ->andWhere([
-                "vote_result.task_id" => $taskId
-            ])
-            ->order(["modification_date" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Read last modification timestamp of the voting for the task ID.
-     * @param string $taskId The task ID.
-     * @return ModificationData Modification Data
-     */
-    public function getParentResultModification(string $taskId): ModificationData
-    {
-        $subQuery = $this->queryFactory->newSelect("hierarchy_idea")
-            ->select(["parent_idea_id"])
-            ->where(function ($exp, $q) {
-                return $exp->equalFields("hierarchy_idea.parent_idea_id", "idea.id");
-            });
-
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.modification_date",
-        ])
-            ->andWhere([
-                "idea.task_id" => $taskId
-            ])
-            ->where(function ($exp, $q) use ($subQuery) {
-                return $exp->exists($subQuery);
-            })
-            ->order(["modification_date" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Read last modification timestamp of the voting for the parent idea ID.
-     * @param string $parent_id The parent idea ID.
-     * @return ModificationData Modification Data
-     */
-    public function getHierarchyResultModification(string $parent_id): ModificationData
-    {
-        $query = $this->queryFactory->newSelect("hierarchy_idea");
-        $query->select([
-            "idea.modification_date"
-        ])
-            ->innerJoin("idea", "idea.id = hierarchy_idea.child_idea_id")
-            ->andWhere([
-                "hierarchy_idea.parent_idea_id" => $parent_id
-            ])
-            ->order(["modification_date" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Get last modification timestamp of entities for the parent ID.
-     * @param string $parentId The entity parent ID.
-     * @return ModificationData Modification Data
-     */
-    public function getAllForHierarchyModification(string $parentId): ModificationData
-    {
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = [];
-        if ($authorisation->isParticipant()) {
-            $authorisation_conditions = [
-                "participant_id" => $authorisation->id
-            ];
-        }
-
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["vote.modification_date"])
-            ->innerJoin("hierarchy_idea", "hierarchy_idea.child_idea_id = vote.idea_id")
-            ->andWhere(["hierarchy_idea.parent_idea_id" => $parentId])
-            ->andWhere($authorisation_conditions)
-            ->order(["modification_date" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
+        return $this->fetchList($query, VoteResultDetailData::class);
     }
 
     /**

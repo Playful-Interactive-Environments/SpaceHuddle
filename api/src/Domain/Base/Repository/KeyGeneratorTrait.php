@@ -37,7 +37,7 @@ trait KeyGeneratorTrait
      * @param string $keyPrefix Text preceding the generated key.
      * @return string The connection key.
      */
-    protected function generateNewConnectionKey(
+    public function generateNewConnectionKey(
         string $keyColumnName = "connection_key",
         string $keyPrefix = ""
     ): string {

@@ -32,11 +32,18 @@ final class UserData
     public ?string $role = null;
 
     /**
-     * Variable json parameters depending on the task type.
-     * @var object|null
-     * @OA\Property(type="object", format="json")
+     * Prefered language of the user.
+     * @var string|null
+     * @OA\Property()
      */
-    public ?object $parameter;
+    public ?string $language;
+
+    /**
+     * Was the user invited?
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $invited;
 
     /**
      * Creates a new User.
@@ -48,6 +55,7 @@ final class UserData
         $this->id = $reader->findString("id");
         $this->username = $reader->findString("username");
         $this->role = $reader->findString("role");
-        $this->parameter = (object)json_decode((string)$reader->findString("parameter"));
+        $this->language = $reader->findString("language");
+        $this->invited = $reader->findBool("invited", false) ?? false;
     }
 }

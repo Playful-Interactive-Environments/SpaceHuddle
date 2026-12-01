@@ -7,7 +7,7 @@ namespace App\Domain\Task\Type;
  * @OA\Schema(
  *   description="possible task types",
  *   type="string",
- *   enum={"PLAYINF", "INFORMATION", "BRAINSTORMING", "SELECTION", "CATEGORISATION", "VOTING"},
+ *   enum={"PLAYING", "INFORMATION", "BRAINSTORMING", "SELECTION", "CATEGORISATION", "VOTING"},
  *   example="BRAINSTORMING"
  * )
  */

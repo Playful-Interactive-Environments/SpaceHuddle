@@ -6,7 +6,12 @@ import {
 } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { Task, TaskForSaveAction } from '@/types/api/Task';
+import {
+  convertTaskFromApi,
+  convertTaskToApi,
+  Task,
+  TaskForSaveAction,
+} from '@/types/api/Task';
 import * as cashService from '@/services/cash-service';
 import { Topic } from '@/types/api/Topic';
 
@@ -23,7 +28,8 @@ export const registerGetTaskById = (
     callback,
     {},
     authHeaderType,
-    maxDelaySeconds
+    maxDelaySeconds,
+    async (result: any) => convertTaskFromApi(result)
   );
 };
 
@@ -51,7 +57,8 @@ export const registerGetTaskList = (
     authHeaderType,
     maxDelaySeconds,
     async (result: Task[]) => {
-      if (result && Array.isArray(result)) return result;
+      if (result && Array.isArray(result))
+        return result.map((task) => convertTaskFromApi(task));
       return [];
     },
     [topicId]
@@ -86,7 +93,10 @@ export const registerGetDependentTaskList = (
     [],
     authHeaderType,
     maxDelaySeconds,
-    null,
+    async (result: any) =>
+      Array.isArray(result)
+        ? result.map((task) => convertTaskFromApi(task))
+        : [],
     [taskId]
   );
 };
@@ -105,19 +115,23 @@ export const postTask = async (
   topicId: string,
   data: Partial<TaskForSaveAction>
 ): Promise<Task> => {
-  return await apiExecutePost<Task>(
-    `/${EndpointType.TOPIC}/${topicId}/${EndpointType.TASK}/`,
-    data
+  return convertTaskFromApi(
+    await apiExecutePost<Task>(
+      `/${EndpointType.TOPIC}/${topicId}/${EndpointType.TASK}/`,
+      convertTaskToApi(data)
+    )
   );
 };
 
 export const putTask = async (
   data: Partial<TaskForSaveAction>
 ): Promise<Task> => {
-  return await apiExecutePut<Task>(
-    `/${EndpointType.TASK}/`,
-    data,
-    EndpointAuthorisationType.MODERATOR
+  return convertTaskFromApi(
+    await apiExecutePut<Task>(
+      `/${EndpointType.TASK}/`,
+      convertTaskToApi(data),
+      EndpointAuthorisationType.MODERATOR
+    )
   );
 };
 

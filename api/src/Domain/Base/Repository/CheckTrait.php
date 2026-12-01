@@ -17,10 +17,10 @@ trait CheckTrait
     public function exists(array $conditions = []): bool
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["*"]);
+        $query->select([1]);
         $query->andWhere($conditions);
 
-        return (bool)$query->execute()->fetch("assoc");
+        return (bool)$query->execute()->rowCount() > 0;
     }
 
     /**

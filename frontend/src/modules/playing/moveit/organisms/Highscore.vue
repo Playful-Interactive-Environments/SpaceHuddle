@@ -140,7 +140,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { VoteParameterResult } from '@/types/api/Vote';
 import * as cashService from '@/services/cash-service';
-import * as votingService from '@/services/voting-service';
+import * as levelService from '@/services/level-service';
 import gameConfig from '@/modules/playing/moveit/data/gameConfig.json';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -173,7 +173,7 @@ export default class Highscore extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      votingService.registerGetParameterResult(
+      levelService.registerGetParameterResult(
         this.taskId,
         '-',
         this.updateHighScore,

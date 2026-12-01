@@ -2,7 +2,6 @@
 
 namespace App\Domain\Category\Repository;
 
-use App\Data\AuthorisationData;
 use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
@@ -11,11 +10,9 @@ use App\Domain\Category\Data\CategoryData;
 use App\Domain\Idea\Data\IdeaData;
 use App\Domain\Idea\Repository\IdeaTableTrait;
 use App\Domain\Task\Repository\TaskRepository;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\QueryFactory;
-use Selective\ArrayReader\ArrayReader;
-use function DI\add;
+use Cake\Database\Query;
 
 /**
  * Repository
@@ -57,63 +54,40 @@ class CategoryRepository implements RepositoryInterface
     }
 
     /**
-     * Gets the authorisation condition for the entity.
-     * @param AuthorisationData $authorisation Current authorisation data.
-     * @return array authorisation condition
-     */
-    protected function getAuthorisationCondition(AuthorisationData $authorisation): array
-    {
-        $authorisation_conditions = [];
-        if ($authorisation->isParticipant()) {
-            $authorisation_conditions = [
-                "task.state IN" => [
-                    strtoupper(TaskState::ACTIVE),
-                    strtoupper(TaskState::READ_ONLY),
-                    strtoupper(TaskState::WAIT),
-                    strtoupper(TaskState::DONE)
-                ]
-            ];
-        }
-        return $authorisation_conditions;
-    }
-
-    /**
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return CategoryData|array<CategoryData>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|CategoryData|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["order"];
         }
-
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
 
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
             "idea.id",
             "idea.keywords",
             "idea.description",
-            "idea.image_timestamp",
-            "idea.link",
+            "idea.color",
             "idea.order",
             "idea.parameter",
             "idea.participant_id",
             "idea.state",
+            "IFNULL(idea_media_state.media_count, 0) AS media_count",
+            "idea_media_state.media_timestamp",
             "idea.task_id",
             "idea.timestamp"
         ])
             ->innerJoin("task", "task.id = idea.task_id")
-            ->andWhere($authorisation_conditions)
+            ->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->andWhere(["task.task_type" => $this->taskType])
             ->andWhere($conditions)
             ->order($sortConditions);
 
-        return $this->fetchAll($query);
+        return $query;
     }
 
     /**
@@ -129,11 +103,13 @@ class CategoryRepository implements RepositoryInterface
             "idea.id",
             "idea.keywords",
             "idea.description",
-            "idea.image_timestamp",
-            "idea.link",
+            "IFNULL(idea_media_state.media_count, 0) AS media_count",
+            "idea_media_state.media_timestamp",
             "idea.order",
+            "idea.color",
             "idea.parameter",
             "idea.participant_id",
+            "idea.reference_id",
             "idea.state",
             "idea.task_id",
             "idea.timestamp",
@@ -141,20 +117,14 @@ class CategoryRepository implements RepositoryInterface
         ])
             ->innerJoin("task", "task.id = idea.task_id")
             ->innerJoin("hierarchy", "hierarchy.sub_idea_id = idea.id")
+            ->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->andWhere([
                 "task.task_type" => $taskType,
                 "hierarchy.category_idea_id" => $categoryId,
             ])
             ->order(["hierarchy.order"]);
 
-        $result = $this->fetchAll($query, IdeaData::class);
-
-        if (is_array($result)) {
-            return $result;
-        } elseif (isset($result)) {
-            return [$result];
-        }
-        return [];
+        return $this->fetchList($query, IdeaData::class);
     }
 
     /**
@@ -167,7 +137,7 @@ class CategoryRepository implements RepositoryInterface
         $taskType = strtoupper(TaskType::BRAINSTORMING);
         $query = $this->queryFactory->newSelect("idea");
         $query->select([
-            "idea.modification_date",
+            "idea.timestamp",
         ])
             ->innerJoin("task", "task.id = idea.task_id")
             ->innerJoin("hierarchy", "hierarchy.sub_idea_id = idea.id")
@@ -175,7 +145,7 @@ class CategoryRepository implements RepositoryInterface
                 "task.task_type" => $taskType,
                 "hierarchy.category_idea_id" => $categoryId,
             ])
-            ->order(["modification_date" => "DESC"]);
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
@@ -249,16 +219,32 @@ class CategoryRepository implements RepositoryInterface
             ->execute()
             ->fetchColumn(0);
 
-        foreach ($ideas as $index => $value) {
-            $existQuery = $this->queryFactory->newSelect("hierarchy");
-            $existQuery->select(["sub_idea_id"])
-                ->andWhere([
-                    "category_idea_id" => $categoryId,
-                    "sub_idea_id" => $value
-                ])
-                ->limit(1);
+        $rows = $this->queryFactory->newSelect("hierarchy")
+            ->select(["sub_idea_id"])
+            ->whereInList("sub_idea_id", $ideas)
+            ->andWhere(["category_idea_id" => $categoryId])
+            ->execute()
+            ->fetchAll("assoc");
+        $existingIdeas = [];
+        if ($rows) {
+            $existingIdeas = array_column($rows, "sub_idea_id");
+        }
 
-            if ($existQuery->execute()->rowCount() == 0) {
+        foreach ($ideas as $index => $value) {
+            if (in_array($value, $existingIdeas)) {
+                $this->queryFactory->newUpdate(
+                    "hierarchy",
+                    [
+                        "order" => $index,
+                        "timestamp" => date('Y-m-d H:i:s')
+                    ]
+                )
+                    ->andWhere([
+                        "category_idea_id" => $categoryId,
+                        "sub_idea_id" => $value
+                    ])
+                    ->execute();
+            } else {
                 $this->queryFactory->newInsert(
                     "hierarchy",
                     [
@@ -267,39 +253,27 @@ class CategoryRepository implements RepositoryInterface
                         "order" => $index
                     ]
                 )->execute();
-            } else {
-                $this->queryFactory->newUpdate(
-                    "hierarchy",
-                    [
-                        "order" => $index
-                    ]
-                )
-                    ->andWhere([
-                        "category_idea_id" => $categoryId,
-                        "sub_idea_id" => $value
-                    ])
-                    ->execute();
             }
-
-            //each idea can only be assigned to one category
-            //delete an idea from the previous category when reassigning it
-            $subQueryIdeas = $this->queryFactory->newSelect("idea")
-                ->select(["id"])
-                ->where(function ($exp, $q) {
-                    return $exp->equalFields("idea.id", "hierarchy.category_idea_id");
-                })
-                ->andWhere(["idea.task_id" => $taskId]);
-
-            $this->queryFactory->newDelete("hierarchy")
-                ->where(function ($exp, $q) use ($subQueryIdeas) {
-                    return $exp->exists($subQueryIdeas);
-                })
-                ->andWhere([
-                    "category_idea_id !=" => $categoryId,
-                    "sub_idea_id" => $value
-                ])
-                ->execute();
         }
+
+        //each idea can only be assigned to one category
+        //delete an idea from the previous category when reassigning it
+        $subQueryIdeas = $this->queryFactory->newSelect("idea")
+            ->select(["id"])
+            ->where(function ($exp, $q) {
+                return $exp->equalFields("idea.id", "hierarchy.category_idea_id");
+            })
+            ->andWhere(["idea.task_id" => $taskId]);
+
+        $this->queryFactory->newDelete("hierarchy")
+            ->where(function ($exp, $q) use ($subQueryIdeas) {
+                return $exp->exists($subQueryIdeas);
+            })
+            ->whereInList("sub_idea_id", $ideas)
+            ->andWhere([
+                "category_idea_id !=" => $categoryId,
+            ])
+            ->execute();
     }
 
     /**

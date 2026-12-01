@@ -5,17 +5,15 @@ namespace App\Domain\Topic\Repository;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
-use App\Domain\Selection\Repository\SelectionRepository;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\Task\Repository\TaskRepository;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Task\Type\TaskType;
 use App\Domain\Topic\Data\ExportData;
 use App\Domain\Topic\Data\TopicData;
 use App\Domain\Topic\Type\ExportType;
-use App\Domain\Topic\Type\TopicState;
 use App\Domain\Topic\Type\ViewType;
 use App\Factory\QueryFactory;
+use Cake\Database\Query;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -61,37 +59,13 @@ class TopicRepository implements RepositoryInterface
         ?string $id,
         string | null $detailEntity = null
     ): ?string {
-        return $this->getAuthorisationRoleForState(
-            $id,
-            [
-                strtoupper(TopicState::ACTIVE)
-            ],
-            $detailEntity
-        );
-    }
-
-    /**
-     * Checks the access role via which the logged-in user may access the entry with the specified primary key.
-     * @param string|null $id Primary key to be checked.
-     * @param array $validStates Valid states
-     * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
-     * @throws GenericException
-     */
-    private function getAuthorisationRoleForState(
-        ?string $id,
-        array $validStates,
-        string | null $detailEntity = null
-    ): ?string {
         $authorisation = $this->getAuthorisation();
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["*"])
             ->andWhere(["id" => $id]);
 
-        if (
-            $authorisation->isParticipant()
-        ) {
-            $query->whereInList("state", $validStates);
+        if ($authorisation->isParticipant()) {
+            $query->andWhere(["is_active" => 1]);
         }
 
         return $this->getAuthorisationRoleFromQuery($id, $query);
@@ -101,10 +75,10 @@ class TopicRepository implements RepositoryInterface
      * Get entity.
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return object|array<object>|null The result entity(s).
+     * @return Query The result query.
      * @throws GenericException
      */
-    public function get(array $conditions = [], array $sortConditions = []): null|object|array
+    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["order"];
@@ -123,7 +97,7 @@ class TopicRepository implements RepositoryInterface
             ]);
         }
 
-        return $this->fetchAll($query);
+        return $query;
     }
 
     /**
@@ -145,24 +119,11 @@ class TopicRepository implements RepositoryInterface
                 $task->deleteById($taskId);
             }
         }
-
-        $query = $this->queryFactory->newSelect("selection");
-        $query->select(["id"]);
-        $query->andWhere(["topic_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $selection = new SelectionRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $selectionId = $resultItem["id"];
-                $selection->deleteById($selectionId);
-            }
-        }
     }
 
     /**
-     * Export all topic data as spread sheet
-     * @param string $id Id of the topic to be exported
+     * Export all topic data as spreadsheet
+     * @param string $id ID of the topic to be exported
      * @param string $exportType Export output format
      * @return ExportData | null string converted export data
      * @throws Exception|\PhpOffice\PhpSpreadsheet\Exception
@@ -214,7 +175,7 @@ class TopicRepository implements RepositoryInterface
 
     /**
      * Fill spreadsheet with export data of all topics
-     * @param Spreadsheet $spreadsheet spreadsheet
+     * @param Spreadsheet $spreadsheet Spreadsheet
      * @param string $id Id of the topic to be exported
      * @param string $path Saving path
      * @throws Exception|\PhpOffice\PhpSpreadsheet\Exception
@@ -254,40 +215,34 @@ class TopicRepository implements RepositoryInterface
                         "idea.id",
                         "idea.keywords",
                         "idea.description",
-                        "idea.image_timestamp",
-                        "idea.id AS image_id",
-                        "idea.link",
                         "idea.order",
                         "idea.parameter",
                         "idea.participant_id",
                         "idea.state",
                         "idea.task_id",
                         "idea.timestamp",
-                        "vote_result.count_rating as count",
-                        "vote_result.sum_detail_rating as sum"
+                        "idea.reference_id",
+                        "vote_result.count_participant as count",
+                        "vote_result.sum_rating as sum"
                     ])
                         ->innerJoin("vote_result", "vote_result.idea_id = idea.id")
                         ->order("selection_view_idea.order");
                     $detailRows = $detailQuery->execute()->fetchAll("assoc");
-                    $exportColumns = ["keywords", "description", "image", "link", "count", "sum"];
+                    $exportColumns = ["keywords", "description", "count", "sum"];
                 } elseif (strtolower($taskType) == TaskType::CATEGORISATION) {
                     $detailQuery->select([
                         "idea.id",
                         "idea.keywords",
                         "idea.description",
-                        "idea.image_timestamp",
-                        "idea.id AS image_id",
-                        "idea.link",
                         "idea.order",
                         "idea.parameter",
                         "idea.participant_id",
                         "idea.state",
                         "idea.task_id",
                         "idea.timestamp",
+                        "idea.reference_id",
                         "category.keywords as category_keywords",
                         "category.description as category_description",
-                        "category.id as category_image_id",
-                        "category.link as category_link",
                         "category.id as category_id"
                     ])
                         ->join([
@@ -305,146 +260,106 @@ class TopicRepository implements RepositoryInterface
                     $exportColumns = [
                         "category_keywords",
                         "category_description",
-                        "category_image",
-                        "category_link",
                         "keywords",
-                        "description",
-                        "image",
-                        "link"
+                        "description"
                     ];
-                } elseif (
-                    strtolower($taskType) == TaskType::BRAINSTORMING ||
+                } elseif (strtolower($taskType) == TaskType::BRAINSTORMING ||
                     strtolower($taskType) == TaskType::SELECTION
                 ) {
                     $detailQuery->select([
                         "idea.id",
                         "idea.keywords",
                         "idea.description",
-                        "idea.image_timestamp",
-                        "idea.id AS image_id",
-                        "idea.link",
                         "idea.order",
                         "idea.parameter",
                         "idea.participant_id",
                         "idea.state",
                         "idea.task_id",
-                        "idea.timestamp"
+                        "idea.timestamp",
+                        "idea.reference_id"
                     ])
                         ->order("selection_view_idea.order");
                     $detailRows = $detailQuery->execute()->fetchAll("assoc");
-                    $exportColumns = ["keywords", "description", "image", "link"];
+                    $exportColumns = ["keywords", "description"];
                 } elseif (strtolower($taskType) == TaskType::INFORMATION) {
                     $moduleQuery = $this->queryFactory->newSelect("module")
-                        ->select(["module_name"])
-                        ->andWhere(["task_id" => $detailId, "module_name IN" => ["quiz", "survey", "talk"]]);
+                        ->select(["module.name"])
+                        ->andWhere(["task_id" => $detailId, "module.name IN" => ["quiz", "survey", "talk"]]);
                     $isQuiz = $moduleQuery->execute()->rowCount() > 0;
                     if ($isQuiz) {
+                        $detailQuery = $this->queryFactory->newSelect("question");
+                        $detailQuery
+                            ->leftJoin("choice_question", [
+                                "choice_question.question_id = question.id"
+                            ])
+                            ->leftJoin("answer", [
+                                "answer.question_id = question.id"
+                            ])
+                            ->leftJoin("choice_answer", [
+                                "choice_answer.choice_id = choice_question.id",
+                                "choice_answer.answer_id = answer.id"
+                            ])
+                            ->andWhere([
+                                "question.task_id" => $detailId,
+                                "(answer.id is null or choice_answer.choice_id is not null)"
+                            ]);
+
                         $detailQuery->select([
-                            "idea.id",
-                            "idea.keywords",
-                            "idea.description",
-                            "idea.image_timestamp",
-                            "idea.id AS image_id",
-                            "idea.link",
-                            "idea.order",
-                            "idea.parameter",
+                            "question.id",
+                            "question.title as question_title",
+                            "question.description as question_description",
+                            "question.hint as question_hint",
+                            "question.explanation as question_explanation",
+                            "question.order as question_order",
+                            "question.answer_type",
+                            "question.has_correct_answer as is_quiz_question",
+                            "question.correct_answer",
+                            "question.dependence_question_id",
+                            "question.dependence_answer",
+                            "question.min_value",
+                            "question.max_value",
+                            "question.points",
+                            "question.media_id",
+                            "answer.id as answer_id",
+                            "answer.title as answer_title",
+                            "answer.media_id as answer_media_id",
+                            "answer.is_correct",
+                            "answer.order as answer_order",
                             "is_correct" => $detailQuery->func()->cast("
-                            IF(
-                                JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.hasAnswer'
-                                )) = 'true',
-                                IFNULL(
-                                    IF(
-                                    JSON_UNQUOTE(JSON_EXTRACT(
-                                    category.parameter,
-                                    '$.questionType'
-                                    )) = 'order',
-                                    IF(vote.rating = idea.order, 'true', 'false'),
-                                    JSON_UNQUOTE(JSON_EXTRACT(
-                                        idea.parameter,
-                                        '$.isCorrect'
-                                    ))),
-                                    IF(JSON_UNQUOTE(JSON_EXTRACT(
-                                        category.parameter,
-                                        '$.correctValue'
-                                    )) = idea.keywords, 'true', 'false')
-                                ),
-                                ''
-                            )", "CHAR"),
-                            "IFNULL(idea.participant_id, vote.participant_id) AS participant_id",
-                            "idea.state",
-                            "idea.task_id",
-                            "idea.timestamp",
-                            "category.keywords as question_keywords",
-                            "category.description as question_description",
-                            "category.id as question_image_id",
-                            "category.link as question_link",
-                            "category.parameter as question_parameter",
-                            "question_type" => $detailQuery->func()->cast("JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.questionType'
-                            ))", "CHAR"),
-                            "correct_value" => $detailQuery->func()->cast("IF(
-                                JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.questionType'
-                                )) = 'order',
-                                idea.order,
-                                JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.correctValue'
-                            )))", "CHAR"),
-                            "is_quiz_question" => $detailQuery->func()->cast("JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.hasAnswer'
-                            ))", "CHAR"),
-                            "category.id as question_id",
+                                IF(
+                                    IFNULL(
+                                        answer.is_correct,
+                                        IF(
+                                            question.has_correct_answer = 1 AND
+                                            choice_question.value = question.correct_answer,
+                                            1,
+                                            0
+                                        )
+                                    ) = 1,
+                                    'true',
+                                    'false'
+                                )", "CHAR"),
+                            "choice_question.participant_id",
                             "value" => $detailQuery->func()->cast("
-                            IF(
-                                JSON_UNQUOTE(JSON_EXTRACT(
-                                category.parameter,
-                                '$.questionType'
-                                )) = 'order',
-                                vote.rating,
-                                idea.keywords
-                            )", "CHAR")
+                                IFNULL(
+                                    answer.title,
+                                    choice_question.value
+                                )", "CHAR"),
                         ])
-                            ->join([
-                                "category" => [
-                                    "table" => "idea",
-                                    "type" => "INNER",
-                                    "conditions" => [
-                                        "selection_view_idea.parent_id = category.id",
-                                        "selection_view_idea.type" => strtoupper(ViewType::HIERARCHY)
-                                    ]
-                                ]
-                            ])
-                            ->leftJoin("vote", "vote.idea_id = idea.id")
-                            ->group([
-                                "category.order",
-                                "selection_view_idea.order",
-                                "idea.keywords",
-                                "idea.description",
-                                "IFNULL(idea.participant_id, vote.participant_id)"
-                            ])
                             ->order([
-                                "category.order",
-                                "selection_view_idea.order",
-                                "idea.keywords",
-                                "idea.description"
+                                "question.order",
+                                "answer.order",
+                                "choice_question.value",
+                                "choice_question.participant_id"
                             ]);
                         $detailRows = $detailQuery->execute()->fetchAll("assoc");
                         $exportColumns = [
-                            "question_keywords",
+                            "question_title",
                             "question_description",
-                            "question_image",
-                            "question_link",
-                            "question_type",
-                            "keywords",
-                            "description",
-                            "image",
-                            "link",
+                            "question_hint",
+                            "question_explanation",
+                            "answer_type",
+                            "answer_title",
                             "is_quiz_question",
                             "is_correct",
                             "correct_value",
@@ -456,19 +371,17 @@ class TopicRepository implements RepositoryInterface
                             "idea.id",
                             "idea.keywords",
                             "idea.description",
-                            "idea.image_timestamp",
-                            "idea.id AS image_id",
-                            "idea.link",
                             "idea.order",
                             "idea.parameter",
                             "idea.participant_id",
                             "idea.state",
                             "idea.task_id",
-                            "idea.timestamp"
+                            "idea.timestamp",
+                            "idea.reference_id"
                         ])
                             ->order("selection_view_idea.order");
                         $detailRows = $detailQuery->execute()->fetchAll("assoc");
-                        $exportColumns = ["keywords", "description", "image", "link"];
+                        $exportColumns = ["keywords", "description"];
                     }
                 }
 
@@ -520,11 +433,14 @@ class TopicRepository implements RepositoryInterface
                                 $hasImage = false;
                                 if (str_contains($columnName, "image") !== false) {
                                     $imageId = $detailReader->findString($columnName . "_id");
-                                    $queryImage = $this->queryFactory->newSelect("idea");
-                                    $queryImage->select(["image"])
-                                        ->andWhere(["id" => $imageId]);
+                                    // v2: images are stored in media (idea_media)
+                                    $queryImage = $this->queryFactory->newSelect("media");
+                                    $queryImage->select(["image" => "media.data"])
+                                        ->innerJoin("idea_media", "idea_media.media_id = media.id")
+                                        ->andWhere(["idea_media.idea_id" => $imageId])
+                                        ->limit(1);
                                     $imageRows = $queryImage->execute()->fetchAll("assoc");
-                                    if (is_array($rows) and sizeof($rows) > 0) {
+                                    if (is_array($imageRows) and sizeof($imageRows) > 0) {
                                         $imageReader = new ArrayReader($imageRows[0]);
                                         $detailValue = $imageReader->findString("image");
                                     }
@@ -561,7 +477,10 @@ class TopicRepository implements RepositoryInterface
                                 if (!$hasImage) {
                                     $sheet->setCellValue("$columnLetter$rowNumber", $detailValue);
                                     if (strpos($columnName, "link") !== false && $detailValue) {
-                                        $sheet->getCell("$columnLetter$rowNumber")->getHyperlink()->setUrl($detailValue);
+                                        $sheet
+                                            ->getCell("$columnLetter$rowNumber")
+                                            ->getHyperlink()
+                                            ->setUrl($detailValue);
                                     }
                                 }
                             }
@@ -661,225 +580,25 @@ class TopicRepository implements RepositoryInterface
             "session_id" => $data->sessionId ?? null,
             "title" => $data->title ?? null,
             "description" => $data->description ?? null,
-            "order" => $data->order ?? 0,
-            "state" => $data->state ?? strtoupper(TopicState::ACTIVE)
+            "order" => $data->order ?? null,
+            "is_active" => isset($data->isActive) ? $this->convertBoolToTinyInt((bool)$data->isActive) : null,
         ];
     }
 
-    /**
-     * @throws GenericException
-     * @throws Exception
-     */
-    /*public function clone(string $id, string $userId, ?string $newParentId): object
-    {
-        $taskRepository = new TaskRepository($this->queryFactory);
-        $moduleRepository = new ModuleRepository($this->queryFactory);
-
-        $taskRepository->setAuthorisation($this->getAuthorisation());
-        $moduleRepository->setAuthorisation($this->getAuthorisation());
-
-        $selectionRepository = new SelectionRepository($this->queryFactory);
-        $selectionRepository->setAuthorisation($this->getAuthorisation());
-
-        $topic = $this->getById($id);
-
-        if (!$topic instanceof TopicData) {
-            throw new Exception("Topic not found");
-        }
-
-        $order = $newParentId ? $topic->order : $this->getMaxOrder($topic->sessionId) + 1;
-
-        $newTopic = [
-            "title" => $topic->title,
-            "description" => $topic->description,
-            "userId" => $userId,
-            "order" => $order,
-            "sessionId" => $newParentId ?? $topic->sessionId,
-        ];
-        $newTopic = $this->insert((object)$newTopic);
-        if (!$newTopic instanceof TopicData) {
-            throw new Exception("Topic not created");
-        }
-
-        // clone and remember all selections
-        $selections = $selectionRepository->getAll($id);
-        $newSelections = [];
-        foreach ($selections as $selection) {
-            $newSelection = [
-                "topicId" => $newTopic->id,
-                "name" => $selection->name,
-            ];
-            $newSelection = $selectionRepository->insert((object)$newSelection);
-            $newSelections[$selection->id] = $newSelection->id;
-        }
-
-        // clone and remember all tasks
-        $tasks = $taskRepository->getAll($topic->id ?? "");
-        $newTasks = [];
-        for ($j = 0; $j < sizeof($tasks); $j++) {
-            if (!$tasks[$j] instanceof TaskData) {
-                throw new Exception("Task not found");
-            }
-
-            $newTask = [
-                "taskType" => $tasks[$j]->taskType,
-                "name" => $tasks[$j]->name,
-                "description" => $tasks[$j]->description,
-                "order" => $tasks[$j]->order,
-                "parameter" => $tasks[$j]->parameter ?? "{}",
-                "userId" => $userId,
-                "topicId" => $newTopic->id,
-                "state" => $tasks[$j]->state,
-            ];
-            $newTask = $taskRepository->insert((object)$newTask, false);
-
-            $newTasks[$tasks[$j]->id] = $newTask;
-
-            // Clone modules
-            $needsIdeasCloned = strtolower($newTask->taskType ?? "") === TaskType::INFORMATION;
-            //$modules = $moduleRepository->getAll($tasks[$j]->id ?? "");
-
-            foreach ($tasks[$j]->modules as $module) {
-                $newModule = [
-                    "taskId" => $newTask->id,
-                    "name" => $module->name,
-                    "order" => $module->order,
-                    "state" => $module->state,
-                    "syncPublicParticipant" => $module->syncPublicParticipant,
-                    "parameter" => $module->parameter ?? null,
-                    "userId" => $userId,
-                ];
-                $newModule = $moduleRepository->insert((object)$newModule);
-            }
-
-            if (!$needsIdeasCloned) {
-                continue;
-            }
-
-            // Clone ideas if applicable
-            $ideaRepository = new IdeaRepository($this->queryFactory);
-            $ideaRepository->setAuthorisation($this->getAuthorisation());
-            $ideas = $ideaRepository->getAll($tasks[$j]->id);
-            $ideas = array_values(array_filter($ideas, function ($idea) {
-                return $idea->participantId == null;
-            }));
-
-            $hierarchyRepository = new HierarchyRepository($this->queryFactory);
-            $hierarchyRepository->setAuthorisation($this->getAuthorisation());
-            $newIdeas = [];
-            $hierarchiesToCreate = [];
-            for ($k = 0; $k < sizeof($ideas); $k++) {
-                $newIdeaId = $ideaRepository->clone($ideas[$k]->id, $newTask->id);
-
-
-                // $newIdea = [
-                //     "taskId" => $newTask->id,
-                //     "keywords" => $ideas[$k]->keywords,
-                //     "description" => $ideas[$k]->description,
-                //     "parameter" => $ideas[$k]->parameter ?? null,
-                //     "link" => $ideas[$k]->link,
-                //     "order" => $ideas[$k]->order,
-                //     "state" => $ideas[$k]->state,
-                //     "userId" => $userId,
-                // ];
-                // $newIdea = $ideaRepository->insert((object)$newIdea);
-                $newIdeas[] = $newIdeaId;
-                $hierarchies = $hierarchyRepository->get(["hierarchy.category_idea_id" => $ideas[$k]->id]) ?? [];
-                if (!is_array($hierarchies)) $hierarchies = [$hierarchies];
-                foreach ($hierarchies as $hierarchy) {
-                    $lowerIdx = $this->findIndex($hierarchy->id, $ideas);
-                    if ($lowerIdx === -1) {
-                        // The idea was not found, meaning it was an answer provided by a participant
-                        continue;
-                    }
-
-                    $hierarchiesToCreate[] = [
-                        "upperId" => $newIdea,
-                        "lowerIdx" => $lowerIdx,
-                        "order" => $hierarchy->order,
-                    ];
-                }
-            }
-
-            // All ideas have been cloned, now clone hierarchies
-            foreach ($hierarchiesToCreate as $hierarchy) {
-                $this->queryFactory->newInsert(
-                    "hierarchy",
-                    [
-                        "sub_idea_id" => $newIdeas[$hierarchy["lowerIdx"]],
-                        "category_idea_id" => $hierarchy["upperId"],
-                        "order" => $hierarchy["order"]
-                    ]
-                )->execute();
-            }
-        }
-
-        // Correct all parameters of tasks
-        foreach ($newTasks as $task) {
-            $parameter = json_encode($task->parameter);
-            if (!is_string($parameter) || strlen($parameter) === 0) {
-                continue;
-            }
-            foreach ($newTasks as $oldId => $replaceTask) {
-                $parameter = str_replace($oldId, $replaceTask->id, $parameter);
-            }
-            foreach ($newSelections as $oldId => $replaceSelection) {
-                $parameter = str_replace($oldId, $replaceSelection, $parameter);
-            }
-            $this->queryFactory
-                ->newUpdate("task", ["parameter" => $parameter])
-                ->andWhere(["id" => $task->id])
-                ->execute();
-        }
-
-        return $newTopic;
-    }*/
-
-    /**
-     * @param string $id The id to search for
-     * @param array $array The array to search in
-     * @return int The index of the found id within the array
-     */
-    private function findIndex(?string $id, array $array): int
-    {
-        if ($id === null) {
-            return -1;
-        }
-
-        for ($i = 0; $i < sizeof($array); $i++) {
-            if ($array[$i]->id === $id) {
-                return $i;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * @param ?string $sessionId The id of the session
-     * @return int The maximum order of any topic within the given session
-     */
-    private function getMaxOrder(?string $sessionId): int
-    {
-        if ($sessionId === null) {
-            return 0;
-        }
-
-        $maxOrder = $this->queryFactory->newSelect("topic")
-            ->select("MAX(`order`) as maxOrder")
-            ->andWhere(["session_id" => $sessionId])
-            ->execute()
-            ->fetch("assoc")["maxOrder"];
-        return $maxOrder ?? 0;
-    }
     /**
      * Clone entity row.
      * @param string $oldId Old table primary key
      * @param string | null $newParentId New parent key value to be inserted
      * @param bool $cloneDependencies If false, ignore cloneDependencies function
+     * @param string | null $batchId The batch id the clone belongs to
      * @return string | null The new created entity id
      */
-    public function clone(string $oldId, ?string $newParentId = null, bool $cloneDependencies = true): ?string
-    {
+    public function clone(
+        string $oldId,
+        ?string $newParentId = null,
+        bool $cloneDependencies = true,
+        ?string &$batchId = null
+    ): ?string {
         $newId = $this->queryFactory->newClone(
             $this->getEntityName(),
             ["id" => $oldId],
@@ -887,6 +606,7 @@ class TopicRepository implements RepositoryInterface
             $this->parentIdName,
             $newParentId
         );
+        $cleanup = !$batchId;
 
         if (!$newParentId) {
             $selectParentId = $this->queryFactory->newQuery()->from($this->getEntityName())
@@ -897,24 +617,32 @@ class TopicRepository implements RepositoryInterface
                 ->select(["(count(*) - 1) as count"])
                 ->where([$this->parentIdName => $selectParentId]);
 
-            $this->queryFactory->newUpdate($this->getEntityName(), ["order" => $select])
+            $this->queryFactory->newUpdate(
+                $this->getEntityName(),
+                ["order" => $select, "timestamp" => date('Y-m-d H:i:s')]
+            )
                 ->andWhere(["id" => $newId])
                 ->execute();
         }
 
         if ($newId) {
+            $batchId = uuid_create();
             $this->queryFactory->newInsert(
                 'clone_helper',
                 [
+                    'batch_id' => $batchId,
                     'target_id' => $newId,
                     'source_id' => $oldId,
                     'table_name' => $this->getEntityName()
                 ]
             )->execute();
-        }
 
-        if ($cloneDependencies && $newId) {
-            $this->cloneDependencies($oldId, $newId);
+            if ($cloneDependencies) {
+                $this->cloneDependencies($oldId, $newId, $batchId);
+            }
+        }
+        if ($cleanup) {
+            $this->cleanupCloneHelper($batchId);
         }
         return $newId;
     }
@@ -923,89 +651,36 @@ class TopicRepository implements RepositoryInterface
      * Include dependent data.
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
+     * @param string $batchId The batch id the clone belongs to
      * @return void
      */
-    protected function cloneDependencies(string $oldId, string $newId): void
+    protected function cloneDependencies(string $oldId, string $newId, string $batchId): void
     {
         $taskRepository = new TaskRepository($this->queryFactory);
         $taskRepository->setAuthorisation($this->getAuthorisation());
 
-        $selectionRepository = new SelectionRepository($this->queryFactory);
-        $selectionRepository->setAuthorisation($this->getAuthorisation());
-
-        $rows_selection = $this->queryFactory->newSelect("selection")
-            ->select([
-                "id"
-            ])
-            ->andWhere([
-                "topic_id" => $oldId,
-            ])
-            ->execute()
-            ->fetchAll("assoc");
-        $selectionMapping = [];
-        if (is_array($rows_selection) and sizeof($rows_selection) > 0) {
-            foreach ($rows_selection as $resultItem) {
-                $reader = new ArrayReader($resultItem);
-                $oldSubId = $reader->findString("id");
-                if ($oldSubId) {
-                    $newSubId = $selectionRepository->clone($oldSubId, $newId, false);
-                    $selectionMapping[$oldSubId] = $newSubId;
-                }
-            }
-        }
-
-        $rows_task = $this->queryFactory->newSelect("task")
-            ->select([
-                "id",
-                "parameter"
-            ])
-            ->andWhere([
-                "topic_id" => $oldId,
-            ])
-            ->execute()
-            ->fetchAll("assoc");
+        $tasks = array_column(
+            $this->queryFactory->newSelect("task")
+                ->select([
+                    "id"
+                ])
+                ->andWhere([
+                    "topic_id" => $oldId,
+                ])
+                ->execute()
+                ->fetchAll("assoc"),
+            "id"
+        );
         $taskMappingList = [];
-        //$taskMapping = [];
-        //$taskParameter = [];
-        if (is_array($rows_task) and sizeof($rows_task) > 0) {
-            foreach ($rows_task as $resultItem) {
-                $reader = new ArrayReader($resultItem);
-                $oldTaskId = $reader->findString("id");
-                if ($oldTaskId) {
-                    $newTaskId = $taskRepository->clone($oldTaskId, $newId);
-                    array_push($taskMappingList, $newTaskId);
-                    //$taskMapping[$oldTaskId] = $newTaskId;
-                    //$taskParameter[$newTaskId] = $reader->findString("parameter");
-                }
-            }
+        foreach ($tasks as $oldTaskId) {
+            $newTaskId = $taskRepository->clone($oldTaskId, $newId, true, $batchId);
+            array_push($taskMappingList, $newTaskId);
         }
 
         // Correct all parameters of tasks
         foreach ($taskMappingList as $key) {
-            $taskRepository->correctParameter($key);
+            $taskRepository->correctParameter($key, $batchId);
         }
-        /*foreach ($taskParameter as $newTaskId => $parameter) {
-            if (!is_string($parameter) || strlen($parameter) === 0) {
-                continue;
-            }
-            echo "$newTaskId:\n";
-            echo json_encode($parameter);
-            echo "\n\n";
-            foreach ($taskMapping as $oldTaskId => $replaceTaskId) {
-                $parameter = str_replace($oldTaskId, $replaceTaskId, $parameter);
-            }
-            echo json_encode($parameter);
-            echo "\n\n";
-            foreach ($selectionMapping as $oldId => $replaceSelectionId) {
-                $parameter = str_replace($oldId, $replaceSelectionId, $parameter);
-            }
-            echo json_encode($parameter);
-            echo "\n\n";
-            $this->queryFactory
-                ->newUpdate("task", ["parameter" => $parameter])
-                ->andWhere(["id" => $newTaskId])
-                ->execute();
-        }*/
     }
 
     /**
@@ -1018,8 +693,7 @@ class TopicRepository implements RepositoryInterface
             "title",
             "description",
             "order",
-            //"active_task_id",
-            "state"
+            "is_active",
         ];
     }
 }

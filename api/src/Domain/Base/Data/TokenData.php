@@ -39,11 +39,11 @@ class TokenData
     public ?int $expiresIn;
 
     /**
-     * Variable json parameters depending on the task type.
-     * @var object|null
-     * @OA\Property(type="object", format="json")
+     * Preferred language.
+     * @var string|null
+     * @OA\Property()
      */
-    public ?object $parameter;
+    public ?string $language;
 
     /**
      * Creates a new Token.
@@ -56,6 +56,6 @@ class TokenData
         $this->accessToken = $reader->findString("accessToken");
         $this->tokenType = $reader->findString("tokenType");
         $this->expiresIn = $reader->findInt("expiresIn");
-        $this->parameter = (object)json_decode($reader->findString("parameter"));
+        $this->language = $reader->findString("language");
     }
 }

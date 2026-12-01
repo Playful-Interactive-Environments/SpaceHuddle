@@ -11,13 +11,10 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Participant\Data\ParticipantData;
 use App\Domain\Participant\Data\ParticipantTaskData;
 use App\Domain\Participant\Type\AvatarSymbol;
-use App\Domain\Participant\Type\ParticipantState;
 use App\Domain\Session\Repository\SessionRepository;
-use App\Domain\Task\Type\TaskState;
 use App\Domain\Topic\Data\TopicData;
-use App\Domain\Topic\Type\TopicState;
 use App\Factory\QueryFactory;
-use Cake\I18n\Time;
+use Cake\Database\Query;
 use DomainException;
 
 /**
@@ -71,9 +68,8 @@ class ParticipantRepository implements RepositoryInterface
                 $data->sessionId = $sessionId;
                 $data->ipHash = self::encryptText($data->ip);
                 $data->browserKey = $this->generateNewConnectionKey("browser_key", $data->sessionKey . ".");
-                $data->color = sprintf('#%02X%02X%02X', mt_rand(0, 204), mt_rand(0, 204), mt_rand(0, 204));
+                $data->color = $this->getRandomColor();
                 $data->symbol = AvatarSymbol::getRandomValue();
-                $data->state = ParticipantState::ACTIVE;
 
                 $participant = $this->insert($data);
             }
@@ -83,10 +79,43 @@ class ParticipantRepository implements RepositoryInterface
     }
 
     /**
+     * Get a random color for the participant.
+     * @return string The color in hex format
+     */
+    public function getRandomColor(): string
+    {
+        return sprintf('#%02X%02X%02X', mt_rand(0, 204), mt_rand(0, 204), mt_rand(0, 204));
+    }
+
+    /**
+     * Create the participant that represents a moderator (session_role) in a session.
+     * Moderator participants are the author of content created by moderators. They have no ip_hash.
+     * @param string $sessionId The session ID.
+     * @param string|null $color Avatar color (random if null).
+     * @param string|null $symbol Avatar symbol.
+     * @return ParticipantData|null The new participant.
+     * @throws GenericException
+     */
+    public function insertModerator(string $sessionId, ?string $color = null, ?string $symbol = null): ?ParticipantData
+    {
+        $connectionKey = $this->queryFactory->newSelect("session")
+            ->select(["connection_key"])
+            ->andWhere(["id" => $sessionId])
+            ->execute()
+            ->fetchColumn(0);
+        return $this->insert((object)[
+            "sessionId" => $sessionId,
+            "browserKey" => $this->generateNewConnectionKey("browser_key", $connectionKey . "."),
+            "color" => $color ?? $this->getRandomColor(),
+            "symbol" => $symbol ?? "user",
+        ]);
+    }
+
+    /**
      * Determine participant IP address
      * @return string Client IP
      */
-    private function getClientIp(): string
+    public function getClientIp(): string
     {
         if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
             //ip from share internet
@@ -95,7 +124,8 @@ class ParticipantRepository implements RepositoryInterface
             //ip pass from proxy
             $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
         } else {
-            $ip = $_SERVER['REMOTE_ADDR'];
+            // REMOTE_ADDR is not set on the command line (tests, console)
+            $ip = $_SERVER['REMOTE_ADDR'] ?? "127.0.0.1";
         }
         return $ip;
     }
@@ -204,41 +234,39 @@ class ParticipantRepository implements RepositoryInterface
      */
     protected function deleteDependencies(string $id): void
     {
-        $this->queryFactory->newDelete("task_participant_state")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
+        // Dependent rows are removed by the foreign keys (ON DELETE CASCADE / SET NULL):
+        // task_state, vote, choice_question, level_result, level_trace, idea_tag, room_member, session_role,
+        // tutorial_participant and chat (as target) are deleted; idea, level and chat (as author) keep their rows.
+        // Only the avatar media has no foreign key to the participant.
+        $mediaId = $this->queryFactory->newSelect("participant")->select(["media_id"])
+            ->andWhere(["id" => $id])->execute()->fetchColumn(0);
+        if ($mediaId) {
+            $this->queryFactory->newUpdate("participant", ["media_id" => null])
+                ->andWhere(["id" => $id])
+                ->execute();
+            $this->queryFactory->newDelete("media")
+                ->andWhere(["id" => $mediaId])
+                ->execute();
+        }
+    }
 
-        $this->queryFactory->newDelete("task_participant_iteration_step")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("task_participant_iteration")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newUpdate("vote", ["participant_id" => null])
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newUpdate("idea", ["participant_id" => null])
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("module_state")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("random_idea")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("task_participant_state")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("tutorial_participant")
-            ->andWhere(["participant_id" => $id])
-            ->execute();
+    /**
+     * List all tasks for the currently logged-in participant.
+     * @param string $id The entity ID.
+     * @return Query The result query.
+     */
+    public function getTaskQuery(string $id): Query
+    {
+        return $this->queryFactory->newSelect("task")
+            ->innerJoin("topic", "topic.id = task.topic_id")
+            ->innerJoin("session", "session.id = topic.session_id")
+            ->innerJoin("participant", "participant.session_id = session.id")
+            ->andWhere([
+                "participant.id" => $id,
+                "session.expiration_date >= current_timestamp()",
+                "task.is_active = 1",
+                "(task.expiration_time IS NULL OR task.expiration_time >= current_timestamp())"
+            ]);
     }
 
     /**
@@ -248,30 +276,10 @@ class ParticipantRepository implements RepositoryInterface
      */
     public function getTasks(string $id): array
     {
-        $query = $this->queryFactory->newSelect("task");
-        $query->select(["topic.*", "task.*"])
-            ->innerJoin("topic", "topic.id = task.topic_id")
-            ->innerJoin("session", "session.id = topic.session_id")
-            ->innerJoin("participant", "participant.session_id = session.id")
-            ->whereInList("task.state", [
-                strtoupper(TaskState::ACTIVE),
-                strtoupper(TaskState::READ_ONLY)
-            ])
-            ->andWhere([
-                "participant.id" => $id,
-                "session.expiration_date >= current_timestamp()",
-                "(task.expiration_time IS NULL OR task.expiration_time >= current_timestamp())"
-            ]);
+        $query = $this->getTaskQuery($id)
+            ->select(["topic.*", "task.*"]);
 
-        $result = $this->fetchAll($query, ParticipantTaskData::class);
-        if (isset($result)) {
-            if (is_array($result)) {
-                return $result;
-            }
-            return [$result];
-        }
-
-        return [];
+        return $this->fetchList($query, ParticipantTaskData::class);
     }
 
     /**
@@ -281,23 +289,29 @@ class ParticipantRepository implements RepositoryInterface
      */
     public function getTasksModification(string $id): ModificationData
     {
-        $query = $this->queryFactory->newSelect("task");
-        $query->select(["task.modification_date"])
-            ->innerJoin("topic", "topic.id = task.topic_id")
-            ->innerJoin("session", "session.id = topic.session_id")
-            ->innerJoin("participant", "participant.session_id = session.id")
-            ->whereInList("task.state", [
-                strtoupper(TaskState::ACTIVE),
-                strtoupper(TaskState::READ_ONLY)
-            ])
-            ->andWhere([
-                "participant.id" => $id,
-                "session.expiration_date >= current_timestamp()",
-                "(task.expiration_time IS NULL OR task.expiration_time >= current_timestamp())"
-            ])
-            ->order(["modification_date" => "DESC"]);
+        $query = $this->getTaskQuery($id)
+            ->select(["task.timestamp"])
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
+    }
+
+    /**
+     * List all topics for the current participant.
+     * @param string $id The entity ID.
+     * @return Query The result query.
+     */
+    public function getTopicQuery(string $id): Query
+    {
+        return $this->queryFactory->newSelect("topic")
+            ->innerJoin("session", "session.id = topic.session_id")
+            ->innerJoin("participant_topic", [
+                "participant_topic.id = topic.id",
+            ])
+            ->andWhere([
+                "participant_topic.participant_id" => $id,
+                "session.expiration_date >= current_timestamp()"
+            ]);
     }
 
     /**
@@ -307,29 +321,11 @@ class ParticipantRepository implements RepositoryInterface
      */
     public function getTopics(string $id): array
     {
-        $query = $this->queryFactory->newSelect("topic");
-        $query->select(["topic.*"])
-            ->innerJoin("session", "session.id = topic.session_id")
-            ->innerJoin("participant", "participant.session_id = session.id")
-            ->innerJoin("participant_topic", [
-                "participant_topic.id = topic.id",
-                "participant_topic.participant_id = participant.id"
-            ])
-            ->andWhere([
-                "participant.id" => $id,
-                "session.expiration_date >= current_timestamp()"
-            ])
+        $query = $this->getTopicQuery($id)
+            ->select(["topic.*"])
             ->order(["topic.order"]);
 
-        $result = $this->fetchAll($query, TopicData::class);
-        if (isset($result)) {
-            if (is_array($result)) {
-                return $result;
-            }
-            return [$result];
-        }
-
-        return [];
+        return $this->fetchList($query, TopicData::class);
     }
 
     /**
@@ -339,43 +335,11 @@ class ParticipantRepository implements RepositoryInterface
      */
     public function getTopicsModification(string $id): ModificationData
     {
-        $query = $this->queryFactory->newSelect("topic");
-        $query->select(["topic.modification_date"])
-            ->innerJoin("session", "session.id = topic.session_id")
-            ->innerJoin("participant", "participant.session_id = session.id")
-            ->andWhere([
-                "participant.id" => $id,
-                "session.expiration_date >= current_timestamp()",
-            ])
-            ->order(["modification_date" => "DESC"]);
+        $query = $this->getTopicQuery($id)
+            ->select(["topic.timestamp"])
+            ->order(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Update entity row.
-     * @param object|array $data The entity to change.
-     * @return object|null The result entity.
-     */
-    public function updateParameter(object|array $data): ?object
-    {
-        if (!is_array($data)) {
-            $usedKeys = array_values($this->translateKeys((array)$data));
-            $data = [
-                "id" => $data->id ?? null,
-                "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
-            ];
-        }
-
-        $id = $data["id"];
-        unset($data["id"]);
-        $data["modification_date"] = date('Y-m-d H:i:s');
-
-        $this->queryFactory->newUpdate($this->getEntityName(), $data)
-            ->andWhere(["id" => $id])
-            ->execute();
-
-        return $this->getById($id);
     }
 
     /**
@@ -389,11 +353,33 @@ class ParticipantRepository implements RepositoryInterface
             "id" => $data->id ?? null,
             "session_id" => $data->sessionId ?? null,
             "browser_key" => $data->browserKey ?? null,
-            "state" => $data->state ?? null,
             "color" => $data->color ?? null,
             "symbol" => $data->symbol ?? null,
+            "language" => $data->language ?? null,
+            "nickname" => $data->nickname ?? null,
+            "media_id" => $data->mediaId ?? null,
+            "points_earned" => $data->pointsEarned ?? 0,
+            "points_spent" => $data->pointsSpent ?? 0,
             "ip_hash" => $data->ipHash ?? null,
-            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
+        ];
+    }
+
+    /**
+     * Convert to array.
+     * @param object $data The entity data
+     * @return array<string, mixed> The array
+     */
+    protected function formatDatabaseUpdateInput(object $data): array
+    {
+        return [
+            "id" => $data->id ?? null,
+            "color" => $data->color ?? null,
+            "symbol" => $data->symbol ?? null,
+            "language" => $data->language ?? null,
+            "nickname" => $data->nickname ?? null,
+            "media_id" => $data->mediaId ?? null,
+            "points_earned" => $data->pointsEarned ?? null,
+            "points_spent" => $data->pointsSpent ?? null,
         ];
     }
 }

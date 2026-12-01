@@ -360,7 +360,7 @@ import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Task } from '@/types/api/Task';
 import TaskType from '@/types/enum/TaskType';
 import * as sessionService from '@/services/session-service';
-import * as hierarchyService from '@/services/hierarchy-service';
+import * as quizService from '@/services/quiz-service';
 import * as taskParticipantService from '@/services/task-participant-service';
 import * as cashService from '@/services/cash-service';
 import * as votingService from '@/services/voting-service';
@@ -776,7 +776,7 @@ export default class Analytics extends Vue {
 
   updateSurveyQuestions(questions: Hierarchy[], taskId: string): void {
     for (const question of questions) {
-      hierarchyService.registerGetList(
+      quizService.registerGetList(
         taskId,
         question.id,
         this.updateSurveyIdeas,
@@ -856,7 +856,7 @@ export default class Analytics extends Vue {
 
     for (const task of this.surveyTasks) {
       this.surveyIdeas = new Map();
-      hierarchyService.registerGetQuestions(
+      quizService.registerGetQuestions(
         task.id,
         (questions: Hierarchy[]) => {
           this.updateSurveyIdeas(questions);

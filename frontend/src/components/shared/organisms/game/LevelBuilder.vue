@@ -272,7 +272,7 @@ import GameContainer, {
 import * as placeable from '@/types/game/Placeable';
 import { v4 as uuidv4 } from 'uuid';
 import * as pixiUtil from '@/utils/pixi';
-import * as ideaService from '@/services/idea-service';
+import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import LevelSettings from '@/components/shared/organisms/game/LevelSettings.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -759,7 +759,7 @@ export default class LevelBuilder extends Vue {
     name = 'temp'
   ): Promise<Idea> {
     if (!level) {
-      return await ideaService.postIdea(
+      return await levelService.postIdea(
         this.taskId,
         {
           keywords: name,
@@ -777,7 +777,7 @@ export default class LevelBuilder extends Vue {
         level.parameter.state = LevelWorkflowType.created;
       level.parameter.type = levelType;
       level.parameter.items = items;
-      return await ideaService.putIdea(level, this.authHeaderTyp);
+      return await levelService.putIdea(level, this.authHeaderTyp);
     }
   }
 
@@ -791,7 +791,7 @@ export default class LevelBuilder extends Vue {
           return placeable.convertToBase(obj);
         }),
       };
-      ideaService.putIdea(this.level, this.authHeaderTyp);
+      levelService.putIdea(this.level, this.authHeaderTyp);
       this.$emit('approved');
       this.isSaving = false;
     }

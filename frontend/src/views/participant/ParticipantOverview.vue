@@ -529,9 +529,7 @@ export default class ParticipantOverview extends Vue {
   async saveLang(locale): Promise<void> {
     authService.setLocale(locale);
     this.$i18n.locale = locale;
-    await participantService.changeParameter({
-      locale: locale,
-    });
+    await participantService.changeLanguage(locale);
   }
 }
 </script>
