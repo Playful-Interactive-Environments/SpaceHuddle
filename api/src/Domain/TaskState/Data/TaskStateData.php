@@ -61,6 +61,22 @@ class TaskStateData
     public int $points;
 
     /**
+     * Number of runs (level_trace without step) of the participant in the task.
+     *
+     * @var int
+     * @OA\Property()
+     */
+    public int $runCount;
+
+    /**
+     * Number of finished runs (state not in_progress) of the participant in the task.
+     *
+     * @var int
+     * @OA\Property()
+     */
+    public int $runDoneCount;
+
+    /**
      * Has the task been finished by the participant.
      *
      * @var bool
@@ -106,6 +122,8 @@ class TaskStateData
         $this->resultCount = $reader->findInt("result_count") ?? 0;
         $this->stars = $reader->findInt("stars") ?? 0;
         $this->points = $reader->findInt("points") ?? 0;
+        $this->runCount = $reader->findInt("run_count") ?? 0;
+        $this->runDoneCount = $reader->findInt("run_done_count") ?? 0;
         $this->isFinished = $reader->findBool("is_finished") ?? false;
         $this->hasWon = $reader->findBool("has_won") ?? false;
         $this->parameter = (object)json_decode($reader->findString("parameter") ?? "{}");

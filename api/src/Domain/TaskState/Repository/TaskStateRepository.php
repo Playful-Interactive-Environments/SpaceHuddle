@@ -86,7 +86,19 @@ class TaskStateRepository implements RepositoryInterface
      */
     protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
-        return $this->getAuthorisationQuery($conditions, $sortConditions);
+        $query = $this->getAuthorisationQuery($conditions, $sortConditions);
+        // runs of the participant in this task, counted live (v1: iteration_count / iteration_done_count)
+        $runs = "SELECT COUNT(*) FROM level_trace
+            INNER JOIN level ON level.id = level_trace.level_id
+            WHERE level.task_id = task_state.task_id
+              AND level_trace.participant_id = task_state.participant_id
+              AND level_trace.step IS NULL";
+        $query->select([
+            "run_count" => $query->newExpr("($runs)"),
+            "run_done_count" => $query->newExpr("($runs AND level_trace.state <> 'in_progress')"),
+        ]);
+
+        return $query;
     }
 
     /**

@@ -57,8 +57,9 @@ export const convertState = (item: any): TaskParticipantState => {
       : TaskParticipantStatesType.IN_PROGRESS,
     parameter: parameter,
     avatar: item.avatar,
-    iteration_count: item.resultCount ?? 0,
-    iteration_done_count: item.isFinished ? 1 : 0,
+    // runs (level_trace without step), as v1 iterations
+    iteration_count: item.runCount ?? 0,
+    iteration_done_count: item.runDoneCount ?? 0,
   };
 };
 
@@ -183,6 +184,8 @@ export const putParticipantState = async (
 ): Promise<TaskParticipantState> => {
   const gameplayResult = data.parameter?.gameplayResult;
   const body: any = { parameter: data.parameter };
+  // number of task calls (incremented by the participant module content)
+  if (data.count !== undefined) body.callCount = data.count;
   if (data.state !== undefined)
     body.isFinished = data.state === TaskParticipantStatesType.FINISHED;
   if (gameplayResult) {
