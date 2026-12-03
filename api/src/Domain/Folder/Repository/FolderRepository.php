@@ -10,7 +10,7 @@ use App\Domain\Folder\Data\FolderData;
 use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -37,6 +37,7 @@ class FolderRepository implements RepositoryInterface
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -45,21 +46,27 @@ class FolderRepository implements RepositoryInterface
         $authorisation_conditions = [];
         if ($authorisation->isUser()) {
             $authorisation_conditions = [
-                "user_id" => $authorisation->id
+                "user_id" => $authorisation->id,
             ];
         }
+
         return $authorisation_conditions;
     }
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
-    {
+    public function getAuthorisationRole(
+        ?string $id,
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
+    ): ?string {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser() && !is_null($authorisation->id)) {
             $existCount = $this->queryFactory->newSelect("folder")
@@ -70,17 +77,19 @@ class FolderRepository implements RepositoryInterface
                 return strtoupper(SessionRoleType::OWNER);
             }
         }
+
         return strtoupper(SessionRoleType::UNKNOWN);
     }
 
     /**
      * Get entity query.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
@@ -88,27 +97,30 @@ class FolderRepository implements RepositoryInterface
         $query->select(["*"])
             ->andWhere($conditions)
             ->andWhere($authorisation_conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string|null $parentId The entity parent ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
-    public function getAll(string|null $parentId): array
+    public function getAll(?string $parentId): array
     {
         if ($parentId) {
             return $this->getList(["parent_id" => $parentId]);
         }
+
         return $this->getList();
     }
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -119,11 +131,9 @@ class FolderRepository implements RepositoryInterface
         $query->andWhere(["parent_id" => $id]);
 
         $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            foreach ($result as $resultItem) {
-                $subFolderId = $resultItem["id"];
-                $this->deleteById($subFolderId);
-            }
+        foreach ($result as $resultItem) {
+            $subFolderId = $resultItem["id"];
+            $this->deleteById($subFolderId);
         }
 
         $this->queryFactory->newDelete("folder_session")
@@ -133,6 +143,7 @@ class FolderRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -156,7 +167,8 @@ class FolderRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array

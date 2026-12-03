@@ -140,11 +140,11 @@ final class Version1DocAction
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $viewData = [
-            "spec" => Generator::scan(
+            "spec" => (new Generator())->generate(
                 [
                     __DIR__ . "/../../../src/",
                 ]
-            )->toJson()
+            )?->toJson(),
         ];
 
         return $this->responder->withTemplate($response, "doc/swagger.php", $viewData);

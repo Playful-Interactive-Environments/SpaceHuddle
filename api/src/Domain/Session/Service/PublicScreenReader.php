@@ -5,7 +5,7 @@ namespace App\Domain\Session\Service;
 use App\Domain\Base\Service\ServiceReaderTrait;
 
 /**
- * Read public screen service
+ * Read public screen service.
  */
 class PublicScreenReader
 {
@@ -20,7 +20,7 @@ class PublicScreenReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         return $this->repository->getPublicScreen($data["sessionId"]);
     }

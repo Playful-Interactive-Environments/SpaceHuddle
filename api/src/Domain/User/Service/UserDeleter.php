@@ -17,18 +17,19 @@ final class UserDeleter
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
+     * @return object Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): object {
         $id = $data["id"];
-        $this->repository->deleteById($id, false);// Commit all changes
+        $this->repository->deleteById($id, false); // Commit all changes
 
         $entityName = $this->repository->getEntityName();
+
         return (object)[
             "state" => "Success",
-            "message" => "$entityName was successfully deleted."
+            "message" => "$entityName was successfully deleted.",
         ];
     }
 }

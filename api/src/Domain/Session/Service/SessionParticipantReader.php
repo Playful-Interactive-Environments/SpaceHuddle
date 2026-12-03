@@ -20,13 +20,15 @@ class SessionParticipantReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         if (array_key_exists("sessionId", $data)) {
             $sessionId = $data["sessionId"];
+
             // Fetch data from the database
             return $this->repository->getParticipants($sessionId);
         }
+
         return null;
     }
 }

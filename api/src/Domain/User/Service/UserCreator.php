@@ -2,7 +2,7 @@
 
 namespace App\Domain\User\Service;
 
-use App\Domain\Base\Service\MailTrait;
+use App\Domain\Base\Service\MailTokenTrait;
 use App\Domain\Base\Service\ServiceCreatorTrait;
 
 /**
@@ -12,18 +12,18 @@ final class UserCreator
 {
     use ServiceCreatorTrait;
     use UserServiceJwtTrait;
-    use MailTrait;
+    use MailTokenTrait;
 
     /**
      * Executes the repository instructions assigned to the service.
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
+     * @return object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): ?object {
         // Insert entity and get new ID
         $result = $this->repository->insert((object)$data);
 
@@ -35,6 +35,7 @@ final class UserCreator
             "confirm",
             "confirm"
         );
+
         return $result;
     }
 }

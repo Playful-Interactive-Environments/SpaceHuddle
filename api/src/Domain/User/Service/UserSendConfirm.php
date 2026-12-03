@@ -4,7 +4,7 @@ namespace App\Domain\User\Service;
 
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\BaseBodyServiceTrait;
-use App\Domain\Base\Service\MailTrait;
+use App\Domain\Base\Service\MailTokenTrait;
 
 /**
  * Service.
@@ -13,13 +13,14 @@ final class UserSendConfirm
 {
     use BaseBodyServiceTrait;
     use UserServiceJwtTrait;
-    use MailTrait;
+    use MailTokenTrait;
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
-     * @return void
      * @throws GenericException
+     * @return void
      */
     protected function serviceValidation(array $data): void
     {
@@ -31,12 +32,12 @@ final class UserSendConfirm
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): array {
         // Insert user and get new user ID
         $result = $this->repository->getUserByName($data["email"]);
 
@@ -51,7 +52,7 @@ final class UserSendConfirm
 
         return [
             "message" => "Successful send mail",
-            "expiresIn" => $this->jwtAuth->getLifetime()
+            "expiresIn" => $this->jwtAuth->getLifetime(),
         ];
     }
 }

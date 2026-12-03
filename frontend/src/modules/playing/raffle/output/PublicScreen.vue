@@ -58,6 +58,7 @@ import LotteryMachine from '@/modules/playing/raffle/atoms/LotteryMachine.vue';
 import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { RaffleCondition } from '../types/RaffleCondition';
 import { TaskWinner } from '@/services/task-participant-service';
+import { filterCounted } from '@/utils/moderatorData';
 
 @Options({
   components: {
@@ -124,18 +125,17 @@ export default class PublicScreen extends Vue implements IModeratorContent {
   }
 
   updateTask(task: Task): void {
-    if (
-      !this.task ||
-      this.task.parameter.input[0].view.id !== task.parameter.input[0].view.id
-    ) {
+    const inputTaskId = task.input.length > 0 ? task.input[0].taskId : null;
+    if (!this.task || this.task.input[0]?.taskId !== inputTaskId) {
       this.task = task;
       cashService.deregisterAllGet(this.updateFinalResult);
 
-      taskParticipantService.registerGetList(
-        task.parameter.input[0].view.id,
-        this.updateFinalResult,
-        this.authHeaderTyp
-      );
+      if (inputTaskId)
+        taskParticipantService.registerGetList(
+          inputTaskId,
+          this.updateFinalResult,
+          this.authHeaderTyp
+        );
     } else {
       this.task = task;
       this.updateFinalResult(this.trackingResultBackup);
@@ -144,6 +144,8 @@ export default class PublicScreen extends Vue implements IModeratorContent {
 
   updateFinalResult(result: TaskParticipantState[]): void {
     this.trackingResultBackup = result;
+    // moderators (test data) only take part in the raffle if the raffle task includes them
+    result = filterCounted(result, this.task);
     if (this.task) {
       const condition = this.task.modules[0].parameter.condition;
       if (condition === RaffleCondition.FINISHED) {
@@ -177,9 +179,7 @@ export default class PublicScreen extends Vue implements IModeratorContent {
       this.raffleCount =
         ideas.sort((a, b) => b.raffle - a.raffle)[0].raffle + 1;
       this.winnerList.push(
-        ...ideas
-          .sort((a, b) => a.count - b.count)
-          .map((item) => item.avatar)
+        ...ideas.sort((a, b) => a.count - b.count).map((item) => item.avatar)
       );
       for (let i = 0; i <= this.raffleCount; i++) {
         this.raffleList[i] = ideas

@@ -26,7 +26,7 @@ trait TaskTraceTrait
         TaskTraceRepository $repository,
         TaskTraceValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

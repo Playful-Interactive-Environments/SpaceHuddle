@@ -19,7 +19,7 @@ trait JwtAuthTestTrait
      *
      * @return ServerRequestInterface The request
      */
-    protected function withJwtAuth(ServerRequestInterface $request, string $token = null): ServerRequestInterface
+    protected function withJwtAuth(ServerRequestInterface $request, ?string $token = null): ServerRequestInterface
     {
         if (is_null($token)) {
             $token = $this->getAccessToken();
@@ -27,8 +27,8 @@ trait JwtAuthTestTrait
 
         if (isset($token) and strlen($token) > 0) {
             return $request->withHeader("Authorization", "Bearer $token");
-        } else {
-            return $request;
         }
+
+        return $request;
     }
 }

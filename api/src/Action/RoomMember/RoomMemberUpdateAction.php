@@ -50,7 +50,8 @@ class RoomMemberUpdateAction
     }
 
     /**
-     * Execute specific service functionality
+     * Execute specific service functionality.
+     *
      * @param AuthorisationData $authorisation Authorisation token data
      * @param array $bodyData Form data from the request body
      * @param array $urlData Url parameter from the request
@@ -59,10 +60,11 @@ class RoomMemberUpdateAction
     protected function executeService(
         AuthorisationData $authorisation,
         array $bodyData,
-        array $urlData
-    ) : mixed {
+        array $urlData,
+    ): mixed {
         // body: list of participant ids, or {"members": [participant ids]}
         $members = array_key_exists("members", $bodyData) ? $bodyData["members"] : $bodyData;
+
         return $this->service->service($authorisation, ["members" => $members], $urlData);
     }
 }

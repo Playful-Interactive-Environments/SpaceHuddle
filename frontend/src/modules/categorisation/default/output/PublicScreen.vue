@@ -40,7 +40,7 @@
             :key="index"
             :is-selectable="false"
             :is-editable="false"
-            :style="{ 'border-color': category.parameter.color }"
+            :style="{ 'border-color': getCategoryColor(category) }"
             v-model:collapseIdeas="filter.collapseIdeas"
           />
         </div>
@@ -58,7 +58,11 @@ import { Idea } from '@/types/api/Idea';
 import { IdeaSortOrderHierarchy } from '@/types/enum/IdeaSortOrder';
 import { Task } from '@/types/api/Task';
 import * as taskService from '@/services/task-service';
-import { Category, CategoryUndefined } from '@/types/api/Category';
+import {
+  Category,
+  CategoryUndefined,
+  getCategoryColor,
+} from '@/types/api/Category';
 import { OrderGroupList } from '@/types/api/OrderGroup';
 import CollapseTitle from '@/components/moderator/atoms/CollapseTitle.vue';
 import { reloadCollapseTabs } from '@/utils/collapse';
@@ -84,6 +88,7 @@ import * as ideaService from '@/services/idea-service';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class PublicScreen extends Vue {
+  getCategoryColor = getCategoryColor;
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -199,7 +204,7 @@ export default class PublicScreen extends Vue {
         (this as any).$t,
         this.filter.stateFilter,
         this.filter.textFilter,
-        this.task ? this.task.parameter.input.length : 1,
+        this.task ? this.task.input.length : 1,
         false
       ),
       this.filter.orderAsc,
@@ -217,7 +222,7 @@ export default class PublicScreen extends Vue {
       (this as any).$t,
       this.filter.stateFilter,
       this.filter.textFilter,
-      this.task ? this.task.parameter.input.length : 1,
+      this.task ? this.task.input.length : 1,
       false
     );
     if (this.orderGroupContent[CategoryUndefined]) {

@@ -16,7 +16,6 @@
  * a security breach, and production values will never have to be
  * shared with all project collaborators.
  */
-
 $settings["jwt"]["issuer"] = "localhost";
 $settings["jwt"]["private_key"] = file_get_contents(__DIR__ . "/../resources/keys/private.pem");
 $settings["jwt"]["public_key"] = file_get_contents(__DIR__ . "/../resources/keys/public.pem");
@@ -53,4 +52,4 @@ $settings["smtp"] = [
 ];
 
 // Mocked Logger settings
-$settings["logger"]["level"] = \Monolog\Logger::INFO;
+$settings["logger"]["level"] = Monolog\Level::Info;

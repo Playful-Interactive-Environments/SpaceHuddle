@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Domain\Base\Repository;
 
 /**
@@ -12,6 +11,7 @@ trait UpdateTrait
 
     /**
      * Update entity row.
+     *
      * @param object|array $data The entity to change.
      * @return object|null The result entity.
      */
@@ -40,6 +40,7 @@ trait UpdateTrait
 
     /**
      * Update dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -50,6 +51,7 @@ trait UpdateTrait
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

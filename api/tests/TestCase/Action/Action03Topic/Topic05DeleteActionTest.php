@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action03Topic;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Topic\TopicDeleteAction
  */
 class Topic05DeleteActionTest extends TestCase
 {
@@ -26,7 +24,8 @@ class Topic05DeleteActionTest extends TestCase
      *
      * @return void
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         $this->setUpAppTrait();
         $this->topicId = $this->getFirstTopicId();
     }
@@ -64,4 +63,3 @@ class Topic05DeleteActionTest extends TestCase
         $this->assertSame(StatusCodeInterface::STATUS_FORBIDDEN, $response->getStatusCode());
     }
 }
-

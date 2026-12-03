@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * A reduced idea description for a voting result.
+ *
  * @OA\Schema(description="reduced idea description for voting result")
  */
 class IdeaAbstract
 {
     /**
      * The idea id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class IdeaAbstract
 
     /**
      * Description of the idea.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class IdeaAbstract
 
     /**
      * Short description or keywords that describe the idea.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class IdeaAbstract
 
     /**
      * Color of the idea.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class IdeaAbstract
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -47,6 +53,7 @@ class IdeaAbstract
 
     /**
      * Planned task order.
+     *
      * @var int|null
      * @OA\Property(example=1)
      */
@@ -54,6 +61,7 @@ class IdeaAbstract
 
     /**
      * How many media inputs are connected to the idea.
+     *
      * @var int|null
      * @OA\Property(example=0)
      */
@@ -61,6 +69,7 @@ class IdeaAbstract
 
     /**
      * Time of idea storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -68,6 +77,7 @@ class IdeaAbstract
 
     /**
      * Creates a new abstract of an idea.
+     *
      * @param array $data Idea data.
      */
     public function __construct(array $data = [])

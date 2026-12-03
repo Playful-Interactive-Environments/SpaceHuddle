@@ -158,9 +158,9 @@ export default class IdeaFilter extends Vue {
     if (TaskType[this.task.taskType] === TaskType.BRAINSTORMING) {
       result.push(this.task.id);
     } else {
-      for (const input of this.task.parameter.input) {
-        if (input.view.type.toLowerCase() === ViewType.TASK)
-          result.push(input.view.id);
+      for (const input of this.task.input) {
+        if (input.type.toLowerCase() === ViewType.TASK && input.taskId)
+          result.push(input.taskId);
       }
     }
     return result;
@@ -182,8 +182,11 @@ export default class IdeaFilter extends Vue {
       } else {
         this.updateDependentTasks([], this.taskId);
       }
-      if (task.parameter && 'syncUserId' in task.parameter) {
-        this.syncUserId = task.parameter.syncUserId;
+      if (task.activeUserId) {
+        this.syncUserId = task.activeUserId;
+      } else if (task.parameter?.syncPublicScreen === false) {
+        // explicitly unlinked by a moderator (task.activeUserId is null)
+        this.syncUserId = '';
       } else {
         if (
           this.sessionRole === UserType.MODERATOR ||
@@ -246,7 +249,7 @@ export default class IdeaFilter extends Vue {
     this.sortOrderOptions = options.filter(
       (option) => option.ref?.id !== this.taskId
     );
-    if (this.task?.parameter?.input && this.task.parameter.input.length < 2) {
+    if (this.task && this.task.input.length < 2) {
       this.sortOrderOptions = this.sortOrderOptions.filter(
         (option) => option.orderType !== IdeaSortOrder.INPUT.toLowerCase()
       );
@@ -272,10 +275,16 @@ export default class IdeaFilter extends Vue {
         this.task.parameter.textFilter = defaultFilterData.textFilter;
         this.task.parameter.collapseIdeas = defaultFilterData.collapseIdeas;
       }
-      this.task.parameter.syncUserId = this.syncUserId;
-      taskService.putTask(convertToSaveVersion(this.task)).then(() => {
-        this.isSaving = false;
-      });
+      this.task.activeUserId = this.syncUserId || null;
+      this.task.parameter.syncPublicScreen = !!this.syncUserId;
+      taskService
+        .putTask({
+          ...convertToSaveVersion(this.task),
+          activeUserId: this.task.activeUserId,
+        })
+        .then(() => {
+          this.isSaving = false;
+        });
     }
   }
 

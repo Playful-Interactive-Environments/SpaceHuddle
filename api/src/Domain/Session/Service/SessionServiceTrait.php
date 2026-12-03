@@ -23,7 +23,7 @@ trait SessionServiceTrait
         SessionRepository $repository,
         SessionValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

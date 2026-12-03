@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Tasks enable themselves depending on their dependence parameters.
+ *
  * @OA\Schema(description="Tasks enable themselves depending on their dependence parameters.",)
  */
 class DependenceData
 {
     /**
      * Dependency start timestamp.
+     *
      * @var int
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class DependenceData
 
     /**
      * Dependency duration timestamp.
+     *
      * @var int
      * @OA\Property()
      */

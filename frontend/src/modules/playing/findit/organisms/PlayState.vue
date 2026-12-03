@@ -174,7 +174,7 @@ import { ElMessage } from 'element-plus';
 import escalationConfig from '@/modules/playing/findit/data/escalation.json';
 import * as themeColors from '@/utils/themeColors';
 import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import * as configParameter from '@/utils/game/configParameter';
 import { BulgePinchFilter } from 'pixi-filters';
 
@@ -263,7 +263,7 @@ function convertToFindItPlaceable(
 })
 export default class PlayState extends Vue {
   @Prop() readonly taskId!: string;
-  @Prop({ default: null }) readonly level!: Idea | null;
+  @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
   authHeaderTyp!: EndpointAuthorisationType;

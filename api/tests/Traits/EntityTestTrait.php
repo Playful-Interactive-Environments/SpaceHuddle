@@ -8,7 +8,26 @@ namespace App\Test\Traits;
 trait EntityTestTrait
 {
     /**
-     * Get first entity entry from the database
+     * Check whether the entity fulfills all conditions (case-insensitive comparison).
+     *
+     * @param object $entity The entity
+     * @param array $condition The conditions (property => value)
+     * @return bool True if all conditions are fulfilled
+     */
+    private function entityMatchesCondition(object $entity, array $condition): bool
+    {
+        foreach ($condition as $conditionKey => $conditionValue) {
+            if (strtoupper($entity->$conditionKey) != strtoupper($conditionValue)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Get first entity entry from the database.
+     *
      * @param string $entityUrl Name of the get api call
      * @param array|null $postData If set, creates a new entry with the specified data if the result is empty
      * @param string|null $token Use alternative Login
@@ -19,8 +38,8 @@ trait EntityTestTrait
         string $entityUrl,
         ?array $postData = null,
         ?string $token = null,
-        array $condition = []
-    ) : ?object {
+        array $condition = [],
+    ): ?object {
         $request = $this->createJsonRequest(
             "GET",
             "/$entityUrl/"
@@ -32,14 +51,7 @@ trait EntityTestTrait
         if (is_array($json) and sizeof($json) > 0 and property_exists($json[0], "id")) {
             if (sizeof($condition) > 0) {
                 foreach ($json as $jsonItem) {
-                    $conditionIsTrue = true;
-                    foreach ($condition as $conditionKey => $conditionValue) {
-                        if (strtoupper($jsonItem->$conditionKey) != strtoupper($conditionValue)) {
-                            $conditionIsTrue = false;
-                            break;
-                        }
-                    }
-                    if ($conditionIsTrue) {
+                    if ($this->entityMatchesCondition($jsonItem, $condition)) {
                         $result = $jsonItem;
                         break;
                     }
@@ -63,6 +75,7 @@ trait EntityTestTrait
             $this->app->handle($request);
             $result = $this->getFirstEntity($entityUrl, null, $token, $condition);
         }
+
         return $result;
     }
 }

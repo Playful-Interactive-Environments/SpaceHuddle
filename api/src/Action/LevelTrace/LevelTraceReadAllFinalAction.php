@@ -4,7 +4,6 @@ namespace App\Action\LevelTrace;
 
 use App\Action\Base\ActionTrait;
 use App\Domain\LevelTrace\Service\LevelTraceFinalReader;
-use App\Domain\LevelTrace\Service\LevelTraceReader;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;
 

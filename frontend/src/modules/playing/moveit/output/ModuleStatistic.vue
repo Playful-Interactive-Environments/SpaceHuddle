@@ -107,6 +107,9 @@ import {
 import { AvatarUnicode } from '@/types/enum/AvatarUnicode';
 import Highscore from '@/modules/playing/moveit/organisms/Highscore.vue';
 import { Vehicle } from '@/modules/playing/moveit/types/Vehicle';
+import * as taskService from '@/services/task-service';
+import { Task } from '@/types/api/Task';
+import { filterCounted } from '@/utils/moderatorData';
 
 @Options({
   components: { Highscore, Bar, Line },
@@ -115,6 +118,8 @@ import { Vehicle } from '@/modules/playing/moveit/types/Vehicle';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
+  task: Task | null = null;
+  allSteps: TaskParticipantIterationStep[] = [];
   steps: TaskParticipantIterationStep[] = [];
 
   barChartDataList: {
@@ -146,6 +151,12 @@ export default class ModuleStatistic extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
+      taskService.registerGetTaskById(
+        this.taskId,
+        this.updateTask,
+        EndpointAuthorisationType.MODERATOR,
+        60 * 60
+      );
       taskParticipantService.registerGetIterationStepList(
         this.taskId,
         this.updateIterationSteps,
@@ -155,7 +166,18 @@ export default class ModuleStatistic extends Vue {
     }
   }
 
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateCountedSteps();
+  }
+
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
+    this.allSteps = steps;
+    this.updateCountedSteps();
+  }
+
+  updateCountedSteps(): void {
+    const steps = filterCounted(this.allSteps, this.task);
     this.steps = steps;
     if (steps.length > 0) {
       //todo iteration + step
@@ -743,6 +765,7 @@ export default class ModuleStatistic extends Vue {
 
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateIterationSteps);
+    cashService.deregisterAllGet(this.updateTask);
   }
 
   unmounted(): void {

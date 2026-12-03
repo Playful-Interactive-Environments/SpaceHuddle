@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action08Selection;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Selection\SelectionIdeaAddAction
  */
 class Selection06AddIdeasActionTest extends TestCase
 {
@@ -46,7 +44,7 @@ class Selection06AddIdeasActionTest extends TestCase
             "POST",
             "/selection/$this->selectionId/ideas/",
             [
-                $this->ideaId
+                $this->ideaId,
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -57,7 +55,7 @@ class Selection06AddIdeasActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "idea_selection");
+        $this->assertTableRowCount($tableRowCount + 1, "idea_selection");
     }
 
     /**
@@ -69,7 +67,8 @@ class Selection06AddIdeasActionTest extends TestCase
     {
         $request = $this->createJsonRequest(
             "POST",
-            "/selection/$this->selectionId/ideas/", []
+            "/selection/$this->selectionId/ideas/",
+            []
         );
         $request = $this->withJwtAuth($request);
         $response = $this->app->handle($request);
@@ -85,8 +84,8 @@ class Selection06AddIdeasActionTest extends TestCase
                     "details" => [
                         0 => [
                             "message" => "Empty: This field cannot be left empty",
-                            "field" => "ideas"
-                        ]
+                            "field" => "ideas",
+                        ],
                     ],
                 ],
             ],

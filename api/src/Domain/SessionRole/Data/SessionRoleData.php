@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a user role for a session.
+ *
  * @OA\Schema(description="description of the user role for the session")
  */
 class SessionRoleData
 {
     /**
      * Authorized user.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -20,6 +22,7 @@ class SessionRoleData
 
     /**
      * Permission role for the session.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/SessionRoleType")
      */
@@ -27,12 +30,14 @@ class SessionRoleData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
      * Was the user invited to the session?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class SessionRoleData
 
     /**
      * Creates a new user role for a session.
+     *
      * @param array $data Selection data.
      */
     public function __construct(array $data = [])

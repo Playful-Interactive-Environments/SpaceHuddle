@@ -208,7 +208,7 @@ export default class PublicScreen extends Vue {
       this.filter.orderType,
       this.authHeaderTyp,
       true,
-      'points'
+      true
     );
     taskService.registerGetTaskById(
       this.taskId,

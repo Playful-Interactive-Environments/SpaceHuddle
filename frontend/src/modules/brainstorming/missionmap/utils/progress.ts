@@ -57,7 +57,7 @@ export function calculateDecidedIdeasFromVotes(
       const ideaVotes = votes.filter((vote) => vote.ideaId === idea.id);
       let sum = 0;
       for (const vote of ideaVotes) {
-        sum += vote.parameter.points;
+        sum += vote.points ?? 0;
       }
       if (sum >= idea.parameter.points) {
         decidedIdeas.push(idea);
@@ -80,7 +80,7 @@ export function calculateDecidedIdeasFromVotesSorted(
       let lastVote = 0;
       for (const vote of ideaVotes) {
         const timestamp = new Date(vote.timestamp).getTime();
-        sum += vote.parameter.points;
+        sum += vote.points ?? 0;
         if (lastVote < timestamp) lastVote = timestamp;
       }
       if (sum >= idea.parameter.points) {

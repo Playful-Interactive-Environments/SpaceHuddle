@@ -4,14 +4,11 @@ namespace App\Test\TestCase\Action\Action05Participant;
 
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\ParticipantTestTrait;
-use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserLoginAction
  */
 class Participant04TopicsActionTest extends TestCase
 {

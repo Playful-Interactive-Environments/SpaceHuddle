@@ -11,5 +11,4 @@ class ParticipantDeleter
 {
     use ServiceDeleterTrait;
     use ParticipantServiceTrait;
-
 }

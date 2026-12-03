@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a session.
+ *
  * @OA\Schema(description="session description")
  */
 class SessionInfo
 {
     /**
      * The session title.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class SessionInfo
 
     /**
      * The key with which the participants can connect to the session.
+     *
      * @var string|null
      * @OA\Property(example="ABCD1234")
      */
@@ -26,6 +29,7 @@ class SessionInfo
 
     /**
      * Creates a new Participant.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])

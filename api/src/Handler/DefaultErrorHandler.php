@@ -4,15 +4,11 @@ namespace App\Handler;
 
 use App\Factory\LoggerFactory;
 use App\Responder\Responder;
-use DomainException;
 use Fig\Http\Message\StatusCodeInterface;
-use InvalidArgumentException;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpException;
-use Throwable;
 
 /**
  * Default Error Renderer.
@@ -34,7 +30,7 @@ final class DefaultErrorHandler
     public function __construct(
         Responder $responder,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($responder, $responseFactory, $loggerFactory);
         $this->initErrorLog($loggerFactory);
@@ -44,7 +40,7 @@ final class DefaultErrorHandler
      * Invoke.
      *
      * @param ServerRequestInterface $request The request
-     * @param Throwable $exception The exception
+     * @param \Throwable $exception The exception
      * @param bool $displayErrorDetails Show error details
      * @param bool $logErrors Log errors
      *
@@ -52,9 +48,9 @@ final class DefaultErrorHandler
      */
     public function __invoke(
         ServerRequestInterface $request,
-        Throwable $exception,
+        \Throwable $exception,
         bool $displayErrorDetails,
-        bool $logErrors
+        bool $logErrors,
     ): ResponseInterface {
         // Detect status code
         $statusCode = $this->getHttpStatusCode($exception);
@@ -74,11 +70,11 @@ final class DefaultErrorHandler
     /**
      * Get http status code.
      *
-     * @param Throwable $exception The exception
+     * @param \Throwable $exception The exception
      *
      * @return int The http code
      */
-    private function getHttpStatusCode(Throwable $exception): int
+    private function getHttpStatusCode(\Throwable $exception): int
     {
         // Detect status code
         $statusCode = StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR;
@@ -87,7 +83,7 @@ final class DefaultErrorHandler
             $statusCode = (int)$exception->getCode();
         }
 
-        if ($exception instanceof DomainException || $exception instanceof InvalidArgumentException) {
+        if ($exception instanceof \DomainException || $exception instanceof \InvalidArgumentException) {
             // Bad request
             $statusCode = StatusCodeInterface::STATUS_BAD_REQUEST;
         }

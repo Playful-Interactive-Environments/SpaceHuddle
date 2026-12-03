@@ -3,9 +3,6 @@
 namespace App\Domain\Base\Service;
 
 use App\Data\AuthorisationData;
-use App\Database\TransactionInterface;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * Description of the common service functionality.
@@ -26,7 +23,7 @@ trait BaseBodyServiceTrait
     public function service(
         AuthorisationData $authorisation,
         array $bodyData,
-        array $urlData
+        array $urlData,
     ): array|object|null {
         $this->repository->setAuthorisation($authorisation);
         $this->repository->setLogger($this->logger);

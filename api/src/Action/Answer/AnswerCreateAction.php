@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Answer;
 
 use App\Action\Base\ActionTrait;

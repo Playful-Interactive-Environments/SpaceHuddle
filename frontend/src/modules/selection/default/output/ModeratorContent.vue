@@ -203,7 +203,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   readonly SELECTION_KEY = SELECTION_KEY;
 
   task: Task | null = null;
-  selectionId: string | null = null;
   ideas: Idea[] = [];
   selection: Idea[] = [];
   orderGroupContent: OrderGroupList = {};
@@ -231,6 +230,13 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       this.filter.orderType,
       null,
       this.updateInputIdeas,
+      EndpointAuthorisationType.MODERATOR,
+      20
+    );
+    // the ideas of a selection task are its selection
+    this.selectionCash = selectService.registerGetIdeasForSelection(
+      this.taskId,
+      this.updateSelectedIdeas,
       EndpointAuthorisationType.MODERATOR,
       20
     );
@@ -263,7 +269,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   updateTask(task: Task): void {
     this.task = task;
-    this.selectionId = this.task?.parameter?.selectionId;
   }
 
   views: View[] = [];
@@ -278,16 +283,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 
   selectionCash!: cashService.SimplifiedCashEntry<Idea[]>;
-  @Watch('selectionId', { immediate: true })
-  onSelectionIdChanged(): void {
-    if (this.selectionId)
-      this.selectionCash = selectService.registerGetIdeasForSelection(
-        this.selectionId,
-        this.updateSelectedIdeas,
-        EndpointAuthorisationType.MODERATOR,
-        20
-      );
-  }
 
   @Watch('filter.orderType', { deep: true, immediate: true })
   onFilterDataChanged(): void {
@@ -335,7 +330,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
         (this as any).$t,
         this.filter.stateFilter,
         this.filter.textFilter,
-        this.task ? this.task.parameter.input.length : 1
+        this.task ? this.task.input.length : 1
       ),
       this.filter.orderAsc,
       this.orderGroupContent,
@@ -400,17 +395,16 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(event: any): Promise<void> {
     this.isDragging = true;
-    if (this.task && this.task.parameter && this.task.parameter.selectionId) {
+    if (this.task) {
       if (event.to.id == SELECTION_KEY) {
         await selectionService.addIdeasToSelection(
-          this.task.parameter.selectionId,
+          this.task.id,
           this.selection.map((idea) => idea.id) // [event.item.id]
         );
       } else if (event.from.id == SELECTION_KEY) {
-        await selectionService.removeIdeasFromSelection(
-          this.task.parameter.selectionId,
-          [event.item.id]
-        );
+        await selectionService.removeIdeasFromSelection(this.task.id, [
+          event.item.id,
+        ]);
       }
     }
     this.isDragging = false;

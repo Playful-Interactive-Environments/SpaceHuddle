@@ -26,6 +26,7 @@ trait RepositoryTrait
 
     /**
      * Basic setup for constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      * @param string|null $entityName Name of the database table
      * @param string|null $resultClass Name of the result class
@@ -38,13 +39,20 @@ trait RepositoryTrait
         ?string $entityName = null,
         ?string $resultClass = null,
         ?string $parentIdName = null,
-        ?string $parentRepository = null
+        ?string $parentRepository = null,
     ): void {
         $this->queryFactory = $queryFactory;
         $this->setGenerics($queryFactory, $entityName, $resultClass, $parentIdName, $parentRepository);
     }
 
-    protected function convertBoolToTinyInt(bool | null $value): int | null
+    /**
+     * Convert a boolean into the database tinyint representation.
+     *
+     * @param bool|null $value The boolean value
+     *
+     * @return int|null 1, 0 or null
+     */
+    protected function convertBoolToTinyInt(?bool $value): ?int
     {
         if (!isset($value)) {
             return null;
@@ -52,12 +60,21 @@ trait RepositoryTrait
         if ($value) {
             return 1;
         }
+
         return 0;
     }
 
-
     protected LoggerInterface $logger;
-    public function setLogger(LoggerInterface $logger): void  {
+
+    /**
+     * Set the logger.
+     *
+     * @param LoggerInterface $logger The logger
+     *
+     * @return void
+     */
+    public function setLogger(LoggerInterface $logger): void
+    {
         $this->logger = $logger;
     }
 }

@@ -20,10 +20,10 @@ trait RoomServiceTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        RoomRepository       $repository,
-        RoomValidator        $validator,
+        RoomRepository $repository,
+        RoomValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

@@ -1,5 +1,6 @@
 import {
   apiExecuteDelete,
+  apiExecuteDeleteResult,
   apiExecutePost,
   apiExecutePostHandled,
   apiExecutePut,
@@ -42,6 +43,24 @@ export const deregisterGetTaskById = (
 
 export const deleteTask = async (id: string): Promise<boolean> => {
   return await apiExecuteDelete<any>(`/${EndpointType.TASK}/${id}/`);
+};
+
+export interface ModeratorDataDeleteResult {
+  state: string;
+  message: string;
+  count: number;
+}
+
+/**
+ * Delete the test data of the moderators of a task (votes, choices, level traces / results, task states).
+ * The caller confirms the deletion.
+ */
+export const deleteModeratorData = async (
+  taskId: string
+): Promise<ModeratorDataDeleteResult> => {
+  return await apiExecuteDeleteResult<ModeratorDataDeleteResult>(
+    `/${EndpointType.TASK}/${taskId}/${EndpointType.MODERATOR_DATA}/`
+  );
 };
 
 export const registerGetTaskList = (

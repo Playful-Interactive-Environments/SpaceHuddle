@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action03Topic;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Topic\TopicCreateAction
  */
 class Topic01CreateActionTest extends TestCase
 {
@@ -45,7 +43,7 @@ class Topic01CreateActionTest extends TestCase
             "/session/$this->sessionId/topic/",
             [
                 "title" => "php unit test topic",
-                "description" => "create from unit test"
+                "description" => "create from unit test",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -56,7 +54,7 @@ class Topic01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "topic");
+        $this->assertTableRowCount($tableRowCount + 1, "topic");
     }
 
     /**
@@ -70,7 +68,7 @@ class Topic01CreateActionTest extends TestCase
             "POST",
             "/session/$this->sessionId/topic/",
             [
-                "description" => "create from unit test"
+                "description" => "create from unit test",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -88,7 +86,7 @@ class Topic01CreateActionTest extends TestCase
                         0 => [
                             "message" => "Required: This field is required",
                             "field" => "title",
-                        ]
+                        ],
                     ],
                 ],
             ],

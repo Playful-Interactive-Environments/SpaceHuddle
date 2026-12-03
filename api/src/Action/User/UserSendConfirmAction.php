@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\User;
 
 use App\Domain\User\Service\UserSendConfirm;

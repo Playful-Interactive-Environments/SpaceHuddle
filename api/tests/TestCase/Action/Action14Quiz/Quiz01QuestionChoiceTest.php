@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Questions, answers, choices (quiz family) and media of questions.
- *
- * @coversDefaultClass \App\Action\Question\QuestionCreateAction
  */
 class Quiz01QuestionChoiceTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Quiz01QuestionChoiceTest extends TestCase
 
     /**
      * Create a question with answers as moderator.
+     *
      * @param string $taskId Task id
      * @return object The question
      */
@@ -36,16 +35,18 @@ class Quiz01QuestionChoiceTest extends TestCase
                 "answers" => [
                     ["title" => "right", "isCorrect" => true],
                     ["title" => "wrong", "isCorrect" => false],
-                ]
+                ],
             ],
             $this->moderatorToken()
         );
         $this->assertSame(201, $status, json_encode($json));
+
         return $json;
     }
 
     /**
      * Question with answers, partial update and dependence answer.
+     *
      * @return void
      */
     public function testQuestion(): void
@@ -81,6 +82,7 @@ class Quiz01QuestionChoiceTest extends TestCase
 
     /**
      * Choices of participants and moderators; chosen answers with rating; deletion cascades.
+     *
      * @return void
      */
     public function testChoice(): void
@@ -154,6 +156,7 @@ class Quiz01QuestionChoiceTest extends TestCase
 
     /**
      * Media of a question and of an idea; participants may only change their own avatar.
+     *
      * @return void
      */
     public function testMedia(): void

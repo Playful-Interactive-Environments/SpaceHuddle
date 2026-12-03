@@ -15,6 +15,7 @@ class PublicScreenUpdater
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,11 +29,11 @@ class PublicScreenUpdater
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         return $this->repository->setPublicScreen($data["sessionId"], $data["taskId"]);
     }

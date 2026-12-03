@@ -8,8 +8,7 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Level\Repository\LevelRepository;
 use App\Domain\LevelTrace\Data\LevelTraceData;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository for the tracking of participants per level (table level_trace).
@@ -24,6 +23,7 @@ class LevelTraceRepository implements RepositoryInterface
 
     /**
      * The constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      */
     public function __construct(QueryFactory $queryFactory)
@@ -39,6 +39,7 @@ class LevelTraceRepository implements RepositoryInterface
 
     /**
      * Get the authorisation condition.
+     *
      * @param AuthorisationData $authorisation Authorisation data
      * @return array<string, mixed> Condition
      */
@@ -47,25 +48,29 @@ class LevelTraceRepository implements RepositoryInterface
         if ($authorisation->isParticipant()) {
             return ["level_trace.participant_id" => $authorisation->id];
         }
+
         return [];
     }
 
     /**
      * Get the select query (with the participant avatar).
+     *
      * @param array<string, mixed> $conditions The WHERE conditions
      * @param array<string, string> $sortConditions The ORDER BY conditions
-     * @return Query The query
+     * @return SelectQuery<mixed> The query
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         if (count($sortConditions) === 0) {
             $sortConditions = ["level_trace.run", "level_trace.step"];
         }
+
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
      * Mark the own traces.
+     *
      * @param object $data The trace
      * @return void
      */
@@ -79,6 +84,7 @@ class LevelTraceRepository implements RepositoryInterface
 
     /**
      * Get a trace by its id.
+     *
      * @param string $id The trace id
      * @return object|null The trace
      */
@@ -86,13 +92,15 @@ class LevelTraceRepository implements RepositoryInterface
     {
         $result = $this->get(["level_trace.id" => $id]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
      * Get the last run of every participant for the level.
+     *
      * @param string $parentId The level id
      * @return array<LevelTraceData> The runs
      */
@@ -103,7 +111,7 @@ class LevelTraceRepository implements RepositoryInterface
             ->select(["level_id", "participant_id", "MAX(run) AS run"])
             ->andWhere($authorisationConditions)
             ->andWhere(["level_trace.level_id" => $parentId, "level_trace.step IS" => null])
-            ->group(["level_id", "participant_id"]);
+            ->groupBy(["level_id", "participant_id"]);
 
         $query = $this->getQuery(["level_trace.level_id" => $parentId, "level_trace.step IS" => null])
             ->join([
@@ -114,14 +122,16 @@ class LevelTraceRepository implements RepositoryInterface
                         "last_level_trace.level_id = level_trace.level_id",
                         "last_level_trace.participant_id = level_trace.participant_id",
                         "last_level_trace.run = level_trace.run",
-                    ]
-                ]
+                    ],
+                ],
             ]);
+
         return $this->fetchList($query);
     }
 
     /**
      * Get the last run of the acting participant.
+     *
      * @param string $parentId The level id
      * @return object|null The run or null if the participant did not play the level yet
      */
@@ -135,16 +145,18 @@ class LevelTraceRepository implements RepositoryInterface
             [
                 "level_trace.level_id" => $parentId,
                 "level_trace.participant_id" => $participantId,
-                "level_trace.step IS" => null
+                "level_trace.step IS" => null,
             ],
             ["level_trace.run" => "DESC"]
         )->limit(1);
         $result = $this->fetchData($query);
+
         return is_object($result) ? $result : null;
     }
 
     /**
      * Insert a new run (no step in the data) or a step of a run (step and optional run in the data).
+     *
      * @param object $data The trace data
      * @param bool $insertDependencies Recalculate the level result
      * @return object|null The new trace
@@ -153,7 +165,7 @@ class LevelTraceRepository implements RepositoryInterface
     {
         $participantId = $this->getActingParticipantIdForLevel($data->levelId);
         if (!$participantId) {
-            throw new DomainException("No participant for the level trace found.");
+            throw new \DomainException("No participant for the level trace found.");
         }
         $data->participantId = $participantId;
         $data->id = uuid_create();
@@ -176,12 +188,14 @@ class LevelTraceRepository implements RepositoryInterface
         if ($insertDependencies) {
             $this->refreshLevelResult($data->levelId, $participantId);
         }
+
         return $this->getById($data->id);
     }
 
     /**
      * Update a run or a step of the acting participant (only the given fields).
      * The trace is identified by id, or by run (default: last run) and step (default: the run itself).
+     *
      * @param object|array<string, mixed> $data The trace data
      * @return object|null The updated trace
      */
@@ -190,7 +204,7 @@ class LevelTraceRepository implements RepositoryInterface
         $data = (object)$data;
         $participantId = $this->getActingParticipantIdForLevel($data->levelId);
         if (!$participantId) {
-            throw new DomainException("No participant for the level trace found.");
+            throw new \DomainException("No participant for the level trace found.");
         }
 
         $conditions = ["level_id" => $data->levelId, "participant_id" => $participantId];
@@ -218,13 +232,14 @@ class LevelTraceRepository implements RepositoryInterface
         $usedKeys = array_values($this->translateKeys((array)$data));
         $row = $this->unsetUnused($this->formatDatabaseInput($data), $usedKeys);
         unset($row["id"], $row["level_id"], $row["participant_id"], $row["run"], $row["step"]);
-        $row = array_filter($row, fn($value) => !is_null($value));
+        $row = array_filter($row, fn ($value) => !is_null($value));
         $row["timestamp"] = date("Y-m-d H:i:s");
         $this->queryFactory->newUpdate($this->getEntityName(), $row)
             ->andWhere(["id" => $id])
             ->execute();
 
         $this->refreshLevelResult($data->levelId, $participantId);
+
         return $this->getById($id);
     }
 
@@ -232,6 +247,7 @@ class LevelTraceRepository implements RepositoryInterface
      * Recalculate the level result of a participant from its runs.
      * count: number of runs, stars / points: best run, playtime: total, has_won: won at least once.
      * Columns that were set without runs (e.g. migrated highscores) are only raised, never lowered.
+     *
      * @param string $levelId The level id
      * @param string $participantId The participant id
      * @return void
@@ -241,11 +257,11 @@ class LevelTraceRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $aggregate = $query
             ->select([
-                "count" => $query->newExpr("COUNT(*)"),
-                "stars" => $query->newExpr("COALESCE(MAX(stars), 0)"),
-                "points" => $query->newExpr("COALESCE(MAX(points), 0)"),
-                "playtime" => $query->newExpr("COALESCE(SUM(playtime), 0)"),
-                "has_won" => $query->newExpr("MAX(has_won)"),
+                "count" => $query->expr("COUNT(*)"),
+                "stars" => $query->expr("COALESCE(MAX(stars), 0)"),
+                "points" => $query->expr("COALESCE(MAX(points), 0)"),
+                "playtime" => $query->expr("COALESCE(SUM(playtime), 0)"),
+                "has_won" => $query->expr("MAX(has_won)"),
             ])
             ->andWhere(["level_id" => $levelId, "participant_id" => $participantId, "step IS" => null])
             ->execute()
@@ -268,6 +284,7 @@ class LevelTraceRepository implements RepositoryInterface
 
     /**
      * Get the acting participant for a level.
+     *
      * @param string|null $levelId The level id
      * @return string|null The participant id
      */
@@ -281,11 +298,13 @@ class LevelTraceRepository implements RepositoryInterface
             ->andWhere(["id" => $levelId])
             ->execute()
             ->fetchColumn(0);
+
         return $taskId ? $this->getActingParticipantIdForTask($taskId) : null;
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

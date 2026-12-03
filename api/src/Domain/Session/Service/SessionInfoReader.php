@@ -5,7 +5,7 @@ namespace App\Domain\Session\Service;
 use App\Domain\Base\Service\ServiceCreatorTrait;
 
 /**
- * Read infos for connection keys
+ * Read infos for connection keys.
  */
 class SessionInfoReader
 {
@@ -14,6 +14,7 @@ class SessionInfoReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -29,9 +30,10 @@ class SessionInfoReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $keys = $data["keys"];
+
         return $this->repository->getListByKeys($keys);
     }
 }

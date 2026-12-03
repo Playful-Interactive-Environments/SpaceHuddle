@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Data Model for User.
+ *
  * @OA\Schema(description="User description")
  */
 final class UserAdminData
 {
     /**
      * The entity ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ final class UserAdminData
 
     /**
      * The username of the user.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ final class UserAdminData
 
     /**
      * When was the session created?
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -33,6 +37,7 @@ final class UserAdminData
 
     /**
      * EMail is confirmed.
+     *
      * @var bool
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ final class UserAdminData
 
     /**
      * Was the user invited?
+     *
      * @var bool
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ final class UserAdminData
 
     /**
      * Own sessions count.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -54,6 +61,7 @@ final class UserAdminData
 
     /**
      * Shared sessions count.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -61,6 +69,7 @@ final class UserAdminData
 
     /**
      * Creates a new User.
+     *
      * @param array $data User data.
      */
     public function __construct(array $data = [])

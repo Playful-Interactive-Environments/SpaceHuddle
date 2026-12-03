@@ -15,6 +15,7 @@ class ParticipantConnector
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,14 +29,15 @@ class ParticipantConnector
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         // Insert user and get new user ID
         $result = $this->repository->connect((object)$data);
+
         return $this->createTokenData($result);
     }
 }

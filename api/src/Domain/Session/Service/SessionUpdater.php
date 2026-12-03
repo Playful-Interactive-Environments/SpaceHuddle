@@ -3,7 +3,6 @@
 namespace App\Domain\Session\Service;
 
 use App\Domain\Base\Service\ServiceUpdaterTrait;
-use App\Domain\Session\Type\SessionRoleType;
 
 /**
  * Update session service.
@@ -23,9 +22,10 @@ class SessionUpdater
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $result = $this->genericService($data);
+
         return $result;
     }
 }

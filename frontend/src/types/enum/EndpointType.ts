@@ -14,6 +14,7 @@ enum EndpointType {
   MODULE = 'module',
   MODULES = 'modules',
   MODULE_NAMES = 'module_names',
+  MODERATOR_DATA = 'moderator_data',
   OWN_USER_ROLE = 'own_user_role',
   PARTICIPANT = 'participant',
   PARTICIPANTS = 'participants',

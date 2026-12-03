@@ -80,13 +80,14 @@ final class PreflightAction
 {
     /**
      * Invoke the action.
+     *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
      * @return ResponseInterface The updated response.
      */
     public function __invoke(
         ServerRequestInterface $request,
-        ResponseInterface $response
+        ResponseInterface $response,
     ): ResponseInterface {
         // Do nothing here. Just return the response.
         return $response;

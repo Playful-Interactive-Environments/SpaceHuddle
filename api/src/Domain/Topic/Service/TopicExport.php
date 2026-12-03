@@ -6,7 +6,7 @@ use App\Domain\Base\Service\BaseUrlServiceTrait;
 use PhpOffice\PhpSpreadsheet\Writer\Exception;
 
 /**
- * Read specific topic service
+ * Read specific topic service.
  */
 class TopicExport
 {
@@ -15,6 +15,7 @@ class TopicExport
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,17 +29,18 @@ class TopicExport
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws Exception
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $id = $data["id"];
         $exportType = "xlsx";
         if (array_key_exists("exportType", $data)) {
             $exportType = $data["exportType"];
         }
+
         return $this->repository->export($id, $exportType);
     }
 }

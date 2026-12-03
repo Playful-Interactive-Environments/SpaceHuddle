@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Media;
 
 use App\Action\Base\ActionTrait;

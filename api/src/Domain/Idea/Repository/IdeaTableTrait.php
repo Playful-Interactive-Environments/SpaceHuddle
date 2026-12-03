@@ -2,12 +2,11 @@
 
 namespace App\Domain\Idea\Repository;
 
-use DomainException;
 use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Media\Data\MediaData;
-use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Media\Repository\MediaRepository;
+use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Task\Type\TaskType;
 use Selective\ArrayReader\ArrayReader;
 
@@ -15,43 +14,49 @@ trait IdeaTableTrait
 {
     /**
      * The type of selection task.
+     *
      * @var string
      */
     protected string $taskTypeSelection = TaskType::SELECTION;
 
     /**
      * The type of information task.
+     *
      * @var string
      */
     protected string $taskTypeInformation = TaskType::INFORMATION;
 
     /**
      * The type of playing task.
+     *
      * @var string
      */
     protected string $taskTypePlaying = TaskType::PLAYING;
 
     /**
      * Get entity by ID.
+     *
      * @param string $id The entity ID.
      * @return object|null The result entity.
      */
     public function getById(string $id): ?object
     {
         $result = $this->get([
-            "idea.id" => $id
+            "idea.id" => $id,
         ]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
@@ -64,13 +69,14 @@ trait IdeaTableTrait
             ->andWhere($authorisation_conditions)
             ->andWhere(["task.task_type" => $this->taskType])
             ->andWhere($conditions)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Get media data for entity
+     * Get media data for entity.
+     *
      * @param string $id The entity ID.
      * @return array<object> The result image.
      */
@@ -84,11 +90,11 @@ trait IdeaTableTrait
             "media.description",
             "media.data",
             "media.url",
-            "media.timestamp"
+            "media.timestamp",
         ])
             ->innerJoin("media", "idea_media.media_id = media.id")
             ->andWhere([
-                "idea_media.idea_id" => $id
+                "idea_media.idea_id" => $id,
             ]);
 
         return $this->fetchList($query, MediaData::class);
@@ -96,24 +102,25 @@ trait IdeaTableTrait
 
     /**
      * Add the media data for a entity row.
+     *
      * @param object $data The data to be inserted
      */
-    public function addMediaData(object $data): array | object | null
+    public function addMediaData(object $data): array|object|null
     {
         $media = new MediaRepository($this->queryFactory);
-        $media_data = (object) [
+        $media_data = (object)[
             "type" => $data->type ?? null,
             "name" => $data->name ?? null,
             "description" => $data->description ?? null,
             "data" => $data->data ?? null,
             "url" => $data->url ?? null,
-            "timestamp" => date("Y-m-d H:i:s")
+            "timestamp" => date("Y-m-d H:i:s"),
         ];
         $media_data = $media->insert($media_data);
 
         $this->queryFactory->newInsert("idea_media", [
             "idea_id" => $data->idea_id ?? null,
-            "media_id" => $media_data->id ?? null
+            "media_id" => $media_data->id ?? null,
         ])
             ->execute();
 
@@ -122,6 +129,7 @@ trait IdeaTableTrait
 
     /**
      * Checks if the task fit the idea task type.
+     *
      * @param string $taskId The task ID.
      * @return bool If true, the data match.
      */
@@ -134,14 +142,15 @@ trait IdeaTableTrait
                 [$this->taskType, $this->taskTypeSelection, $this->taskTypeInformation, $this->taskTypePlaying]
             )
             ->andWhere([
-                "id" => $taskId
+                "id" => $taskId,
             ]);
 
-        return ($query->execute()->rowCount() == 1);
+        return $query->execute()->rowCount() == 1;
     }
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -152,13 +161,11 @@ trait IdeaTableTrait
         $query->andWhere(["reference_id" => $id]);
 
         $references = $query->execute()->fetchAll("assoc");
-        if (is_array($references)) {
-            foreach ($references as $reference) {
-                $parentId = $reference["id"];
-                if ($parentId) {
-                    // ideas that reference the deleted idea (copies) are deleted as well
-                    $this->deleteById($parentId);
-                }
+        foreach ($references as $reference) {
+            $parentId = $reference["id"];
+            if ($parentId) {
+                // ideas that reference the deleted idea (copies) are deleted as well
+                $this->deleteById($parentId);
             }
         }
 
@@ -199,9 +206,9 @@ trait IdeaTableTrait
             ->execute();
     }
 
-
     /**
      * Checks whether the user has already submitted the idea.
+     *
      * @param object $data The data to be inserted
      * @return bool If true, the idea has already been submitted.
      */
@@ -217,7 +224,7 @@ trait IdeaTableTrait
                 "task_id" => $data->taskId,
                 "participant_id" => $participant_id,
                 "keywords" => $data->keywords ?? null,
-                "description" => $data->description ?? null
+                "description" => $data->description ?? null,
             ];
             foreach ($condition as $key => $value) {
                 if (is_null($value)) {
@@ -230,13 +237,15 @@ trait IdeaTableTrait
             $query->select(["id"])
                 ->andWhere($condition);
 
-            return ($query->execute()->rowCount() == 0);
+            return $query->execute()->rowCount() == 0;
         }
+
         return false;
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -253,16 +262,18 @@ trait IdeaTableTrait
             "color" => $data->color ?? null,
             "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null,
             "order" => $data->order ?? null,
-            "timestamp" => $data->timestamp ?? null
+            "timestamp" => $data->timestamp ?? null,
         ];
         if (!$input["participant_id"]) {
             unset($input["participant_id"]);
         }
+
         return $input;
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $oldId Old idea primary key
      * @param string $newId New idea primary key
      * @param string $batchId The batch id the clone belongs to
@@ -271,7 +282,7 @@ trait IdeaTableTrait
     protected function cloneDependencies(
         string $oldId,
         string $newId,
-        string $batchId
+        string $batchId,
     ): void {
         $rows_media = $this->queryFactory->newSelect("idea_media")
             ->select([
@@ -281,7 +292,7 @@ trait IdeaTableTrait
             ->execute()
             ->fetchAll("assoc");
 
-        if (is_array($rows_media) and sizeof($rows_media) > 0) {
+        if (sizeof($rows_media) > 0) {
             $media = new MediaRepository($this->queryFactory);
             foreach ($rows_media as $resultItem) {
                 $reader = new ArrayReader($resultItem);
@@ -292,7 +303,7 @@ trait IdeaTableTrait
                         "idea_media",
                         [
                             "idea_id" => $newId,
-                            "media_id" => $newMediaId
+                            "media_id" => $newMediaId,
                         ]
                     )
                         ->execute()
@@ -303,7 +314,8 @@ trait IdeaTableTrait
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -314,7 +326,7 @@ trait IdeaTableTrait
             "description",
             "color",
             "parameter",
-            "order"
+            "order",
         ];
     }
 }

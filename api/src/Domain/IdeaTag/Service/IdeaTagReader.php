@@ -5,7 +5,7 @@ namespace App\Domain\IdeaTag\Service;
 use App\Domain\Base\Service\ServiceReaderTrait;
 
 /**
- * Service to read all idea_tags for one task
+ * Service to read all idea_tags for one task.
  */
 class IdeaTagReader
 {
@@ -14,6 +14,7 @@ class IdeaTagReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */

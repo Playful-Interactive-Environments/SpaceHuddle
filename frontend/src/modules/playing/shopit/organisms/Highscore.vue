@@ -19,30 +19,33 @@
     </tr>
     <tr
       v-for="(entry, index) of highScoreList
-        .sort((a, b) => (b.value[sortColumn] - a.value[sortColumn]) * sortOrder)
+        .sort(
+          (a, b) =>
+            (b.parameter[sortColumn] - a.parameter[sortColumn]) * sortOrder
+        )
         .slice(0, this.highScoreCount)"
-      :key="entry.avatar.symbol"
+      :key="entry.participantId"
     >
       <td>{{ index + 1 }}.</td>
       <td>
         <font-awesome-icon
-          :icon="entry.avatar.symbol"
-          :style="{ color: entry.avatar.color }"
+          :icon="entry.avatar?.symbol"
+          :style="{ color: entry.avatar?.color }"
         ></font-awesome-icon>
       </td>
-      <td>{{ Math.round(entry.value.pointsSpent * 10) / 10 }}</td>
+      <td>{{ Math.round(entry.parameter.pointsSpent * 10) / 10 }}</td>
       <td>
-        {{ Math.round(entry.value.co2 * 10) / 10 }}
+        {{ Math.round(entry.parameter.co2 * 10) / 10 }}
       </td>
       <td>
-        {{ Math.round(entry.value.water * 10) / 10 }}
+        {{ Math.round(entry.parameter.water * 10) / 10 }}
       </td>
       <td>
-        {{ Math.round(entry.value.lifetime * 10) / 10 }}
+        {{ Math.round(entry.parameter.lifetime * 10) / 10 }}
       </td>
       <td>
         <el-rate
-          v-model="entry.value.rate"
+          v-model="entry.parameter.rate"
           size="large"
           :max="3"
           :disabled="true"
@@ -64,40 +67,56 @@
 </template>
 
 <script lang="ts">
-import { Prop } from 'vue-property-decorator';
+import { Prop, Watch } from 'vue-property-decorator';
 import { Options, Vue } from 'vue-class-component';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { Avatar } from '@/types/api/Participant';
 import * as levelService from '@/services/level-service';
+import * as taskService from '@/services/task-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
-import { VoteParameterResult } from '@/types/api/Vote';
+import { LevelResult } from '@/types/api/Level';
+import { Task } from '@/types/api/Task';
+import { filterCounted } from '@/utils/moderatorData';
+
+/**
+ * Shopit saves its highscore (rate, pointsSpent, co2, ...) in the parameter of the level result of the
+ * task's run level. Results which only aggregate traces (e.g. of game instances) have no rate.
+ */
+export const isShopitHighscore = (result: LevelResult): boolean =>
+  !!result.parameter && 'rate' in result.parameter;
 
 @Options({
   components: { FontAwesomeIcon },
   emits: ['selectionDone'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
-  highScoreList: { value: number | any; avatar: Avatar }[] = [];
+  highScoreList: LevelResult[] = [];
+  results: LevelResult[] = [];
+  task: Task | null = null;
   sortColumn = 'rate';
   sortOrder = 1;
 
   mounted(): void {
-    levelService.registerGetParameterResult(
+    levelService.registerGetLevelResults(
       this.taskId,
-      '-',
-      this.updateHighScore,
+      this.updateResults,
       this.authHeaderTyp,
       5 * 60
+    );
+    taskService.registerGetTaskById(
+      this.taskId,
+      this.updateTask,
+      this.authHeaderTyp,
+      60 * 60
     );
   }
 
   unmounted(): void {
-    cashService.deregisterAllGet(this.updateHighScore);
+    cashService.deregisterAllGet(this.updateResults);
+    cashService.deregisterAllGet(this.updateTask);
   }
 
   setSortColumn(column: string): void {
@@ -106,22 +125,32 @@ export default class Highscore extends Vue {
     this.sortColumn = column;
   }
 
+  updateResults(results: LevelResult[]): void {
+    this.results = results;
+  }
+
+  updateTask(task: Task): void {
+    this.task = task;
+  }
+
   highScoreCount = 0;
-  updateHighScore(list: VoteParameterResult[]): void {
-    for (const level of list) {
-      if (level.details) {
-        this.highScoreList = level.details.sort((a, b) => {
-          if (b.value.stars === a.value.stars) {
-            return a.value.pointsSpent - b.value.pointsSpent;
-          }
-          return b.value.stars - a.value.stars;
-        });
-        if (level.details.length > 5) {
-          this.highScoreCount = this.highScoreCount ?? 5;
-        } else this.highScoreCount = level.details.length;
-        break;
+  @Watch('results')
+  @Watch('task')
+  updateHighScore(): void {
+    // participants only get their own results (also a moderator testing the game)
+    const results =
+      this.authHeaderTyp === EndpointAuthorisationType.PARTICIPANT
+        ? this.results
+        : filterCounted(this.results, this.task);
+    this.highScoreList = results.filter(isShopitHighscore).sort((a, b) => {
+      if (b.stars === a.stars) {
+        return a.parameter.pointsSpent - b.parameter.pointsSpent;
       }
-    }
+      return b.stars - a.stars;
+    });
+    if (this.highScoreList.length > 5) {
+      this.highScoreCount = this.highScoreCount ?? 5;
+    } else this.highScoreCount = this.highScoreList.length;
   }
 }
 </script>

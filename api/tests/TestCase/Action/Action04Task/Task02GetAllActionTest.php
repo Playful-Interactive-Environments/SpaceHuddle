@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action04Task;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Task\TaskReadAllAction
  */
 class Task02GetAllActionTest extends TestCase
 {
@@ -66,4 +64,3 @@ class Task02GetAllActionTest extends TestCase
         $this->assertSame(StatusCodeInterface::STATUS_FORBIDDEN, $response->getStatusCode());
     }
 }
-

@@ -1,10 +1,9 @@
 <?php
 
-
 namespace App\Domain\Base\Repository;
 
 use App\Domain\Base\Data\ModificationData;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Trait that provides the update database entries functionality.
@@ -12,45 +11,49 @@ use Cake\Database\Query;
 trait ModificationTrait
 {
     /**
-     * format timestamp
-     * @param Query $query Cake PHP Query
+     * format timestamp.
+     *
+     * @param SelectQuery<mixed> $query Cake PHP SelectQuery
      * @return ModificationData Modification Data
      */
-    private function getLastModificationTimestamp(Query $query): ModificationData
+    private function getLastModificationTimestamp(SelectQuery $query): ModificationData
     {
         $now = date_create()->getTimestamp();
         $rows = $query->execute()->fetchAll();
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             return new ModificationData([
                 "lastModification" => strtotime($rows[0][0]),
                 "callTimestamp" => $now,
-                "rowCount" => sizeof($rows)
+                "rowCount" => sizeof($rows),
             ]);
         }
+
         return ModificationData::getEmpty();
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["timestamp"])
             ->andWhere($conditions)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditionsAuthorised(array $conditions = []): ModificationData
     {
@@ -61,16 +64,17 @@ trait ModificationTrait
         $query->select(["timestamp"])
             ->andWhere($conditions)
             ->andWhere($authorisation_conditions)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param string $id The entity ID.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationById(string $id): ModificationData
     {
@@ -78,10 +82,11 @@ trait ModificationTrait
     }
 
     /**
-     * Has changes for the parent ID
+     * Has changes for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByParentId(string $parentId): ModificationData
     {

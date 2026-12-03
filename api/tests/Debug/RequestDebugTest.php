@@ -7,14 +7,20 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Developer helper (not part of the test suite): executes the requests of a JSON file and prints the responses.
- * File format: [{"method": "POST", "url": "/user/login/", "body": {...}, "token": "<jwt>", "save": "name"}, {"sql": "..."}]
+ * File format:
+ * [{"method": "POST", "url": "/user/login/", "body": {...}, "token": "<jwt>", "save": "name"}, {"sql": "..."}]
  * In url/body "{name.field}" is replaced by a field of a saved response.
- * Usage: SKIP_DB_REBUILD=1 REQUESTS=file.json vendor/bin/phpunit tests/Debug/RequestDebugTest.php
+ * Usage: SKIP_DB_REBUILD=1 REQUESTS=file.json vendor/bin/phpunit tests/Debug/RequestDebugTest.php.
  */
 class RequestDebugTest extends TestCase
 {
     use AppTestTrait;
 
+    /**
+     * Replay the requests of the REQUESTS file.
+     *
+     * @return void
+     */
     public function testRequests(): void
     {
         $saved = [];
@@ -30,6 +36,7 @@ class RequestDebugTest extends TestCase
                     foreach (explode(".", $m[2]) as $key) {
                         $value = is_array($value) ? ($value[$key] ?? null) : null;
                     }
+
                     return is_scalar($value) ? (string)$value : $m[0];
                 }, $text);
             };
@@ -44,9 +51,14 @@ class RequestDebugTest extends TestCase
             if (isset($item["save"])) {
                 $saved[$item["save"]] = json_decode($content, true) ?? [];
             }
-            fwrite(STDERR, sprintf("%s %s -> %d %s\n", $item["method"], $url, $response->getStatusCode(),
-                substr($content, 0, (int)(getenv("LEN") ?: 600))));
+            fwrite(STDERR, sprintf(
+                "%s %s -> %d %s\n",
+                $item["method"],
+                $url,
+                $response->getStatusCode(),
+                substr($content, 0, (int)(getenv("LEN") ?: 600))
+            ));
         }
-        $this->assertTrue(true);
+        $this->addToAssertionCount(1);
     }
 }

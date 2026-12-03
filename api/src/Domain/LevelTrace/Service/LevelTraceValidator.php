@@ -2,13 +2,9 @@
 
 namespace App\Domain\LevelTrace\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ValidatorTrait;
-use App\Domain\Idea\Type\IdeaSortOrder;
 use App\Domain\LevelTrace\Repository\LevelTraceRepository;
 use App\Factory\ValidationFactory;
-use Selective\Validation\Exception\ValidationException;
-use Selective\Validation\ValidationResult;
 
 /**
  * Selection validation service.

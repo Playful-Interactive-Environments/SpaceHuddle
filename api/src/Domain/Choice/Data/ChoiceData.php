@@ -8,12 +8,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Answer of a participant to a question (table choice_question).
+ *
  * @OA\Schema(description="answer of a participant to a question")
  */
 class ChoiceData
 {
     /**
      * The choice ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -21,6 +23,7 @@ class ChoiceData
 
     /**
      * The question ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -28,6 +31,7 @@ class ChoiceData
 
     /**
      * The participant ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -35,6 +39,7 @@ class ChoiceData
 
     /**
      * Free answer (text, number, slider); null if only answer options were chosen.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -42,6 +47,7 @@ class ChoiceData
 
     /**
      * Chosen answer options (with rating = position for order questions).
+     *
      * @var array<AnswerData>
      * @OA\Property(type="array", @OA\Items(ref="#/components/schemas/AnswerData"))
      */
@@ -49,6 +55,7 @@ class ChoiceData
 
     /**
      * Number of used hints.
+     *
      * @var int
      * @OA\Property()
      */
@@ -56,6 +63,7 @@ class ChoiceData
 
     /**
      * Is the answer correct? null if the question has no correct answer.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -63,6 +71,7 @@ class ChoiceData
 
     /**
      * Points for the answer.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -70,6 +79,7 @@ class ChoiceData
 
     /**
      * Avatar of the participant.
+     *
      * @var AvatarData|null
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
@@ -77,6 +87,7 @@ class ChoiceData
 
     /**
      * Last modification.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -84,6 +95,7 @@ class ChoiceData
 
     /**
      * Creates a new choice.
+     *
      * @param array<string, mixed> $data The database row
      */
     public function __construct(array $data = [])

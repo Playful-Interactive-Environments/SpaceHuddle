@@ -29,6 +29,19 @@ class IdeaTagValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return IdeaTagRepository The repository
+     */
+    protected function getRepository(): IdeaTagRepository
+    {
+        if ($this->repository instanceof IdeaTagRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -49,8 +62,8 @@ class IdeaTagValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateCreate(array $data): void
     {
@@ -92,12 +105,13 @@ class IdeaTagValidator
 
     /**
      * Validate voting already done.
+     *
      * @param string $ideaId Idea Id to be checked.
      *  @param string $tag Tag to be checked.
      */
     private function tagExists(string $ideaId, string $tag): void
     {
-        if ($this->repository->tagExists($ideaId, $tag)) {
+        if ($this->getRepository()->tagExists($ideaId, $tag)) {
             $result = new ValidationResult();
             $result->addError("ideaId, tag", "NotValid: Tag already set.");
             throw new ValidationException("Please check your input", $result);

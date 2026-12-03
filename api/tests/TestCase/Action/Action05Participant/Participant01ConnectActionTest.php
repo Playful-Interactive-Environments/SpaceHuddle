@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserLoginAction
  */
 class Participant01ConnectActionTest extends TestCase
 {
@@ -26,7 +24,8 @@ class Participant01ConnectActionTest extends TestCase
      *
      * @return void
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         $this->setUpAppTrait();
         $this->sessionKey = $this->getFirstSessionKey();
     }
@@ -43,7 +42,7 @@ class Participant01ConnectActionTest extends TestCase
             "/participant/connect/",
             [
                 "sessionKey" => $this->sessionKey,
-                "ip" => "testIP"
+                "ip" => "testIP",
             ]
         );
 

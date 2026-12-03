@@ -102,10 +102,7 @@ export default class TaskMoveSettings extends Vue {
   }
 
   get hasInput(): boolean {
-    if (this.task && this.task.parameter.input) {
-      return this.task.parameter.input.length > 0;
-    }
-    return false;
+    return !!this.task && this.task.input.length > 0;
   }
 
   taskCash!: cashService.SimplifiedCashEntry<Task>;

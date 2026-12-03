@@ -20,7 +20,7 @@ class TutorialReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         return $this->repository->getAll('');
     }

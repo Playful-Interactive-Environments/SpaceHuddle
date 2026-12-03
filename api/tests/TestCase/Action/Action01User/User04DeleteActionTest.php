@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserDeleteAction
  */
 class User04DeleteActionTest extends TestCase
 {
@@ -36,7 +34,7 @@ class User04DeleteActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount-1, "user");
+        $this->assertTableRowCount($tableRowCount - 1, "user");
 
         // Check double delete
         $response = $this->app->handle($request);

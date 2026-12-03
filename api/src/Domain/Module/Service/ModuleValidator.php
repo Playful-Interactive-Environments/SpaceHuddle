@@ -44,6 +44,7 @@ class ModuleValidator
 
     /**
      * State update validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -58,7 +59,7 @@ class ModuleValidator
                     "rule" => function ($value) {
                         return self::isTypeOption($value, TaskType::class);
                     },
-                    "message" => "Type: Wrong task type."
+                    "message" => "Type: Wrong task type.",
                 ])
         );
     }

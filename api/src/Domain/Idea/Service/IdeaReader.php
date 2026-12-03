@@ -15,6 +15,7 @@ class IdeaReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,11 +29,11 @@ class IdeaReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $urlParameterName = array_key_first($data);
         if (str_ends_with($urlParameterName, "Id")) {
@@ -49,6 +50,7 @@ class IdeaReader
             // Fetch data from the database
             return $this->repository->getAllOrdered($parentId, $order, $refId);
         }
+
         return null;
     }
 }

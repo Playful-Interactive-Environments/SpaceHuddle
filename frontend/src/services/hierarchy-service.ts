@@ -7,17 +7,9 @@ import {
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Hierarchy } from '@/types/api/Hierarchy';
-import { VoteResult } from '@/types/api/Vote';
-import {
-  getQuestionResultStorageFromHierarchy,
-  getQuestionTypeFromHierarchy,
-  Question,
-  QuestionResultStorage,
-} from '@/modules/information/quiz/types/Question';
 import * as ideaService from '@/services/idea-service';
 import * as cashService from '@/services/cash-service';
 import { deleteIdeaImage, itemImageChanged } from '@/services/idea-service';
-import { Avatar } from '@/types/api/Participant';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
@@ -150,42 +142,6 @@ export const deregisterGetList = (
   );
 };
 
-export const registerGetQuestions = (
-  taskId: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Hierarchy[]> => {
-  return registerGetList(
-    taskId,
-    '{parentHierarchyId}',
-    callback,
-    authHeaderType,
-    maxDelaySeconds
-  );
-};
-
-export const deregisterGetQuestions = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  deregisterGetList(taskId, '{parentHierarchyId}', callback);
-};
-
-export const convertToQuestions = (items: Hierarchy[]): Question[] => {
-  const result: Question[] = [];
-  for (const index in items) {
-    const question = items[index];
-    const item: Question = {
-      questionType: getQuestionTypeFromHierarchy(question),
-      question: question,
-      answers: [],
-    };
-    result.push(item);
-  }
-  return result;
-};
-
 export const getHierarchyImages = async (
   items: Hierarchy[],
   authHeaderType = EndpointAuthorisationType.MODERATOR
@@ -194,72 +150,6 @@ export const getHierarchyImages = async (
     items,
     authHeaderType
   )) as Hierarchy[];
-};
-
-export const getHierarchyResult = (
-  answers: Hierarchy[],
-  correctValue: string | null
-): VoteResult[] => {
-  let votes: VoteResult[] = [];
-  const result = answers
-    .filter(
-      (v, i, a) => a.findIndex((item) => item.keywords === v.keywords) === i
-    )
-    .sort((a, b) =>
-      a.keywords < b.keywords ? -1 : a.keywords > b.keywords ? 1 : 0
-    );
-  votes = result.map((item) => {
-    const duplicates = answers.filter(
-      (answer) => item.keywords === answer.keywords
-    );
-    const count = duplicates.length;
-    if (correctValue)
-      item.parameter.isCorrect = item.keywords === correctValue.toString();
-    return {
-      idea: item,
-      ratingSum: count,
-      detailRatingSum: count,
-      countParticipant: count,
-      avatarList: duplicates
-        .filter((answer) => answer.avatar)
-        .map((answer) => answer.avatar as Avatar),
-    };
-  });
-  return votes;
-};
-
-export const getParentResult = (
-  votes: VoteResult[],
-  questions: Hierarchy[]
-): VoteResult[] => {
-  for (
-    let questionIndex = 0;
-    questionIndex < questions.length;
-    questionIndex++
-  ) {
-    const question = questions[questionIndex];
-    if (question.id) {
-      const questionResultStorage: QuestionResultStorage =
-        getQuestionResultStorageFromHierarchy(question);
-      if (questionResultStorage === QuestionResultStorage.CHILD_HIERARCHY) {
-        const vote = votes.find((item) => item.idea.id === question.id);
-        if (vote) {
-          vote.ratingSum = question.childCount;
-          vote.detailRatingSum = question.childCount;
-          vote.countParticipant = question.childCount;
-        } else {
-          votes.splice(questionIndex, 0, {
-            idea: question,
-            ratingSum: question.childCount,
-            detailRatingSum: question.childCount,
-            countParticipant: question.childCount,
-            avatarList: question.avatar ? [question.avatar] : [],
-          });
-        }
-      }
-    }
-  }
-  return votes;
 };
 
 export const clone = async (

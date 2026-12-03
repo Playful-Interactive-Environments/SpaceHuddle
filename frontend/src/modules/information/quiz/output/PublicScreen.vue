@@ -21,12 +21,12 @@
           :key="answer.answer.id"
           class="answer"
           :class="{
-            correct: answer.answer.parameter.isCorrect && answer.isFinished,
-            wrong: !answer.answer.parameter.isCorrect && answer.isFinished,
+            correct: answer.answer.isCorrect && answer.isFinished,
+            wrong: !answer.answer.isCorrect && answer.isFinished,
             plain: answer.isHighlightedTemporarily,
           }"
         >
-          {{ answer.answer.keywords }}
+          {{ answer.answer.title }}
           <img
             v-if="answer.answer.image"
             :src="answer.answer.image"
@@ -53,7 +53,7 @@
           :class="{ correct: state === QuestionState.RESULT_ANSWER }"
         >
           {{ index + 1 }}.
-          {{ answer.answer.keywords }}
+          {{ answer.answer.title }}
           <img
             v-if="answer.answer.image"
             :src="answer.answer.image"
@@ -69,23 +69,23 @@
         </div>
       </el-space>
       <div class="slider" v-if="activeQuestionType === QuestionType.SLIDER">
-        <p>{{ activeQuestion.parameter.minValue }}</p>
+        <p>{{ activeQuestion.minValue }}</p>
         <el-slider
-          :min="activeQuestion.parameter.minValue"
-          :max="activeQuestion.parameter.maxValue"
+          :min="activeQuestion.minValue ?? 0"
+          :max="activeQuestion.maxValue ?? 0"
           :disabled="true"
           size="large"
           input-size="large"
           v-model="answerValue"
           :marks="marks"
         />
-        <p>{{ activeQuestion.parameter.maxValue }}</p>
+        <p>{{ activeQuestion.maxValue }}</p>
       </div>
       <div class="numbers" v-if="activeQuestionType === QuestionType.NUMBER">
         <div
           :class="{
             'numbers-correct':
-              answerValue === activeQuestion.parameter.correctValue &&
+              answerValue === correctValue &&
               state === QuestionState.RESULT_ANSWER,
           }"
         >
@@ -109,9 +109,9 @@ import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import PublicBase, {
   PublicAnswerData,
 } from '@/modules/information/quiz/organisms/PublicBase.vue';
-import { Hierarchy } from '@/types/api/Hierarchy';
 import {
-  getQuestionTypeFromHierarchy,
+  parseNumber,
+  Question,
   QuestionType,
 } from '@/modules/information/quiz/types/Question';
 import { QuestionState } from '@/modules/information/quiz/types/QuestionState';
@@ -126,14 +126,12 @@ import { QuestionState } from '@/modules/information/quiz/types/QuestionState';
     PublicBase,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
   publicAnswerList: PublicAnswerData[] = [];
-  activeQuestion: Hierarchy | null = null;
+  activeQuestion: Question | null = null;
 
   QuestionType = QuestionType;
 
@@ -145,14 +143,18 @@ export default class PublicScreen extends Vue {
   }
 
   get activeQuestionType(): QuestionType {
-    return getQuestionTypeFromHierarchy(this.activeQuestion);
+    return this.activeQuestion?.questionType ?? QuestionType.MULTIPLECHOICE;
   }
 
-  changePublicQuestion(question: Hierarchy | null): void {
+  get correctValue(): number | null {
+    return parseNumber(this.activeQuestion?.correctAnswer);
+  }
+
+  changePublicQuestion(question: Question | null): void {
     this.activeQuestion = question;
   }
 
-  marks = {};
+  marks: { [value: number]: string } = {};
   changePublicAnswers(answers: PublicAnswerData[]): void {
     this.publicAnswerList = answers;
     if (this.activeQuestionType === QuestionType.ORDER) {
@@ -169,7 +171,7 @@ export default class PublicScreen extends Vue {
         this.orderAnswers = this.orderAnswers.sort(() => 0.5 - Math.random());
       } else {
         this.orderAnswers = this.orderAnswers.sort(
-          (a, b) => (a.answer.order as number) - (b.answer.order as number)
+          (a, b) => a.answer.order - b.answer.order
         );
       }
     } else if (
@@ -178,12 +180,12 @@ export default class PublicScreen extends Vue {
     ) {
       if (this.activeQuestion) {
         if (this.state === QuestionState.RESULT_ANSWER) {
-          this.answerValue = this.activeQuestion.parameter.correctValue;
+          this.answerValue = this.correctValue ?? 0;
           this.marks[this.answerValue] = this.answerValue.toString();
         } else {
           this.marks = {};
-          const min = this.activeQuestion.parameter.minValue;
-          const max = this.activeQuestion.parameter.maxValue;
+          const min = this.activeQuestion.minValue ?? 0;
+          const max = this.activeQuestion.maxValue ?? 0;
           this.answerValue = Math.round(Math.random() * (max - min) + min);
         }
       }

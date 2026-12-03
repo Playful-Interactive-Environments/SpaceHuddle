@@ -3,7 +3,6 @@
 namespace App\Action\User;
 
 use App\Action\Base\ActionTrait;
-use App\Domain\User\Service\UserConfirm;
 use App\Domain\User\Service\UserConfirmOther;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;

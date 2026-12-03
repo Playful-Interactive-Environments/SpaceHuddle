@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserLoginAction
  */
 class Participant07DeleteActionTest extends TestCase
 {

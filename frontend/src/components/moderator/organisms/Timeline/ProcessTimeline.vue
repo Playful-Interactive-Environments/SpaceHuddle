@@ -446,36 +446,33 @@ export default class ProcessTimeline extends Vue {
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => true }) readonly hasParticipantOption!: (
-    item: any
-  ) => boolean;
+  @Prop({ type: Function, default: (item) => true })
+  readonly hasParticipantOption!: (item: any) => boolean;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => null }) readonly contentListColor!: (
-    item: any
-  ) => string | undefined;
+  @Prop({ type: Function, default: (item) => null })
+  readonly contentListColor!: (item: any) => string | undefined;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => null }) readonly contentListIcon!: (
-    item: any
-  ) => string | undefined;
+  @Prop({ type: Function, default: (item) => null })
+  readonly contentListIcon!: (item: any) => string | undefined;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => '' }) readonly getKey!: (
+  @Prop({ type: Function, default: (item) => '' }) readonly getKey!: (
     item: any
   ) => string | null;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => '' }) readonly getTitle!: (
+  @Prop({ type: Function, default: (item) => '' }) readonly getTitle!: (
     item: any
   ) => string | null;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => null }) readonly getTimerEntity!: (
+  @Prop({ type: Function, default: (item) => null }) readonly getTimerEntity!: (
     item: any
   ) => any | null;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (a, b) => a === b }) readonly itemIsEquals!: (
-    a: any,
-    b: any
-  ) => boolean;
+  @Prop({ type: Function, default: (a, b) => a === b })
+  readonly itemIsEquals!: (a: any, b: any) => boolean;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  @Prop({ default: (item) => item }) readonly displayItem!: (item: any) => any;
+  @Prop({ type: Function, default: (item) => item }) readonly displayItem!: (
+    item: any
+  ) => any;
   @Prop({ default: false }) readonly darkMode!: boolean;
   @Prop({ default: false }) readonly hasHomeState!: boolean;
   @Prop({ default: false }) readonly homeState!: boolean;

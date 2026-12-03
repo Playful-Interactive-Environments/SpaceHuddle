@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes token information.
+ *
  * @OA\Schema(description="token description")
  */
 class TokenData
 {
     /**
      * Success message.
+     *
      * @var string|null
      * @OA\Property(example="Successful login.")
      */
@@ -19,6 +21,7 @@ class TokenData
 
     /**
      * The access token.
+     *
      * @var string|null
      * @OA\Property(example="reallylongtokenstring")
      */
@@ -26,6 +29,7 @@ class TokenData
 
     /**
      * The token type.
+     *
      * @var string|null
      * @OA\Property(example="Bearer")
      */
@@ -33,6 +37,7 @@ class TokenData
 
     /**
      * The token expiration in seconds.
+     *
      * @var int|null
      * @OA\Property(example="86400")
      */
@@ -40,6 +45,7 @@ class TokenData
 
     /**
      * Preferred language.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class TokenData
 
     /**
      * Creates a new Token.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])

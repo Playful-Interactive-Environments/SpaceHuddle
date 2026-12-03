@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a participant info.
+ *
  * @OA\Schema(description="participant info description")
  */
 class ParticipantInfoData extends ParticipantData
 {
     /**
      * The idea count.
+     *
      * @var int
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class ParticipantInfoData extends ParticipantData
 
     /**
      * The vote count.
+     *
      * @var int
      * @OA\Property(example="uuid")
      */
@@ -26,6 +29,7 @@ class ParticipantInfoData extends ParticipantData
 
     /**
      * Creates a new Participant.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])

@@ -15,6 +15,7 @@ class HierarchyReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,11 +29,11 @@ class HierarchyReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $urlParameterName = array_key_first($data);
         if (str_ends_with($urlParameterName, "Id")) {
@@ -45,6 +46,7 @@ class HierarchyReader
             // Fetch data from the database
             return $this->repository->getAllForParent($taskId, $parentHierarchyId);
         }
+
         return null;
     }
 }

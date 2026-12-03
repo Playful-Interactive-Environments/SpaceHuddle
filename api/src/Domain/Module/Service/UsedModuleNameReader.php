@@ -5,7 +5,7 @@ namespace App\Domain\Module\Service;
 use App\Domain\Base\Service\ServiceReaderTrait;
 
 /**
- * Service to read all modules for one task
+ * Service to read all modules for one task.
  */
 class UsedModuleNameReader
 {
@@ -14,6 +14,7 @@ class UsedModuleNameReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -30,7 +31,7 @@ class UsedModuleNameReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $taskType = null;
         if (array_key_exists("taskType", $data)) {
@@ -41,6 +42,7 @@ class UsedModuleNameReader
             // Fetch data from the database
             return $this->repository->getUserModules($taskType);
         }
+
         return null;
     }
 }

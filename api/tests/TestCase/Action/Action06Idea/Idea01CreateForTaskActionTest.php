@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action06Idea;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\ParticipantTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Idea\IdeaCreateAction
  */
 class Idea01CreateForTaskActionTest extends TestCase
 {
@@ -44,7 +42,7 @@ class Idea01CreateForTaskActionTest extends TestCase
             "POST",
             "/task/$this->taskId/idea/",
             [
-                "keywords" => "php unit test idea"
+                "keywords" => "php unit test idea",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -55,7 +53,7 @@ class Idea01CreateForTaskActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "idea");
+        $this->assertTableRowCount($tableRowCount + 1, "idea");
     }
 
     /**
@@ -69,7 +67,7 @@ class Idea01CreateForTaskActionTest extends TestCase
             "POST",
             "/task/$this->taskId/idea/",
             [
-                "description" => "php unit test idea"
+                "description" => "php unit test idea",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -86,8 +84,8 @@ class Idea01CreateForTaskActionTest extends TestCase
                     "details" => [
                         0 => [
                             "message" => "Required: This field is required",
-                            "field" => "keywords"
-                        ]
+                            "field" => "keywords",
+                        ],
                     ],
                 ],
             ],

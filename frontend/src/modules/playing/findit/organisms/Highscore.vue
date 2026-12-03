@@ -1,10 +1,10 @@
 <template>
   <el-collapse v-model="openHighScoreLevels">
     <el-collapse-item
-      v-for="(level, index) of highScoreList"
-      :key="level.ideaId"
-      :title="getLevelTitle(level.ideaId)"
-      :name="level.ideaId"
+      v-for="level of highScoreList"
+      :key="level.levelId"
+      :title="getLevelTitle(level.levelId)"
+      :name="level.levelId"
     >
       <table class="highscore-table">
         <tr>
@@ -22,41 +22,44 @@
           <th @click="setSortColumn('stars')"></th>
         </tr>
         <tr
-          v-for="entry of level.details
+          v-for="(entry, index) of level.results
             .sort(
-              (a, b) => (b.value[sortColumn] - a.value[sortColumn]) * sortOrder
+              (a, b) =>
+                (b.parameter[sortColumn] - a.parameter[sortColumn]) * sortOrder
             )
-            .slice(0, level.count)"
-          :key="entry.avatar.symbol"
+            .slice(0, getDisplayCount(level))"
+          :key="entry.participantId"
         >
           <td>{{ index + 1 }}.</td>
           <td>
             <font-awesome-icon
+              v-if="entry.avatar"
               :icon="entry.avatar.symbol"
               :style="{ color: entry.avatar.color }"
             ></font-awesome-icon>
           </td>
-          <td>{{ entry.value.collected }} / {{ entry.value.total }}</td>
+          <td>{{ entry.parameter.collected }} / {{ entry.parameter.total }}</td>
           <td>
-            {{ entry.value.correctClassified }} / {{ entry.value.classified }}
+            {{ entry.parameter.correctClassified }} /
+            {{ entry.parameter.classified }}
           </td>
           <td>
-            {{ Math.round((entry.value.time / 60000) * 100) }}
+            {{ Math.round((entry.parameter.time / 60000) * 100) }}
           </td>
           <td>
             <el-rate
-              v-model="entry.value.stars"
+              v-model="entry.parameter.stars"
               size="large"
               :max="3"
               :disabled="true"
             />
           </td>
         </tr>
-        <tr v-if="level.count < level.details.length">
+        <tr v-if="getDisplayCount(level) < level.results.length">
           <td>
             <el-button
               link
-              @click="level.count = level.details.length"
+              @click="displayCount[level.levelId] = level.results.length"
               class="text-button"
             >
               ...
@@ -72,11 +75,15 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { VoteParameterResult } from '@/types/api/Vote';
 import * as cashService from '@/services/cash-service';
 import * as levelService from '@/services/level-service';
-import { Idea } from '@/types/api/Idea';
+import * as taskService from '@/services/task-service';
+import { Level, LevelResult, LevelResultGroup } from '@/types/api/Level';
+import { Task } from '@/types/api/Task';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
+import { filterCounted } from '@/utils/moderatorData';
+
+const DEFAULT_DISPLAY_COUNT = 5;
 
 @Options({
   components: {},
@@ -85,36 +92,53 @@ export default class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
-  highScoreList: VoteParameterResult[] = [];
+  results: LevelResult[] = [];
+  task: Task | null = null;
+  highScoreList: LevelResultGroup[] = [];
+  displayCount: { [levelId: string]: number } = {};
   openHighScoreLevels: string[] = [];
-  ideas: Idea[] = [];
+  levels: Level[] = [];
   sortColumn = 'stars';
   sortOrder = 1;
 
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      levelService.registerGetIdeasForTask(
+      levelService.registerGetLevels(
         this.taskId,
-        null,
-        null,
-        this.updateIdeas,
+        this.updateLevels,
         this.authHeaderTyp,
         3
       );
-      levelService.registerGetParameterResult(
+      levelService.registerGetLevelResults(
         this.taskId,
-        '-',
-        this.updateHighScore,
+        this.updateResults,
         this.authHeaderTyp,
         5 * 60
       );
+      if (!this.isOwnView)
+        taskService.registerGetTaskById(
+          this.taskId,
+          this.updateTask,
+          this.authHeaderTyp,
+          60 * 60
+        );
     }
   }
 
   unmounted(): void {
-    cashService.deregisterAllGet(this.updateHighScore);
-    cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateResults);
+    cashService.deregisterAllGet(this.updateLevels);
+    cashService.deregisterAllGet(this.updateTask);
+  }
+
+  // participants only get their own results, which are always shown (also moderator test runs)
+  get isOwnView(): boolean {
+    return this.authHeaderTyp === EndpointAuthorisationType.PARTICIPANT;
+  }
+
+  getDisplayCount(level: LevelResultGroup): number {
+    return this.displayCount[level.levelId] ?? DEFAULT_DISPLAY_COUNT;
   }
 
   setSortColumn(column: string): void {
@@ -123,43 +147,51 @@ export default class Highscore extends Vue {
     this.sortColumn = column;
   }
 
-  updateHighScore(list: VoteParameterResult[]): void {
+  updateResults(results: LevelResult[]): void {
+    this.results = results;
+    this.updateHighScore();
+  }
+
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateHighScore();
+  }
+
+  updateHighScore(): void {
+    // results without highscore data only aggregate the tracking of a level
+    const results = this.results.filter(
+      (result) => result.parameter.stars !== undefined
+    );
+    const list = levelService.groupResultsByLevel(
+      this.isOwnView ? results : filterCounted(results, this.task)
+    );
     if (this.highScoreList.length === 0)
-      this.openHighScoreLevels = list.map((item) => item.ideaId);
+      this.openHighScoreLevels = list.map((item) => item.levelId);
     for (const level of list) {
-      if (level.details) {
-        level.details = level.details.sort((a, b) => {
-          if (b.value.stars === a.value.stars) {
-            if (b.value.collected === a.value.collected) {
-              return b.value.correctClassified - a.value.correctClassified;
-            }
-            return b.value.collected - a.value.collected;
+      level.results.sort((a, b) => {
+        if (b.parameter.stars === a.parameter.stars) {
+          if (b.parameter.collected === a.parameter.collected) {
+            return (
+              b.parameter.correctClassified - a.parameter.correctClassified
+            );
           }
-          return b.value.stars - a.value.stars;
-        });
-        if (level.details.length > 5) {
-          const oldCount = this.highScoreList.find(
-            (item) => item.ideaId === level.ideaId
-          )?.count;
-          level.count = oldCount ?? 5;
-        } else level.count = level.details.length;
-      }
+          return b.parameter.collected - a.parameter.collected;
+        }
+        return b.parameter.stars - a.parameter.stars;
+      });
     }
     this.highScoreList = list;
   }
 
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas.filter(
-      (idea) => idea.parameter.state === LevelWorkflowType.approved
+  updateLevels(levels: Level[]): void {
+    this.levels = levels.filter(
+      (level) => level.parameter.state === LevelWorkflowType.approved
     );
   }
 
   getLevelTitle(levelId: string): string {
-    if (this.ideas) {
-      const level = this.ideas.find((item) => item.id === levelId);
-      if (level) return level.keywords;
-    }
-    return '';
+    const level = this.levels.find((item) => item.id === levelId);
+    return level ? level.name : '';
   }
 }
 </script>

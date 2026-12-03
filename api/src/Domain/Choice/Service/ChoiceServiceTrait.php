@@ -20,10 +20,10 @@ trait ChoiceServiceTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        ChoiceRepository   $repository,
-        ChoiceValidator    $validator,
+        ChoiceRepository $repository,
+        ChoiceValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

@@ -20,10 +20,10 @@ trait FolderServiceTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        FolderRepository       $repository,
-        FolderValidator        $validator,
+        FolderRepository $repository,
+        FolderValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

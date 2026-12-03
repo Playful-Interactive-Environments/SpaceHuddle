@@ -6,6 +6,7 @@ use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\HandlerInterface;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
+use Monolog\Level;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 
@@ -16,11 +17,12 @@ final class LoggerFactory
 {
     private string $path;
 
-    private int $level;
+    private Level $level;
 
+    /** @var array<HandlerInterface> */
     private array $handler = [];
 
-    private ?LoggerInterface $testLogger;
+    private ?LoggerInterface $testLogger = null;
 
     /**
      * The constructor.
@@ -30,7 +32,11 @@ final class LoggerFactory
     public function __construct(array $settings = [])
     {
         $this->path = (string)($settings["path"] ?? "");
-        $this->level = (int)($settings["level"] ?? 0);
+        $level = $settings["level"] ?? Level::Debug;
+        // Level 0 (or any value below DEBUG) means: log everything
+        $this->level = is_int($level) && $level < Level::Debug->value
+            ? Level::Debug
+            : Logger::toMonologLevel($level);
 
         // This can be used for testing to make the Factory testable
         if (isset($settings["test"])) {
@@ -45,7 +51,7 @@ final class LoggerFactory
      *
      * @return LoggerInterface The logger
      */
-    public function createLogger(string $name = null): LoggerInterface
+    public function createLogger(?string $name = null): LoggerInterface
     {
         if (isset($this->testLogger)) {
             return $this->testLogger;
@@ -80,11 +86,11 @@ final class LoggerFactory
      * Add rotating file logger handler.
      *
      * @param string $filename The filename
-     * @param int|null $level The level (optional)
+     * @param int|string|Level|null $level The level (optional)
      *
      * @return self The logger factory
      */
-    public function addFileHandler(string $filename, int $level = null): self
+    public function addFileHandler(string $filename, int|string|Level|null $level = null): self
     {
         $filename = "$this->path/$filename";
         $rotatingFileHandler = new RotatingFileHandler($filename, 0, $level ?? $this->level, true, 0777);
@@ -100,11 +106,11 @@ final class LoggerFactory
     /**
      * Add a console logger.
      *
-     * @param int|null $level The level (optional)
+     * @param int|string|Level|null $level The level (optional)
      *
      * @return self The logger factory
      */
-    public function addConsoleHandler(int $level = null): self
+    public function addConsoleHandler(int|string|Level|null $level = null): self
     {
         $streamHandler = new StreamHandler("php://output", $level ?? $this->level);
         $streamHandler->setFormatter(new LineFormatter(null, null, false, true));

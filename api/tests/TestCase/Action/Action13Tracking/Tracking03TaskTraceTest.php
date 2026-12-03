@@ -10,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 /**
  * Task view of the tracking (/task/{taskId}/trace): runs and steps are stored in level_trace,
  * the level is determined by the backend.
- *
- * @coversDefaultClass \App\Action\TaskTrace\TaskTraceCreateAction
  */
 class Tracking03TaskTraceTest extends TestCase
 {
@@ -21,6 +19,7 @@ class Tracking03TaskTraceTest extends TestCase
 
     /**
      * Runs without level use the generated run level; steps reference ideas.
+     *
      * @return void
      */
     public function testRunAndSteps(): void
@@ -47,7 +46,13 @@ class Tracking03TaskTraceTest extends TestCase
         [$status, $step] = $this->api(
             "POST",
             "/task/$taskId/trace/",
-            ["iteration" => 1, "step" => 1, "ideaId" => $idea->id, "state" => "NEUTRAL", "parameter" => ["points" => 200]],
+            [
+                "iteration" => 1,
+                "step" => 1,
+                "ideaId" => $idea->id,
+                "state" => "NEUTRAL",
+                "parameter" => ["points" => 200],
+            ],
             $token
         );
         $this->assertSame(201, $status, json_encode($step));
@@ -57,7 +62,11 @@ class Tracking03TaskTraceTest extends TestCase
         [$status, $json] = $this->api(
             "PUT",
             "/task/$taskId/trace/",
-            ["id" => $run->id, "state" => "PARTICIPATED", "parameter" => ["gameplayResult" => ["stars" => 1, "points" => 30]]],
+            [
+                "id" => $run->id,
+                "state" => "PARTICIPATED",
+                "parameter" => ["gameplayResult" => ["stars" => 1, "points" => 30]],
+            ],
             $token
         );
         $this->assertSame(201, $status, json_encode($json));
@@ -78,6 +87,7 @@ class Tracking03TaskTraceTest extends TestCase
 
     /**
      * Steps of designed levels and vehicles are stored in their level.
+     *
      * @return void
      */
     public function testLevelResolution(): void
@@ -92,12 +102,22 @@ class Tracking03TaskTraceTest extends TestCase
         $this->assertSame(201, $status);
         $token = $this->newParticipant()["token"];
 
-        [$status, $run] = $this->api("POST", "/task/$taskId/trace/", ["parameter" => ["levelId" => $level->id]], $token);
+        [$status, $run] = $this->api(
+            "POST",
+            "/task/$taskId/trace/",
+            ["parameter" => ["levelId" => $level->id]],
+            $token
+        );
         $this->assertSame($level->id, $run->levelId);
         [$status, $step] = $this->api(
             "POST",
             "/task/$taskId/trace/",
-            ["step" => 1, "ideaId" => $level->id, "state" => "CORRECT", "parameter" => ["gameplayResult" => ["stars" => 3, "points" => 300]]],
+            [
+                "step" => 1,
+                "ideaId" => $level->id,
+                "state" => "CORRECT",
+                "parameter" => ["gameplayResult" => ["stars" => 3, "points" => 300]],
+            ],
             $token
         );
         $this->assertSame($level->id, $step->levelId);

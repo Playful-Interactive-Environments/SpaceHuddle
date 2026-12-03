@@ -2,6 +2,7 @@
 
 namespace App\Domain\Infrastructure\Repository;
 
+use App\Domain\Answer\Repository\AnswerRepository;
 use App\Domain\Base\Repository\AuthorisationTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\InstantiateTrait;
@@ -18,24 +19,23 @@ use App\Domain\LevelTrace\Repository\LevelTraceRepository;
 use App\Domain\Media\Repository\MediaRepository;
 use App\Domain\Module\Repository\ModuleRepository;
 use App\Domain\Participant\Repository\ParticipantRepository;
-use App\Domain\Answer\Repository\AnswerRepository;
 use App\Domain\Question\Repository\QuestionRepository;
 use App\Domain\Room\Repository\RoomRepository;
 use App\Domain\RoomMember\Repository\RoomMemberRepository;
 use App\Domain\Selection\Repository\SelectionRepository;
+use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\SessionRole\Repository\SessionRoleRepository;
+use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\TaskState\Repository\TaskStateRepository;
+use App\Domain\Topic\Repository\TopicRepository;
 use App\Domain\Tutorial\Repository\TutorialRepository;
+use App\Domain\User\Repository\UserRepository;
 use App\Domain\View\Repository\ViewRepository;
 use App\Domain\Vote\Repository\VoteRepository;
-use App\Domain\Session\Repository\SessionRepository;
-use App\Domain\Task\Repository\TaskRepository;
-use App\Domain\Topic\Repository\TopicRepository;
-use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
 
 /**
- * Repository
+ * Repository.
  */
 class InfrastructureRepository
 {
@@ -86,42 +86,49 @@ class InfrastructureRepository
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string $entityName Name of the database table.
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationRole(string $entityName, ?string $id, string | null $detailEntity = null): ?string
+    public function getAuthorisationRole(string $entityName, ?string $id, ?string $detailEntity = null): ?string
     {
         $repository = $this->copy($this->repositoryMapping[$entityName]);
+
         return $repository->getAuthorisationRole($id, $detailEntity);
     }
 
     /**
      * Checks whether the user is authorised to delete the entry with the specified primary key.
+     *
      * @param string $entityName Name of the database table.
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationDeleteRole(string $entityName, ?string $id, string | null $detailEntity = null): ?string
+    public function getAuthorisationDeleteRole(string $entityName, ?string $id, ?string $detailEntity = null): ?string
     {
         $repository = $this->copy($this->repositoryMapping[$entityName]);
-        return $repository->getAuthorisationDeleteRole($id, $detailEntity);
+
+        // The delete role does not depend on the detail entity.
+        return $repository->getAuthorisationDeleteRole($id);
     }
 
     /**
      * Checks whether the user is authorised to read the entry with the specified primary key.
+     *
      * @param string $entityName Name of the database table.
      * @param string|null $id Primary key to be checked.
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
     public function getAuthorisationReadRole(string $entityName, ?string $id): ?string
     {
         $repository = $this->copy($this->repositoryMapping[$entityName]);
+
         return $repository->getAuthorisationReadRole($id);
     }
 }

@@ -4,7 +4,6 @@ namespace App\Domain\RoomMember\Service;
 
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceDeleterTrait;
-use App\Domain\Idea\Type\IdeaState;
 
 /**
  * Delete session role service.
@@ -16,6 +15,7 @@ class RoomMemberDeleterOwn
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -30,18 +30,18 @@ class RoomMemberDeleterOwn
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $roomId = $data["roomId"];
         $this->repository->deleteOwn($roomId);
 
         return (object)[
             "state" => "Success",
-            "message" => "Room member was successfully deleted."
+            "message" => "Room member was successfully deleted.",
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Domain\Topic\Type;
 
 /**
  * Possible export types.
+ *
  * @OA\Schema(
  *   description="possible export types",
  *   type="string",

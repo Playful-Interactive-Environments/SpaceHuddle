@@ -6,7 +6,7 @@ use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceReaderTrait;
 
 /**
- * Service to read all participant states for one topic
+ * Service to read all participant states for one topic.
  */
 class TaskStateFromTopicReader
 {
@@ -18,16 +18,18 @@ class TaskStateFromTopicReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         if (array_key_exists("topicId", $data)) {
             $topicId = $data["topicId"];
+
             return $this->repository->getAllFromTopic($topicId);
         }
+
         return null;
     }
 }

@@ -5,7 +5,7 @@ namespace App\Domain\Vote\Service;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific vote service
+ * Read specific vote service.
  */
 class VoteSingleReader
 {

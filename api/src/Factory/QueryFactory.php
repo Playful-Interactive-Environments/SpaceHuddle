@@ -3,8 +3,10 @@
 namespace App\Factory;
 
 use Cake\Database\Connection;
-use Cake\Database\Query;
-use RuntimeException;
+use Cake\Database\Query\DeleteQuery;
+use Cake\Database\Query\InsertQuery;
+use Cake\Database\Query\SelectQuery;
+use Cake\Database\Query\UpdateQuery;
 
 /**
  * Factory.
@@ -28,23 +30,23 @@ final class QueryFactory
      *
      * @param string $table The table name
      *
-     * @throws RuntimeException
+     * @throws \RuntimeException
      *
-     * @return Query A new select query
+     * @return SelectQuery<mixed> A new select query
      */
-    public function newSelect(string $table): Query
+    public function newSelect(string $table): SelectQuery
     {
-        return $this->newQuery()->from($table);
+        return $this->connection->selectQuery([], $table);
     }
 
     /**
      * Create a new query.
      *
-     * @return Query The query
+     * @return SelectQuery<mixed> The query
      */
-    public function newQuery(): Query
+    public function newQuery(): SelectQuery
     {
-        return $this->connection->newQuery();
+        return $this->connection->selectQuery();
     }
 
     /**
@@ -53,11 +55,11 @@ final class QueryFactory
      * @param string $table The table to update rows from
      * @param array<mixed> $data The values to be updated
      *
-     * @return Query The new update query
+     * @return UpdateQuery The new update query
      */
-    public function newUpdate(string $table, array $data): Query
+    public function newUpdate(string $table, array $data): UpdateQuery
     {
-        return $this->newQuery()->update($table)->set($data);
+        return $this->connection->updateQuery($table)->set($data);
     }
 
     /**
@@ -66,11 +68,11 @@ final class QueryFactory
      * @param string $table The table to insert rows from
      * @param array<mixed> $data The values to be updated
      *
-     * @return Query The new insert query
+     * @return InsertQuery The new insert query
      */
-    public function newInsert(string $table, array $data): Query
+    public function newInsert(string $table, array $data): InsertQuery
     {
-        return $this->newQuery()->insert(array_keys($data))
+        return $this->connection->insertQuery()->insert(array_keys($data))
             ->into($table)
             ->values($data);
     }
@@ -80,11 +82,11 @@ final class QueryFactory
      *
      * @param string $table The table to delete from
      *
-     * @return Query A new delete query
+     * @return DeleteQuery A new delete query
      */
-    public function newDelete(string $table): Query
+    public function newDelete(string $table): DeleteQuery
     {
-        return $this->newQuery()->delete($table);
+        return $this->connection->deleteQuery($table);
     }
 
     /**
@@ -92,20 +94,20 @@ final class QueryFactory
      *
      * @param string $table The table to insert rows from
      * @param array $conditions The WHERE conditions to add with AND.
-     * @param string | null | array<string> $parentIdColumn Name of the parent column if there is a new parent key value
-     * @param string | null | array<string> $newParentId New parent key value to be inserted
+     * @param string|array<string>|null $parentIdColumn Name of the parent column if there is a new parent key value
+     * @param string|array<string>|null $newParentId New parent key value to be inserted
      * @param array<string> $columns Columns to be cloned
      * @param bool $createUuid Table has unique id column
      *
-     * @return string | null newId
+     * @return string|null newId
      */
     public function newClone(
         string $table,
         array $conditions = [],
         array $columns = [],
-        null|string|array $parentIdColumn = null,
-        null|string|array $newParentId = null,
-        bool $createUuid = true
+        string|array|null $parentIdColumn = null,
+        string|array|null $newParentId = null,
+        bool $createUuid = true,
     ): ?string {
         $specialColumns = [];
         $specialColumnsValues = [];
@@ -134,8 +136,9 @@ final class QueryFactory
         $conditions = array_filter($conditions, function ($value) {
             return $value !== null;
         });
+        $id = null;
         if ($createUuid) {
-            $rowCount = $this->newQuery()->from($table)
+            $rowCount = $this->connection->selectQuery([], $table)
                 ->select([1])
                 ->where($conditions)
                 ->whereNull($nullColumns)
@@ -152,11 +155,11 @@ final class QueryFactory
             }
         }
 
-        $select = $this->newQuery()->from($table)
+        $select = $this->connection->selectQuery([], $table)
             ->select(array_merge($specialColumnsValues, $columns))
             ->where($conditions)
             ->whereNull($nullColumns);
-        $itemCount = $this->newQuery()->insert(array_merge($specialColumns, $columns))
+        $itemCount = $this->connection->insertQuery()->insert(array_merge($specialColumns, $columns))
             ->into($table)
             ->values($select)
             ->execute()
@@ -165,6 +168,7 @@ final class QueryFactory
         if ($itemCount == 1 && $createUuid) {
             return $id;
         }
+
         return null;
     }
 }

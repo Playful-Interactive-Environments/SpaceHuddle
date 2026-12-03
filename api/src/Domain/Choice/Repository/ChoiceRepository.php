@@ -9,8 +9,7 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Choice\Data\ChoiceData;
 use App\Domain\Question\Repository\QuestionRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Answers of participants to questions (tables choice_question and choice_answer).
@@ -25,6 +24,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * The constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      */
     public function __construct(QueryFactory $queryFactory)
@@ -40,6 +40,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * Participants only see their own choices.
+     *
      * @param AuthorisationData $authorisation Authorisation data
      * @return array<string, mixed> Condition
      */
@@ -48,22 +49,25 @@ class ChoiceRepository implements RepositoryInterface
         if ($authorisation->isParticipant()) {
             return ["choice_question.participant_id" => $authorisation->id];
         }
+
         return [];
     }
 
     /**
      * Select query with participant avatar.
+     *
      * @param array<string, mixed> $conditions Conditions
      * @param array<string, string> $sortConditions Sort conditions
-     * @return Query The query
+     * @return SelectQuery<mixed> The query
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
      * All choices of the questions of a task (participants: only their own).
+     *
      * @param string $taskId The task id
      * @return array<ChoiceData> The choices
      */
@@ -72,11 +76,13 @@ class ChoiceRepository implements RepositoryInterface
         $query = $this->getQuery([], ["choice_question.timestamp" => "ASC"])
             ->innerJoin("question", "question.id = choice_question.question_id")
             ->andWhere(["question.task_id" => $taskId]);
+
         return $this->fetchList($query);
     }
 
     /**
      * Add the chosen answers.
+     *
      * @param object $data The choice
      * @return void
      */
@@ -89,12 +95,13 @@ class ChoiceRepository implements RepositoryInterface
         $query->select(["answer.*", "choice_answer.rating", "choice_answer.detail_rating"])
             ->innerJoin("answer", "choice_answer.answer_id = answer.id")
             ->andWhere(["choice_answer.choice_id" => $data->id])
-            ->order(["answer.order" => "ASC"]);
+            ->orderBy(["answer.order" => "ASC"]);
         $data->answers = $this->fetchList($query, AnswerData::class);
     }
 
     /**
      * Insert a choice for the acting participant.
+     *
      * @param object $data The choice data
      * @param bool $insertDependencies Insert the chosen answers
      * @return object|null The new choice
@@ -108,7 +115,7 @@ class ChoiceRepository implements RepositoryInterface
             ->fetchColumn(0);
         $participantId = $taskId ? $this->getActingParticipantIdForTask($taskId) : null;
         if (!$participantId) {
-            throw new DomainException("No participant for the choice found.");
+            throw new \DomainException("No participant for the choice found.");
         }
         $data->participantId = $participantId;
         $this->normaliseInput($data);
@@ -120,11 +127,13 @@ class ChoiceRepository implements RepositoryInterface
         if ($insertDependencies) {
             $this->insertDependencies($data->id, $data);
         }
+
         return $this->getById($data->id);
     }
 
     /**
      * Update a choice (only the given fields; "answers" replaces the chosen answers).
+     *
      * @param object|array<string, mixed> $data The choice data
      * @return object|null The updated choice
      */
@@ -133,11 +142,13 @@ class ChoiceRepository implements RepositoryInterface
         $data = (object)$data;
         $this->normaliseInput($data);
         unset($data->participantId, $data->questionId);
+
         return $this->updateBase($data);
     }
 
     /**
      * Base implementation of update (UpdateTrait).
+     *
      * @param object $data The choice data
      * @return object|null The updated choice
      */
@@ -148,16 +159,18 @@ class ChoiceRepository implements RepositoryInterface
         $row = $this->unsetUnused($this->formatDatabaseInput($data), $usedKeys);
         $id = $row["id"];
         unset($row["id"]);
-        $row = array_filter($row, fn($value) => !is_null($value));
+        $row = array_filter($row, fn ($value) => !is_null($value));
         $row["timestamp"] = date("Y-m-d H:i:s");
         $this->queryFactory->newUpdate($this->getEntityName(), $row)
             ->andWhere(["id" => $id])
             ->execute();
+
         return $this->getById($id);
     }
 
     /**
      * Map the compatibility field "answer" to "value" / "answers".
+     *
      * @param object $data The choice data
      * @return void
      */
@@ -175,6 +188,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * Normalise the chosen answers to rows of choice_answer.
+     *
      * @param mixed $answers List of answer ids or {id, rating, detailRating}
      * @return array<string, array<string, mixed>> Rows by answer id
      */
@@ -193,11 +207,13 @@ class ChoiceRepository implements RepositoryInterface
                 "detail_rating" => is_array($answer) ? ($answer["detailRating"] ?? null) : null,
             ];
         }
+
         return $rows;
     }
 
     /**
      * Insert the chosen answers.
+     *
      * @param string $id Choice id
      * @param array|object|null $parameter Choice data
      * @return void
@@ -215,6 +231,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * Replace the chosen answers (only if "answers" is part of the update).
+     *
      * @param string $id Choice id
      * @param array|object|null $parameter Choice data
      * @return void
@@ -232,6 +249,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * Chosen answers are deleted by the foreign key (ON DELETE CASCADE).
+     *
      * @param string $id Choice id
      * @return void
      */
@@ -241,6 +259,7 @@ class ChoiceRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

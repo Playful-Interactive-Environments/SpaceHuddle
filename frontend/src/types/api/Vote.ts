@@ -8,6 +8,8 @@ export interface Vote {
   ideaId: string;
   rating: number;
   detailRating: number;
+  // points spent on the idea (missionmap)
+  points?: number | null;
   parameter: any;
   timestamp: string;
   avatar: Avatar;
@@ -17,6 +19,7 @@ export interface VoteResult {
   idea: Idea | Hierarchy;
   ratingSum: number;
   detailRatingSum: number;
+  pointsSum?: number | null;
   countParticipant: number;
   avatarList: Avatar[];
 }

@@ -2,27 +2,24 @@
 
 namespace App\Console;
 
-use PDO;
-use PDOStatement;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use UnexpectedValueException;
 
 /**
  * Command.
  */
 final class SchemaDumpCommand extends Command
 {
-    private PDO $pdo;
+    private \PDO $pdo;
 
     /**
      * The constructor.
      *
-     * @param PDO $pdo The database connection
+     * @param \PDO $pdo The database connection
      * @param string|null $name The name
      */
-    public function __construct(PDO $pdo, ?string $name = null)
+    public function __construct(\PDO $pdo, ?string $name = null)
     {
         parent::__construct($name);
         $this->pdo = $pdo;
@@ -59,7 +56,7 @@ final class SchemaDumpCommand extends Command
                 WHERE table_schema = database()");
 
         $sql = [];
-        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        while ($row = $statement->fetch(\PDO::FETCH_ASSOC)) {
             $row = array_change_key_case($row);
             $statement2 = $this->query(sprintf("SHOW CREATE TABLE `%s`;", (string)$row["table_name"]));
             $createTableSql = $statement2->fetch()["Create Table"];
@@ -82,16 +79,16 @@ final class SchemaDumpCommand extends Command
      *
      * @param string $sql The sql
      *
-     * @throws UnexpectedValueException
+     * @throws \UnexpectedValueException
      *
-     * @return PDOStatement The statement
+     * @return \PDOStatement The statement
      */
-    private function query(string $sql): PDOStatement
+    private function query(string $sql): \PDOStatement
     {
         $statement = $this->pdo->query($sql);
 
         if (!$statement) {
-            throw new UnexpectedValueException("Query failed");
+            throw new \UnexpectedValueException("Query failed");
         }
 
         return $statement;

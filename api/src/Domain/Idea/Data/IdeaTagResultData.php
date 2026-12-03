@@ -2,17 +2,18 @@
 
 namespace App\Domain\Idea\Data;
 
-use App\Domain\Participant\Data\AvatarData;
 use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a voting.
+ *
  * @OA\Schema(description="basic voting description")
  */
 class IdeaTagResultData
 {
     /**
      * Type of the tag.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/IdeaTagType")
      */
@@ -20,6 +21,7 @@ class IdeaTagResultData
 
     /**
      * Name of the tag.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -27,6 +29,7 @@ class IdeaTagResultData
 
     /**
      * How many times the tag was used.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -34,6 +37,7 @@ class IdeaTagResultData
 
     /**
      * Creates a new idea_tag.
+     *
      * @param array $data IdeaTag data.
      */
     public function __construct(array $data = [])

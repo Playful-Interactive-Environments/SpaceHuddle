@@ -32,7 +32,7 @@ final class JwtAuth
     /**
      * The constructor.
      **
-     * @param Configuration $configuration
+     * @param Configuration $configuration The JWT configuration
      * @param string $issuer The issuer name
      * @param int $lifetime The max lifetime in seconds
      */
@@ -78,6 +78,7 @@ final class JwtAuth
         foreach ($claims as $name => $value) {
             $builder = $builder->withClaim($name, $value);
         }
+
         // Builds a new token using the private key
         return $builder->getToken(
             $this->configuration->signer(),
@@ -90,8 +91,8 @@ final class JwtAuth
      **
      * @param string $token The JWT
      **
-     * @return UnencryptedToken The parsed token
      * @throws ConstraintViolation
+     * @return UnencryptedToken The parsed token
      **
      */
     public function createParsedToken(string $token): UnencryptedToken
@@ -100,6 +101,7 @@ final class JwtAuth
         if (!$token instanceof UnencryptedToken) {
             throw new ConstraintViolation("You should pass a plain token");
         }
+
         return $token;
     }
 
@@ -142,6 +144,7 @@ final class JwtAuth
             // Token related to an unknown user and participant
             return null;
         }
+
         return $token;
     }
 }

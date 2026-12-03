@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Room;
 
 use App\Action\Base\ActionTrait;

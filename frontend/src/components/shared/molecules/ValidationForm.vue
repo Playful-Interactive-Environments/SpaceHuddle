@@ -91,6 +91,7 @@ export default class ValidationForm extends Vue implements ValidationMethods {
   public async submitData(event: Event | null = null): Promise<void> {
     this.submitCheckActive = true;
     if (event) event.preventDefault();
+    this.syncAutofilledValues();
     this.formData.stateMessage = '';
     const form = this.dataForm();
     //eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -104,6 +105,27 @@ export default class ValidationForm extends Vue implements ValidationMethods {
       }
     });
     this.submitCheckActive = false;
+  }
+
+  /**
+   * Browser autofill (e.g. saved passwords) may show values in the input fields without firing
+   * an input event, so v-model still holds the old value. Take over these values before validating.
+   */
+  private syncAutofilledValues(): void {
+    const formElement = (
+      this.$el as HTMLElement | undefined
+    )?.querySelectorAll?.('input[name]');
+    if (!formElement) return;
+    formElement.forEach((element) => {
+      const input = element as HTMLInputElement;
+      if (
+        input.name in this.formData &&
+        input.value &&
+        this.formData[input.name] !== input.value
+      ) {
+        this.formData[input.name] = input.value;
+      }
+    });
   }
 
   public validateField(field: string): void {

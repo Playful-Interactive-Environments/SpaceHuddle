@@ -2,9 +2,9 @@
   <el-collapse v-model="openHighScoreLevels">
     <el-collapse-item
       v-for="level of highScoreList"
-      :key="level.ideaId"
-      :title="getLevelTitle(level.ideaId)"
-      :name="level.ideaId"
+      :key="level.levelId"
+      :title="getLevelTitle(level.levelId)"
+      :name="level.levelId"
     >
       <table class="highscore-table">
         <tr>
@@ -21,43 +21,47 @@
           </th>
         </tr>
         <tr
-          v-for="(entry, index) of level.details
+          v-for="(entry, index) of level.results
             .sort(
               (a, b) =>
-                (b.value[sortColumn] ?? 0 - a.value[sortColumn] ?? 0) *
+                ((b.parameter[sortColumn] ?? 0) -
+                  (a.parameter[sortColumn] ?? 0)) *
                 sortOrder
             )
-            .slice(0, level.count)"
-          :key="entry.avatar.symbol"
+            .slice(0, getDisplayCount(level))"
+          :key="entry.participantId"
         >
           <td>{{ index + 1 }}.</td>
           <td>
             <font-awesome-icon
+              v-if="entry.avatar"
               :icon="entry.avatar.symbol"
               :style="{ color: entry.avatar.color }"
             ></font-awesome-icon>
           </td>
           <td>
-            {{ entry.value.moleculeHitCount }}
+            {{ entry.parameter.moleculeHitCount }}
           </td>
           <td>
-            {{ Math.round((entry.value.normalisedTime / 60000) * 100) / 100 }}
+            {{
+              Math.round((entry.parameter.normalisedTime / 60000) * 100) / 100
+            }}
             min
           </td>
           <td>
             <el-rate
-              v-model="entry.value.rate"
+              v-model="entry.parameter.rate"
               size="large"
               :max="3"
               :disabled="true"
             />
           </td>
         </tr>
-        <tr v-if="level.count < level.details.length">
+        <tr v-if="getDisplayCount(level) < level.results.length">
           <td>
             <el-button
               link
-              @click="level.count = level.details.length"
+              @click="displayCount[level.levelId] = level.results.length"
               class="text-button"
             >
               ...
@@ -73,11 +77,15 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { VoteParameterResult } from '@/types/api/Vote';
 import * as cashService from '@/services/cash-service';
 import * as levelService from '@/services/level-service';
-import { Idea } from '@/types/api/Idea';
+import * as taskService from '@/services/task-service';
+import { Level, LevelResult, LevelResultGroup } from '@/types/api/Level';
+import { Task } from '@/types/api/Task';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
+import { filterCounted } from '@/utils/moderatorData';
+
+const DEFAULT_DISPLAY_COUNT = 5;
 
 @Options({
   components: {},
@@ -86,36 +94,53 @@ export default class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
-  highScoreList: VoteParameterResult[] = [];
+  results: LevelResult[] = [];
+  task: Task | null = null;
+  highScoreList: LevelResultGroup[] = [];
+  displayCount: { [levelId: string]: number } = {};
   openHighScoreLevels: string[] = [];
-  ideas: Idea[] = [];
+  levels: Level[] = [];
   sortColumn = 'normalisedTime';
   sortOrder = 1;
 
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      levelService.registerGetIdeasForTask(
+      levelService.registerGetLevels(
         this.taskId,
-        null,
-        null,
-        this.updateIdeas,
+        this.updateLevels,
         this.authHeaderTyp,
         3
       );
-      levelService.registerGetParameterResult(
+      levelService.registerGetLevelResults(
         this.taskId,
-        '-',
-        this.updateHighScore,
+        this.updateResults,
         this.authHeaderTyp,
         5 * 60
       );
+      if (!this.isOwnView)
+        taskService.registerGetTaskById(
+          this.taskId,
+          this.updateTask,
+          this.authHeaderTyp,
+          60 * 60
+        );
     }
   }
 
   unmounted(): void {
-    cashService.deregisterAllGet(this.updateHighScore);
-    cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateResults);
+    cashService.deregisterAllGet(this.updateLevels);
+    cashService.deregisterAllGet(this.updateTask);
+  }
+
+  // participants only get their own results, which are always shown (also moderator test runs)
+  get isOwnView(): boolean {
+    return this.authHeaderTyp === EndpointAuthorisationType.PARTICIPANT;
+  }
+
+  getDisplayCount(level: LevelResultGroup): number {
+    return this.displayCount[level.levelId] ?? DEFAULT_DISPLAY_COUNT;
   }
 
   setSortColumn(column: string): void {
@@ -124,37 +149,43 @@ export default class Highscore extends Vue {
     this.sortColumn = column;
   }
 
-  updateHighScore(list: VoteParameterResult[]): void {
+  updateResults(results: LevelResult[]): void {
+    this.results = results;
+    this.updateHighScore();
+  }
+
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateHighScore();
+  }
+
+  updateHighScore(): void {
+    // results without highscore data only aggregate the tracking of a level
+    const results = this.results.filter(
+      (result) => result.parameter.normalisedTime !== undefined
+    );
+    const list = levelService.groupResultsByLevel(
+      this.isOwnView ? results : filterCounted(results, this.task)
+    );
     if (this.highScoreList.length === 0)
-      this.openHighScoreLevels = list.map((item) => item.ideaId);
+      this.openHighScoreLevels = list.map((item) => item.levelId);
     for (const level of list) {
-      if (level.details) {
-        level.details = level.details.sort(
-          (a, b) => b.value.normalisedTime - a.value.normalisedTime
-        );
-        if (level.details.length > 5) {
-          const oldCount = this.highScoreList.find(
-            (item) => item.ideaId === level.ideaId
-          )?.count;
-          level.count = oldCount ?? 5;
-        } else level.count = level.details.length;
-      }
+      level.results.sort(
+        (a, b) => b.parameter.normalisedTime - a.parameter.normalisedTime
+      );
     }
     this.highScoreList = list;
   }
 
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas.filter(
-      (idea) => idea.parameter.state === LevelWorkflowType.approved
+  updateLevels(levels: Level[]): void {
+    this.levels = levels.filter(
+      (level) => level.parameter.state === LevelWorkflowType.approved
     );
   }
 
   getLevelTitle(levelId: string): string {
-    if (this.ideas) {
-      const level = this.ideas.find((item) => item.id === levelId);
-      if (level) return level.keywords;
-    }
-    return '';
+    const level = this.levels.find((item) => item.id === levelId);
+    return level ? level.name : '';
   }
 }
 </script>

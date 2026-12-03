@@ -28,7 +28,21 @@ class SelectionValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return SelectionRepository The repository
+     */
+    protected function getRepository(): SelectionRepository
+    {
+        if ($this->repository instanceof SelectionRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Ideas validator.
+     *
      * @param array $data Data to be verified.
      * @param bool $lookForConnected If true, only ideas already associated with the category are valid.
      * @return void
@@ -47,9 +61,10 @@ class SelectionValidator
         $taskId = $data["taskId"];
         $ideas = $data["ideas"];
 
-        if (!$this->repository->ideasAgreeWithSelection($taskId, $ideas, $lookForConnected)) {
+        if (!$this->getRepository()->ideasAgreeWithSelection($taskId, $ideas, $lookForConnected)) {
             $result = new ValidationResult();
-            $message = "NotValid: Not all ideas are valid idea keys or do not belong to the same session as the selection.";
+            $message = "NotValid: Not all ideas are valid idea keys "
+                . "or do not belong to the same session as the selection.";
             if ($lookForConnected) {
                 $message = "NotValid: Not all ideas are linked to the selection.";
             }

@@ -18,17 +18,19 @@ class SelectionIdeaReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         if (array_key_exists("taskId", $data)) {
             $taskId = $data["taskId"];
+
             // Fetch data from the database
             return $this->repository->getIdeas(["idea_selection.task_id" => $taskId]);
         }
+
         return null;
     }
 }

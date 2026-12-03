@@ -2,9 +2,9 @@
 
 namespace App\Domain\Answer\Repository;
 
+use App\Domain\Answer\Data\AnswerData;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
-use App\Domain\Answer\Data\AnswerData;
 use App\Domain\Media\Repository\MediaRepository;
 use App\Domain\Question\Repository\QuestionRepository;
 use App\Factory\QueryFactory;
@@ -34,6 +34,7 @@ class AnswerRepository implements RepositoryInterface
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -49,11 +50,11 @@ class AnswerRepository implements RepositoryInterface
                 ->andWhere(["id" => $mediaId])
                 ->execute();
         }
-
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
      * @param string $batchId The batch id the clone belongs to
@@ -75,6 +76,7 @@ class AnswerRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -92,7 +94,8 @@ class AnswerRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -102,7 +105,7 @@ class AnswerRepository implements RepositoryInterface
             "media_id",
             "is_correct",
             "order",
-            "parameter"
+            "parameter",
         ];
     }
 }

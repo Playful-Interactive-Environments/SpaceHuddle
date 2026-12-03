@@ -1,9 +1,7 @@
 <?php
 
-
 namespace App\Action\Chat;
 
-use App\Action\Base\ActionTrait;
 use App\Action\Base\AuthorisationActionTrait;
 use App\Domain\Chat\Service\ChatCreator;
 use App\Responder\Responder;

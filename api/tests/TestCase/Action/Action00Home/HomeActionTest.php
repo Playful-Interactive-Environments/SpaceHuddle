@@ -22,7 +22,8 @@ class HomeActionTest extends TestCase
      *
      * @return void
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         $this->setUpAppTrait();
         $this->cleanup();
     }

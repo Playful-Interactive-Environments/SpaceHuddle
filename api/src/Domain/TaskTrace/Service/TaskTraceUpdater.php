@@ -14,6 +14,7 @@ class TaskTraceUpdater
 
     /**
      * Validation.
+     *
      * @param array<string, mixed> $data Input data from the request.
      * @return void
      */

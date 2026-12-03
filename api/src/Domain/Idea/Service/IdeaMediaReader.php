@@ -2,11 +2,10 @@
 
 namespace App\Domain\Idea\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific topic service
+ * Read specific topic service.
  */
 class IdeaMediaReader
 {
@@ -21,7 +20,7 @@ class IdeaMediaReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $id = $data["id"];
 

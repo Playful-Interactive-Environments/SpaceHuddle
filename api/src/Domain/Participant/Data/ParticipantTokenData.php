@@ -6,12 +6,14 @@ use App\Domain\Base\Data\TokenData;
 
 /**
  * Describes a participant with a token.
+ *
  * @OA\Schema(description="participant description")
  */
 class ParticipantTokenData
 {
     /**
      * Current participant.
+     *
      * @var ParticipantData
      * @OA\Property(ref="#/components/schemas/ParticipantData")
      */
@@ -19,6 +21,7 @@ class ParticipantTokenData
 
     /**
      * Current access token.
+     *
      * @var TokenData
      * @OA\Property(ref="#/components/schemas/TokenData")
      */
@@ -26,7 +29,9 @@ class ParticipantTokenData
 
     /**
      * Creates a new Participant.
-     * @param array $data Participant data.
+     *
+     * @param ParticipantData $participant Participant data.
+     * @param TokenData $token Token data.
      */
     public function __construct(ParticipantData $participant, TokenData $token)
     {

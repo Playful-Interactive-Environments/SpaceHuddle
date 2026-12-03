@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Data Model for User.
+ *
  * @OA\Schema(description="User description")
  */
 final class UserData
 {
     /**
      * The entity ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ final class UserData
 
     /**
      * The username of the user.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ final class UserData
 
     /**
      * The role of the user.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/UserRoleType")
      */
@@ -33,6 +37,7 @@ final class UserData
 
     /**
      * Prefered language of the user.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ final class UserData
 
     /**
      * Was the user invited?
+     *
      * @var bool
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ final class UserData
 
     /**
      * Creates a new User.
+     *
      * @param array $data User data.
      */
     public function __construct(array $data = [])

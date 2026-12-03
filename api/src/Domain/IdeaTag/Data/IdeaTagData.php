@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a voting.
+ *
  * @OA\Schema(description="basic voting description")
  */
 class IdeaTagData
 {
     /**
      * ID of the tag.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class IdeaTagData
 
     /**
      * ID of the idea.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -27,6 +30,7 @@ class IdeaTagData
 
     /**
      * Type of the tag.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/IdeaTagType")
      */
@@ -34,6 +38,7 @@ class IdeaTagData
 
     /**
      * Name of the tag.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -41,6 +46,7 @@ class IdeaTagData
 
     /**
      * Time of idea storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -48,12 +54,14 @@ class IdeaTagData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
      * Creates a new idea_tag.
+     *
      * @param array $data IdeaTag data.
      */
     public function __construct(array $data = [])

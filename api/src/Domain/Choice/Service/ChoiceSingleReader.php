@@ -5,7 +5,7 @@ namespace App\Domain\Choice\Service;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific room service
+ * Read specific room service.
  */
 class ChoiceSingleReader
 {

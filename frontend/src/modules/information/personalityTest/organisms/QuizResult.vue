@@ -44,23 +44,23 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
-import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
-import { QuestionType } from '@/modules/information/quiz/types/Question';
+import {
+  QuestionResult,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 import Color from 'colorjs.io';
 import { v4 as uuidv4 } from 'uuid';
 import { delay } from '@/utils/wait';
 import * as themeColors from '@/utils/themeColors';
-import { Hierarchy } from '@/types/api/Hierarchy';
-import { Idea } from '@/types/api/Idea';
-import IdeaSortOrder from '@/types/enum/IdeaSortOrder';
 import { convertToI18nKey } from '@/modules/information/personalityTest/types/ResultType';
 
 interface ChartLegend {
   color: string;
   name: string;
-  conditionAnswer: (vote: VoteResult) => boolean;
-  conditionQuestion: (idea: Hierarchy | Idea) => boolean;
+  condition: (result: QuestionResult) => boolean;
 }
+
+type ResultColumn = 'countParticipant' | 'ratingSum' | 'detailRatingSum';
 
 @Options({
   components: {
@@ -70,17 +70,16 @@ interface ChartLegend {
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class QuizResult extends Vue {
-  @Prop({ default: [] }) readonly voteResult!: VoteResult[];
+  @Prop({ default: [] }) readonly results!: QuestionResult[];
   @Prop({ default: false }) readonly update!: boolean;
   @Prop({ default: QuestionType.MULTIPLECHOICE })
   readonly questionType!: QuestionType;
-  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!: string;
+  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!: ResultColumn;
   @Prop({ default: '' }) readonly test!: string;
   @Prop({ default: false }) readonly showQuestionList!: boolean;
   @Prop({ default: true }) readonly showLegend!: true;
 
   QuestionType = QuestionType;
-  IdeaSortOrder = IdeaSortOrder;
 
   chartData: any = {
     labels: [],
@@ -106,22 +105,10 @@ export default class QuizResult extends Vue {
     if (this.questionType === QuestionType.ORDER) {
       const color1 = new Color(themeColors.getGreenColor());
       const color2 = new Color(themeColors.getRedColor());
-      const minVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (a.idea.order as number) - (b.idea.order as number);
-        else if (b.idea) return 1;
-        return 0;
-      })[0];
-      const min = minVote ? (minVote.idea.order as number) : 0;
-      const maxVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (b.idea.order as number) - (a.idea.order as number);
-        else if (b.idea) return 0;
-        return 1;
-      })[0];
-      const max = maxVote
-        ? (maxVote.idea.order as number)
-        : this.voteResult.length - 1;
+      const orderList = this.results.map((result) => result.order);
+      const min = orderList.length > 0 ? Math.min(...orderList) : 0;
+      const max =
+        orderList.length > 0 ? Math.max(...orderList) : this.results.length - 1;
       for (let i = min; i <= max; i++) {
         const color = color1.mix(color2, (1 / max) * i, {
           space: 'lch',
@@ -131,8 +118,7 @@ export default class QuizResult extends Vue {
         legend.push({
           color: hexColor,
           name: (i + 1).toString(),
-          conditionAnswer: (vote) => (vote as VoteResultDetail).rating === i,
-          conditionQuestion: () => true,
+          condition: (result) => result.rating === i,
         });
       }
     } else {
@@ -142,8 +128,7 @@ export default class QuizResult extends Vue {
       legend.push({
         color: themeColors.getYellowColor(),
         name: labelResult,
-        conditionAnswer: () => true,
-        conditionQuestion: () => true,
+        condition: () => true,
       });
     }
     return legend;
@@ -158,7 +143,7 @@ export default class QuizResult extends Vue {
     }
   }
 
-  @Watch('voteResult', { immediate: true })
+  @Watch('results', { immediate: true })
   onVoteResultChanged(): void {
     if (this.resultData) {
       this.chartData.labels = this.resultData.labels;
@@ -200,13 +185,12 @@ export default class QuizResult extends Vue {
   }
 
   get resultData(): any {
-    const ideas = this.voteResult
-      .map((vote) => vote.idea)
+    const items = this.results
       .filter(
         (value, index, self) =>
           self.findIndex((item) => item.id === value.id) === index
       )
-      .sort((a, b) => (a.order as number) - (b.order as number));
+      .sort((a, b) => a.order - b.order);
     const legend = this.legend;
     const rateColors: string[] = [];
     const color1 = new Color(themeColors.getRedColor());
@@ -224,30 +208,38 @@ export default class QuizResult extends Vue {
     if (this.questionType === QuestionType.RATING) {
       for (let i = min; i <= max; i++) {
         const value = (i + 1).toString();
-        if (!ideas.find((item) => item.keywords === value)) {
-          ideas.push({
-            id: '',
-            keywords: value,
-            description: value,
-          } as Idea);
+        if (!items.find((item) => item.title === value)) {
+          items.push({
+            id: value,
+            title: value,
+            description: null,
+            order: i,
+            hasCorrectAnswer: false,
+            isCorrect: false,
+            rating: 0,
+            ratingSum: 0,
+            detailRatingSum: 0,
+            countParticipant: 0,
+            avatarList: [],
+            timestamp: null,
+          });
         }
       }
+      items.sort((a, b) => parseInt(a.title) - parseInt(b.title));
     }
-    ideas.sort((a, b) => parseInt(a.keywords) - parseInt(b.keywords));
     const datasets = legend.map((l) => {
       return {
         label: l.name,
         backgroundColor:
           this.questionType !== QuestionType.RATING
             ? l.color
-            : ideas.map((idea) => rateColors[parseInt(idea.keywords) - 1]),
-        data: ideas.map((idea) => {
-          const votes = this.voteResult.filter(
-            (item) => item.idea.id === idea.id
+            : items.map((item) => rateColors[parseInt(item.title) - 1]),
+        data: items.map((item) => {
+          const results = this.results.filter(
+            (result) => result.id === item.id
           );
-          for (const vote of votes) {
-            if (l.conditionQuestion(idea) && l.conditionAnswer(vote))
-              return vote[this.resultColumn];
+          for (const result of results) {
+            if (l.condition(result)) return result[this.resultColumn];
           }
           return 0;
         }),
@@ -263,27 +255,29 @@ export default class QuizResult extends Vue {
       };
     });
     return {
-      labels: ideas.map((idea) => {
-        if (idea.description && this.questionType !== QuestionType.RATING) {
-          return this.breakString(
-            this.showQuestionList
-              ? this.$t(
-                  `module.information.personalityTest.${
-                    this.test
-                  }.questions.${convertToI18nKey(idea.description)}.text`
-                )
-              : this.$t(
-                  `module.information.personalityTest.${
-                    this.test
-                  }.answers.${convertToI18nKey(idea.description)}`
-                ),
-            34
+      labels: items.map((item) => {
+        if (this.questionType === QuestionType.RATING) {
+          return this.$t(
+            `module.information.personalityTest.${
+              this.test
+            }.enum.rating.${convertToI18nKey(item.title)}`
           );
         }
-        return this.$t(
-          `module.information.personalityTest.${
-            this.test
-          }.enum.rating.${convertToI18nKey(idea.keywords)}`
+        return this.breakString(
+          this.showQuestionList
+            ? this.$t(
+                `module.information.personalityTest.${
+                  this.test
+                }.questions.${convertToI18nKey(
+                  item.description ?? item.title
+                )}.text`
+              )
+            : this.$t(
+                `module.information.personalityTest.${
+                  this.test
+                }.answers.${convertToI18nKey(item.title)}`
+              ),
+          34
         );
       }),
       datasets: datasets,

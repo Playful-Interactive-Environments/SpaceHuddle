@@ -4,7 +4,6 @@ namespace App\Data;
 
 /**
  * User role based on the given token.
- * @package App\Data
  */
 class AuthorisationType
 {

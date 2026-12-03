@@ -7,9 +7,9 @@ namespace App\Domain\Base\Repository;
  */
 trait EncryptTrait
 {
-
     /**
-     * Encrypts the text
+     * Encrypts the text.
+     *
      * @param string $text Text to be encrypted.
      * @return string The hashed text.
      */
@@ -21,17 +21,21 @@ trait EncryptTrait
 
     /**
      * Checks whether the encrypted text for the specified entity is correct.
+     *
      * @param array $conditions The WHERE conditions to add with AND
      * @param string $text The original text
      * @param string $textColumnName Database column name of the column to be encrypted.
      * @return array|null Matching row if text matches.
      */
-    public function checkEncryptTextAndGetRow(array $conditions, string $text, string $textColumnName = "password"): array|null
-    {
+    public function checkEncryptTextAndGetRow(
+        array $conditions,
+        string $text,
+        string $textColumnName = "password",
+    ): ?array {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(
             [
-                "*"
+                "*",
             ]
         );
 
@@ -52,6 +56,7 @@ trait EncryptTrait
 
     /**
      * Checks whether the encrypted text for the specified entity is correct.
+     *
      * @param array $conditions The WHERE conditions to add with AND
      * @param string $text The original text
      * @param string $textColumnName Database column name of the column to be encrypted.
@@ -60,12 +65,13 @@ trait EncryptTrait
     public function checkEncryptText(array $conditions, string $text, string $textColumnName = "password"): bool
     {
         $row = $this->checkEncryptTextAndGetRow($conditions, $text, $textColumnName);
+
         return is_array($row);
     }
 
-
     /**
      * Checks whether the encrypted text for the specified entity is correct.
+     *
      * @param string $id The entity ID.
      * @param string $text The original text.
      * @param string $textColumnName Database column name of the column to be encrypted.

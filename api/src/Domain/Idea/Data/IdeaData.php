@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents an idea.
+ *
  * @OA\Schema(description="total idea description")
  */
 class IdeaData extends IdeaAbstract
 {
     /**
      * Current status of the idea.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/IdeaState")
      */
@@ -20,6 +22,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Tags of the idea.
+     *
      * @var array<IdeaTagResultData>
      * @OA\Property(
      *       type="array",
@@ -32,6 +35,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Time of idea storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -39,6 +43,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Idea count.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -46,6 +51,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @var array<AvatarData>
      * @OA\Property(
      *       type="array",
@@ -58,6 +64,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Order group name.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -65,6 +72,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Order text.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -72,12 +80,14 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Category.
+     *
      * @OA\Property(ref="#/components/schemas/CategoryInfoData")
      */
     public ?CategoryInfoData $category;
 
     /**
      * Reference id of the parent idea.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -85,6 +95,7 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Participant is the creator of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -92,14 +103,15 @@ class IdeaData extends IdeaAbstract
 
     /**
      * Participant is the creator of the task.
+     *
      * @var bool|null
      * @OA\Property()
      */
-
     public ?bool $isOwn;
 
     /**
      * Creates a new idea.
+     *
      * @param array $data Idea data.
      */
     public function __construct(array $data = [])

@@ -30,7 +30,7 @@ final class Version20260102000200_V2Data extends AbstractMigration
     private const HELPER_TABLES = [
         "mig_seq", "mig_task", "mig_idea", "mig_moderator", "mig_media", "mig_task_selection", "mig_selection",
         "mig_level_vote", "mig_last_step", "mig_choice", "mig_trace", "mig_run_first", "mig_run_level",
-        "mig_generated_level", "mig_input",
+        "mig_generated_level", "mig_input", "mig_vehicle_vote",
     ];
 
     public function getDescription(): string
@@ -84,6 +84,15 @@ final class Version20260102000200_V2Data extends AbstractMigration
                 "SELECT COUNT(*) FROM participant",
             ],
             "session_role" => ["SELECT COUNT(*) FROM v1_session_role", "SELECT COUNT(*) FROM session_role"],
+            "participant: moderator" => [
+                "SELECT COUNT(*) FROM v1_session_role",
+                "SELECT COUNT(*) FROM participant WHERE is_moderator = 1",
+            ],
+            "vote: points" => [
+                "SELECT COUNT(*) FROM v1_vote v JOIN mig_idea k ON k.idea_id = v.idea_id AND k.kind = 'idea'
+                 WHERE v.participant_id IS NOT NULL AND JSON_VALUE(v.parameter, '$.points') IS NOT NULL",
+                "SELECT COUNT(*) FROM vote WHERE points IS NOT NULL",
+            ],
             "tutorial_participant" => [
                 "SELECT COUNT(*) FROM v1_tutorial_participant",
                 "SELECT COUNT(*) FROM tutorial_participant",
@@ -144,6 +153,7 @@ final class Version20260102000200_V2Data extends AbstractMigration
                          WHERE c.source = 'vote')
                       + (SELECT COUNT(*) FROM mig_choice WHERE source = 'qvote')
                       + (SELECT COUNT(*) FROM mig_level_vote WHERE rn = 1)
+                      + (SELECT COUNT(*) FROM mig_vehicle_vote WHERE rn = 1)
                       + (SELECT COUNT(*) FROM migration_leftover
                          WHERE table_name = 'vote' AND JSON_EXISTS(parameter, '$.reason'))",
             ],
@@ -156,6 +166,19 @@ final class Version20260102000200_V2Data extends AbstractMigration
                 "SELECT COUNT(*) FROM v1_task_participant_state",
                 "SELECT COUNT(*) FROM task_state ts JOIN v1_task_participant_state s
                      ON s.task_id = ts.task_id AND s.participant_id = ts.participant_id",
+            ],
+            "task_state: parameter kept" => [
+                "SELECT COUNT(*) FROM v1_task_participant_state WHERE parameter IS NOT NULL",
+                "SELECT COUNT(*) FROM task_state ts JOIN v1_task_participant_state s
+                     ON s.task_id = ts.task_id AND s.participant_id = ts.participant_id
+                     WHERE s.parameter IS NOT NULL AND ts.parameter IS NOT NULL",
+            ],
+            "task_state: stars / points" => [
+                "SELECT COUNT(*) FROM v1_task_participant_state",
+                "SELECT COUNT(*) FROM task_state ts JOIN v1_task_participant_state s
+                     ON s.task_id = ts.task_id AND s.participant_id = ts.participant_id
+                     WHERE ts.stars = COALESCE(ROUND(JSON_VALUE(s.parameter, '$.gameplayResult.stars')), 0)
+                       AND ts.points = COALESCE(ROUND(JSON_VALUE(s.parameter, '$.gameplayResult.points')), 0)",
             ],
             "task input entries" => [
                 "SELECT COUNT(*) FROM mig_input",

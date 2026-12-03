@@ -12,10 +12,10 @@ use App\Domain\Idea\Repository\IdeaTableTrait;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
- * Repository
+ * Repository.
  */
 class CategoryRepository implements RepositoryInterface
 {
@@ -30,6 +30,7 @@ class CategoryRepository implements RepositoryInterface
 
     /**
      * The type of task involved.
+     *
      * @var string
      */
     protected string $taskType = TaskType::CATEGORISATION;
@@ -55,12 +56,13 @@ class CategoryRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["order"];
@@ -79,19 +81,20 @@ class CategoryRepository implements RepositoryInterface
             "IFNULL(idea_media_state.media_count, 0) AS media_count",
             "idea_media_state.media_timestamp",
             "idea.task_id",
-            "idea.timestamp"
+            "idea.timestamp",
         ])
             ->innerJoin("task", "task.id = idea.task_id")
             ->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->andWhere(["task.task_type" => $this->taskType])
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
      * Get list of ideas for the category ID.
+     *
      * @param string $categoryId The category ID.
      * @return array<IdeaData> The result entity list.
      */
@@ -113,7 +116,7 @@ class CategoryRepository implements RepositoryInterface
             "idea.state",
             "idea.task_id",
             "idea.timestamp",
-            "hierarchy.order"
+            "hierarchy.order",
         ])
             ->innerJoin("task", "task.id = idea.task_id")
             ->innerJoin("hierarchy", "hierarchy.sub_idea_id = idea.id")
@@ -122,13 +125,14 @@ class CategoryRepository implements RepositoryInterface
                 "task.task_type" => $taskType,
                 "hierarchy.category_idea_id" => $categoryId,
             ])
-            ->order(["hierarchy.order"]);
+            ->orderBy(["hierarchy.order"]);
 
         return $this->fetchList($query, IdeaData::class);
     }
 
     /**
      * Get last modification date of ideas for the category ID.
+     *
      * @param string $categoryId The category ID.
      * @return ModificationData Modification Data
      */
@@ -145,13 +149,14 @@ class CategoryRepository implements RepositoryInterface
                 "task.task_type" => $taskType,
                 "hierarchy.category_idea_id" => $categoryId,
             ])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Checks if the ideas fit the category.
+     *
      * @param string $categoryId The category ID.
      * @param array $ideas The list of ideas to add.
      * @param bool $lookForConnected If true, only ideas already associated with the category are valid.
@@ -166,28 +171,28 @@ class CategoryRepository implements RepositoryInterface
                 "idea_task" => [
                     "table" => "task",
                     "type" => "INNER",
-                    "conditions" => "idea_task.id = idea.task_id"
+                    "conditions" => "idea_task.id = idea.task_id",
                 ],
                 "idea_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
-                    "conditions" => "idea_topic.id = idea_task.topic_id"
+                    "conditions" => "idea_topic.id = idea_task.topic_id",
                 ],
                 "category" => [
                     "table" => "idea",
                     "type" => "INNER",
-                    "conditions" => ["category.id" => $categoryId]
+                    "conditions" => ["category.id" => $categoryId],
                 ],
                 "category_task" => [
                     "table" => "task",
                     "type" => "INNER",
-                    "conditions" => "category_task.id = category.task_id"
+                    "conditions" => "category_task.id = category.task_id",
                 ],
                 "category_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
-                    "conditions" => "category_topic.id = category_task.topic_id"
-                ]
+                    "conditions" => "category_topic.id = category_task.topic_id",
+                ],
             ])
             ->whereInList("idea.id", $ideas)
             ->andWhere([
@@ -202,11 +207,12 @@ class CategoryRepository implements RepositoryInterface
             );
         }
 
-        return ($query->execute()->rowCount() == sizeof($ideas));
+        return $query->execute()->rowCount() == sizeof($ideas);
     }
 
     /**
      * Add a list of ideas to a category.
+     *
      * @param string $categoryId The category ID.
      * @param array $ideas The list of ideas to add.
      * @return void
@@ -236,12 +242,12 @@ class CategoryRepository implements RepositoryInterface
                     "hierarchy",
                     [
                         "order" => $index,
-                        "timestamp" => date('Y-m-d H:i:s')
+                        "timestamp" => date('Y-m-d H:i:s'),
                     ]
                 )
                     ->andWhere([
                         "category_idea_id" => $categoryId,
-                        "sub_idea_id" => $value
+                        "sub_idea_id" => $value,
                     ])
                     ->execute();
             } else {
@@ -250,14 +256,14 @@ class CategoryRepository implements RepositoryInterface
                     [
                         "category_idea_id" => $categoryId,
                         "sub_idea_id" => $value,
-                        "order" => $index
+                        "order" => $index,
                     ]
                 )->execute();
             }
         }
 
-        //each idea can only be assigned to one category
-        //delete an idea from the previous category when reassigning it
+        // each idea can only be assigned to one category
+        // delete an idea from the previous category when reassigning it
         $subQueryIdeas = $this->queryFactory->newSelect("idea")
             ->select(["id"])
             ->where(function ($exp, $q) {
@@ -278,6 +284,7 @@ class CategoryRepository implements RepositoryInterface
 
     /**
      * Delete a list of ideas from a category.
+     *
      * @param string $categoryId The category ID.
      * @param array $ideas The list of ideas to add.
      * @return void

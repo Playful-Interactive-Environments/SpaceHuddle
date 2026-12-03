@@ -2,16 +2,15 @@
 
 namespace App\Domain\TaskState\Repository;
 
-use DomainException;
 use App\Data\AuthorisationData;
-use App\Domain\TaskState\Data\TaskStateGroupData;
-use Cake\Database\Query;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\TaskState\Data\TaskStateData;
+use App\Domain\TaskState\Data\TaskStateGroupData;
 use App\Factory\QueryFactory;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -34,17 +33,25 @@ class TaskStateRepository implements RepositoryInterface
             "task_id",
             TaskRepository::class
         );
-    }    /**
- * Checks the access role via which the logged-in user may access the entry with the specified primary key.
- * @param string|null $id Primary key to be checked.
- * @param string|null $detailEntity Detail entity which should be modified
- * @return string|null Role with which the user is authorised to access the entry.
- * @throws GenericException
- */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
-    {
+    }
+
+    /**
+     * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
+     * @param string|null $id Primary key to be checked.
+     * @param string|null $detailEntity Detail entity which should be modified
+     * @param bool $checkReadRole If true, then determine the parent read role.
+     * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
+     */
+    public function getAuthorisationRole(
+        ?string $id,
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
+    ): ?string {
         $parentRepository = new TaskRepository($this->queryFactory);
         $parentRepository->setAuthorisation($this->getAuthorisation());
+
         return $parentRepository->getAuthorisationRole(
             $id,
             $detailEntity
@@ -53,6 +60,7 @@ class TaskStateRepository implements RepositoryInterface
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -61,32 +69,35 @@ class TaskStateRepository implements RepositoryInterface
         $authorisation_conditions = [];
         if ($authorisation->isParticipant()) {
             $authorisation_conditions = [
-                "task_state.participant_id" => $authorisation->id
+                "task_state.participant_id" => $authorisation->id,
             ];
         }
+
         return $authorisation_conditions;
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result Query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result Query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result Query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result Query.
      */
-    protected function getQueryGrouped(array $conditions = [], array $sortConditions = []): Query
+    protected function getQueryGrouped(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
@@ -108,35 +119,41 @@ class TaskStateRepository implements RepositoryInterface
             'has_won_count' => $query->func()->count('CASE WHEN task_state.has_won = 1 THEN 1 END'),
         ])
             ->innerJoin("task", "task_state.task_id = task.id")
+            ->innerJoin("participant", "participant.id = task_state.participant_id")
+            // moderator test data only count if the task includes them
+            ->andWhere(["OR" => ["participant.is_moderator" => 0, "task.include_moderator" => 1]])
             ->andWhere($authorisation_conditions)
             ->andWhere($conditions)
-            ->group(["task_state.task_id"])
-            ->order($sortConditions);
+            ->groupBy(["task_state.task_id"])
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
      * Get entity by ID.
+     *
      * @param string $id The entity ID.
-     * @return object|null The result entity.
      * @throws GenericException
+     * @return object|null The result entity.
      */
     public function getById(string $id): ?object
     {
         $tableName = $this->getEntityName();
         $result = $this->get(["$tableName.task_id" => $id]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getAll(string $parentId): array
     {
@@ -153,31 +170,35 @@ class TaskStateRepository implements RepositoryInterface
                 "points" => 0,
                 "is_finished" => 0,
                 "has_won" => 0,
-                "parameter" => "{}"
+                "parameter" => "{}",
             ]);
             $query->execute();
             $result = $this->getList($conditions);
         }
+
         return $result;
     }
 
     /**
      * Get list of entities for the topic ID.
+     *
      * @param string $topicId The topic ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getAllFromTopic(string $topicId): array
     {
         $conditions = ["task.topic_id" => $topicId];
+
         return $this->fetchList($this->getQueryGrouped($conditions, ["task.order"]), TaskStateGroupData::class);
     }
 
     /**
      * Get list of entities for the session ID.
+     *
      * @param string $sessionId The session ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getAllFromSession(string $sessionId): array
     {
@@ -191,6 +212,7 @@ class TaskStateRepository implements RepositoryInterface
 
     /**
      * Update entity row.
+     *
      * @param object|array $data The entity to change.
      * @return object|null The result entity.
      */
@@ -200,7 +222,7 @@ class TaskStateRepository implements RepositoryInterface
         $taskId = $data->taskId ?? null;
         $participantId = $taskId ? $this->getActingParticipantIdForTask($taskId) : null;
         if (!$participantId) {
-            throw new DomainException("No participant for the task state found.");
+            throw new \DomainException("No participant for the task state found.");
         }
 
         // only the state of the acting participant is changed; the row is created if it does not exist yet
@@ -212,7 +234,7 @@ class TaskStateRepository implements RepositoryInterface
         $usedKeys = array_values($this->translateKeys((array)$data));
         $row = $this->unsetUnused($this->formatDatabaseUpdateInput($data), $usedKeys);
         unset($row["task_id"]);
-        $row = array_filter($row, fn($value) => !is_null($value));
+        $row = array_filter($row, fn ($value) => !is_null($value));
         $row["timestamp"] = date("Y-m-d H:i:s");
         $this->queryFactory->newUpdate($this->getEntityName(), $row)
             ->andWhere(["task_id" => $taskId, "participant_id" => $participantId])
@@ -224,9 +246,10 @@ class TaskStateRepository implements RepositoryInterface
     /**
      * Winners of a task (e.g. raffle), visible to all members of the session.
      * Sorted by the winning order (parameter.count) and the time of the win.
+     *
      * @param string $taskId The task ID.
-     * @return array<object> The task states of the winners.
      * @throws GenericException
+     * @return array<object> The task states of the winners.
      */
     public function getWinners(string $taskId): array
     {
@@ -238,27 +261,29 @@ class TaskStateRepository implements RepositoryInterface
         ])
             ->innerJoin("participant", "participant.id = task_state.participant_id")
             ->andWhere(["task_state.task_id" => $taskId, "task_state.has_won" => 1])
-            ->order([
-                $query->newExpr("CAST(JSON_VALUE(task_state.parameter, '$.count') AS SIGNED)"),
+            ->orderBy([
+                $query->expr("CAST(JSON_VALUE(task_state.parameter, '$.count') AS SIGNED)"),
                 "task_state.timestamp",
             ]);
+
         return $this->fetchList($query);
     }
 
     /**
      * Mark a participant as winner of a task (e.g. raffle). Only moderators may set winners.
+     *
      * @param string $taskId The task ID.
      * @param string $participantId The winning participant.
      * @param object|array|null $parameter Additional data of the win (merged into the state parameter).
      * @param bool $hasWon Win state.
-     * @return object|null The task state of the participant.
      * @throws GenericException
+     * @return object|null The task state of the participant.
      */
     public function setWinner(
         string $taskId,
         string $participantId,
         object|array|null $parameter,
-        bool $hasWon = true
+        bool $hasWon = true,
     ): ?object {
         $sameSession = $this->queryFactory->newSelect("participant")
             ->select(["participant.id"])
@@ -267,7 +292,7 @@ class TaskStateRepository implements RepositoryInterface
             ->andWhere(["participant.id" => $participantId, "task.id" => $taskId])
             ->execute()->fetch("assoc");
         if (!$sameSession) {
-            throw new DomainException("The participant does not belong to the session of the task.");
+            throw new \DomainException("The participant does not belong to the session of the task.");
         }
 
         $this->queryFactory->newInsert($this->getEntityName(), [
@@ -299,11 +324,13 @@ class TaskStateRepository implements RepositoryInterface
             ->select(["task_state.*", "participant.symbol", "participant.color"])
             ->innerJoin("participant", "participant.id = task_state.participant_id")
             ->andWhere(["task_state.task_id" => $taskId, "task_state.participant_id" => $participantId]);
+
         return $this->fetchData($result);
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

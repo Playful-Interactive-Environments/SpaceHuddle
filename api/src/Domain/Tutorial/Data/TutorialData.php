@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a tutorial.
+ *
  * @OA\Schema(description="tutorial description")
  */
 class TutorialData
 {
     /**
      * name of the tutorial step.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class TutorialData
 
     /**
      * type of the tutorial step.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class TutorialData
 
     /**
      * order of the tutorial step.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class TutorialData
 
     /**
      * Creates a new tutorial step.
+     *
      * @param array $data Tutorial step data.
      */
     public function __construct(array $data = [])

@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Task inputs (table task_input) and cloning of tasks and sessions.
- *
- * @coversDefaultClass \App\Action\Task\TaskCloneAction
  */
 class Clone01InputCloneTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Clone01InputCloneTest extends TestCase
 
     /**
      * Inputs are stored as rows of task_input (incl. filter) and replaced on update.
+     *
      * @return void
      */
     public function testTaskInput(): void
@@ -51,6 +50,7 @@ class Clone01InputCloneTest extends TestCase
 
     /**
      * Cloning a task copies questions with answers.
+     *
      * @return void
      */
     public function testCloneTaskWithQuestions(): void
@@ -77,6 +77,7 @@ class Clone01InputCloneTest extends TestCase
 
     /**
      * Cloning a session creates new moderator participants for the session roles.
+     *
      * @return void
      */
     public function testCloneSession(): void

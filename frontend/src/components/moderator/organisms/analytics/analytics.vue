@@ -379,7 +379,11 @@ import ParticipantSelection from '@/components/moderator/organisms/analytics/sub
 import { Topic } from '@/types/api/Topic';
 import TaskSelectionDropdown from '@/components/moderator/organisms/analytics/subOrganisms/taskSelectionDropdown.vue';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
-import { Hierarchy } from '@/types/api/Hierarchy';
+import {
+  Answer as QuestionAnswer,
+  Question,
+} from '@/modules/information/quiz/types/Question';
+import { filterCounted } from '@/utils/moderatorData';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import DraggableCardList from '@/components/moderator/organisms/analytics/subOrganisms/draggableCardList.vue';
 import Highscore, {
@@ -506,7 +510,8 @@ export default class Analytics extends Vue {
   surveyTasks: Task[] = [];
 
   ideas: Idea[] = [];
-  surveyIdeas: Map<string, Hierarchy> = new Map();
+  surveyQuestions: Map<string, Question> = new Map();
+  surveyAnswers: Map<string, QuestionAnswer> = new Map();
   votes: VoteResult[] = [];
 
   session: Session | null = null;
@@ -600,7 +605,8 @@ export default class Analytics extends Vue {
     this.surveyTasks = [];
     this.radarDataEntries = [];
     this.ideas = [];
-    this.surveyIdeas = new Map();
+    this.surveyQuestions = new Map();
+    this.surveyAnswers = new Map();
     this.votes = [];
     this.surveyData = [];
   }
@@ -619,7 +625,6 @@ export default class Analytics extends Vue {
     cashService.deregisterAllGet(this.updateQuizTasks);
     cashService.deregisterAllGet(this.updatePersonalityTests);
     cashService.deregisterAllGet(this.updateSurveyTasks);
-    cashService.deregisterAllGet(this.updateSurveyIdeas);
     cashService.deregisterAllGet(this.updateSurveyQuestions);
     cashService.deregisterAllGet(this.updateIterationSteps);
     this.deregisterSteps();
@@ -774,29 +779,18 @@ export default class Analytics extends Vue {
     this.ideas = this.ideas.concat(ideas);
   }
 
-  updateSurveyQuestions(questions: Hierarchy[], taskId: string): void {
+  updateSurveyQuestions(questions: Question[]): void {
     for (const question of questions) {
-      quizService.registerGetList(
-        taskId,
-        question.id,
-        this.updateSurveyIdeas,
-        this.authHeaderTyp,
-        30
-      );
-    }
-    cashService.deregisterAllGet(this.updateSurveyIdeas);
-  }
-
-  updateSurveyIdeas(answers: Hierarchy[]): void {
-    for (const answer of answers) {
-      if (answer.id) {
-        this.surveyIdeas.set(answer.id, answer);
+      if (!question.id) continue;
+      this.surveyQuestions.set(question.id, question);
+      for (const answer of question.answers) {
+        if (answer.id) this.surveyAnswers.set(answer.id, answer);
       }
     }
   }
 
-  @Watch('surveyIdeas', { immediate: true, deep: true })
-  onSurveyIdeasChanged(): void {
+  @Watch('surveyQuestions', { immediate: true, deep: true })
+  onSurveyQuestionsChanged(): void {
     cashService.deregisterAllGet(this.updateSurveyTasks);
     for (const task of this.surveyTasks) {
       taskParticipantService.registerGetIterationStepList(
@@ -854,14 +848,12 @@ export default class Analytics extends Vue {
       );
     }
 
+    this.surveyQuestions = new Map();
+    this.surveyAnswers = new Map();
     for (const task of this.surveyTasks) {
-      this.surveyIdeas = new Map();
       quizService.registerGetQuestions(
         task.id,
-        (questions: Hierarchy[]) => {
-          this.updateSurveyIdeas(questions);
-          this.updateSurveyQuestions(questions, task.id);
-        },
+        this.updateSurveyQuestions,
         this.authHeaderTyp,
         30
       );
@@ -1040,7 +1032,10 @@ export default class Analytics extends Vue {
     task: Task,
     steps: TaskParticipantIterationStep[]
   ): void {
-    const filteredSteps = steps.filter((step) => step.parameter.gameplayResult);
+    // moderator test data only counts if the task includes it
+    const filteredSteps = filterCounted(steps, task).filter(
+      (step) => step.parameter.gameplayResult
+    );
     const stepsEntry = {
       taskData: {
         taskId: taskId,
@@ -1066,10 +1061,10 @@ export default class Analytics extends Vue {
   }
 
   updatePersonalityTests(result: TaskParticipantState[], task: Task): void {
-    const resultFiltered = result.filter(
+    const resultFiltered = filterCounted(result, task).filter(
       (entry) => entry.parameter.resultTypeValues
     );
-    if (resultFiltered[0].parameter.resultTypeValues) {
+    if (resultFiltered.length > 0) {
       const radarData = {
         taskData: {
           moduleName: task.modules[0].name,
@@ -1143,23 +1138,24 @@ export default class Analytics extends Vue {
       }
     > = {};
 
-    steps.forEach((entry) => {
+    filterCounted(steps, task).forEach((entry) => {
       const { avatar, ideaId, parameter } = entry;
       const answer = parameter.answer != null ? parameter.answer : [];
 
-      const question = this.surveyIdeas.get(ideaId || '');
+      // the steps of the quiz family reference the question
+      const question = this.surveyQuestions.get(ideaId || '');
       if (!question) return;
 
-      const questionKeywords = question.keywords || '';
+      const questionKeywords = question.title || '';
 
       const answers: string[] = [];
       const correct: boolean[] = [];
       if (Array.isArray(answer)) {
         answer.forEach((a) => {
-          const answerIdea = this.surveyIdeas.get(a);
-          if (answerIdea) {
-            answers.push(answerIdea.keywords || '');
-            correct.push(answerIdea.parameter.isCorrect);
+          const chosenAnswer = this.surveyAnswers.get(a);
+          if (chosenAnswer) {
+            answers.push(chosenAnswer.title || '');
+            correct.push(chosenAnswer.isCorrect);
           }
         });
       } else {
@@ -1169,16 +1165,10 @@ export default class Analytics extends Vue {
       if (!questionData[questionKeywords]) {
         questionData[questionKeywords] = {
           question: questionKeywords,
-          questionType: question.parameter.questionType,
+          questionType: question.questionType,
           parameter: {
-            minValue:
-              question.parameter.minValue != null
-                ? question.parameter.minValue
-                : undefined,
-            maxValue:
-              question.parameter.maxValue != null
-                ? question.parameter.maxValue
-                : undefined,
+            minValue: question.minValue ?? undefined,
+            maxValue: question.maxValue ?? undefined,
           },
           answers: [],
         };

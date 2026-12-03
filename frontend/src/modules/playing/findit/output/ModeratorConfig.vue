@@ -108,20 +108,17 @@ export default class ModeratorConfig extends Vue implements CustomInit {
   async initCreationData(taskId: string): Promise<void> {
     for (const key of Object.keys(defaultLevelConfig)) {
       const config = defaultLevelConfig[key];
-      const addIdea: any = {
-        keywords: key,
-        description: '',
-        link: null,
-        image: null, // the datebase64 url of created image
-        parameter: {
-          state: LevelWorkflowType.approved,
-          type: config.type,
-          items: structuredClone(config.items),
-        },
-      };
-      await levelService.postIdea(
+      await levelService.postLevel(
         taskId,
-        addIdea,
+        {
+          name: key,
+          description: '',
+          parameter: {
+            state: LevelWorkflowType.approved,
+            type: config.type,
+            items: structuredClone(config.items),
+          },
+        },
         EndpointAuthorisationType.MODERATOR
       );
     }

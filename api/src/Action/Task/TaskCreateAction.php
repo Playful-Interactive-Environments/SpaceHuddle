@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Task;
 
 use App\Action\Base\ActionTrait;

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action11SessionRole;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\SessionRole\SessionRoleCreateAction
  */
 class SessionRole01CreateActionTest extends TestCase
 {
@@ -46,7 +44,7 @@ class SessionRole01CreateActionTest extends TestCase
             "/session/$this->sessionId/authorized_user/",
             [
                 "username" => "test.facilitator@fhooe.at",
-                "role" => "FACILITATOR"
+                "role" => "FACILITATOR",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -57,7 +55,7 @@ class SessionRole01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "session_role");
+        $this->assertTableRowCount($tableRowCount + 1, "session_role");
     }
 
     /**
@@ -71,7 +69,7 @@ class SessionRole01CreateActionTest extends TestCase
             "POST",
             "/session/$this->sessionId/authorized_user/",
             [
-                "role" => "xxx"
+                "role" => "xxx",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -93,7 +91,7 @@ class SessionRole01CreateActionTest extends TestCase
                         1 => [
                             "message" => "Type: Wrong session role type.",
                             "field" => "role",
-                        ]
+                        ],
                     ],
                 ],
             ],

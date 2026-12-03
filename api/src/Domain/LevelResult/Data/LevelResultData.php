@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a user role for a session.
+ *
  * @OA\Schema(description="description of the user role for the session")
  */
 class LevelResultData
 {
     /**
      * The level id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class LevelResultData
 
     /**
      * The participant ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -27,6 +30,7 @@ class LevelResultData
 
     /**
      * Last modification.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -34,6 +38,7 @@ class LevelResultData
 
     /**
      * How many times the level was played by the participant.
+     *
      * @var int
      * @OA\Property()
      */
@@ -41,6 +46,7 @@ class LevelResultData
 
     /**
      * How many stars the participant has won.
+     *
      * @var int
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class LevelResultData
 
     /**
      * How many points the participant has won.
+     *
      * @var int
      * @OA\Property()
      */
@@ -55,6 +62,7 @@ class LevelResultData
 
     /**
      * How long did the participant play the level?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -62,6 +70,7 @@ class LevelResultData
 
     /**
      * Did the participant win the level?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -69,6 +78,7 @@ class LevelResultData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -76,6 +86,7 @@ class LevelResultData
 
     /**
      * Participant is the creator of the task.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -83,6 +94,7 @@ class LevelResultData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @var AvatarData|null
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
@@ -90,6 +102,7 @@ class LevelResultData
 
     /**
      * Creates a new user role for a session.
+     *
      * @param array $data Selection data.
      */
     public function __construct(array $data = [])

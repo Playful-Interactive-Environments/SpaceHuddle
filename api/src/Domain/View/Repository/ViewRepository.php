@@ -12,12 +12,13 @@ use App\Domain\Idea\Type\IdeaSortOrder;
 use App\Domain\Topic\Repository\TopicRepository;
 use App\Domain\View\Data\ViewData;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 use Selective\ArrayReader\ArrayReader;
+
 use function DI\add;
 
 /**
- * Repository
+ * Repository.
  */
 class ViewRepository implements RepositoryInterface
 {
@@ -41,12 +42,13 @@ class ViewRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
@@ -54,36 +56,40 @@ class ViewRepository implements RepositoryInterface
             "selection_view.topic_id",
             "topic.title as topic_name",
             "topic.session_id",
-            ])
+        ])
             ->innerJoin("topic", "topic.id = selection_view.topic_id")
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
      * Get list of entities for the session ID.
+     *
      * @param string $sessionId The entity session ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getSessionList(
-        string $sessionId
-    ): array|null {
+        string $sessionId,
+    ): ?array {
         return $this->getList(["topic.session_id" => $sessionId]);
     }
 
     /**
      * Read the details of the view.
+     *
      * @param string $type Type of the view.
      * @param string $typeId The ID of the view.
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param array|null $filter Filter ideas by idea state.
      * @param int|null $count Max return records count.
-     * @param string|null $countOrderType Use a different sorting for the determination of the elements contained in the return set.
-     * @param string|null $countRefId Use a different sorting for the determination of the elements contained in the return set.
+     * @param string|null $countOrderType Use a different sorting
+     *        for the determination of the elements contained in the return set.
+     * @param string|null $countRefId Use a different sorting
+     *        for the determination of the elements contained in the return set.
      * @return array<object> View details.
      */
     public function getDetails(
@@ -94,7 +100,7 @@ class ViewRepository implements RepositoryInterface
         ?array $filter = null,
         ?int $count = null,
         ?string $countOrderType = null,
-        ?string $countRefId = null
+        ?string $countRefId = null,
     ): array {
         $authorisation = $this->getAuthorisation();
         $orderType = strtolower($orderType ?? "");
@@ -124,7 +130,7 @@ class ViewRepository implements RepositoryInterface
             "GROUP_CONCAT(participant.color) AS participant_color",
             "GROUP_CONCAT(participant.nickname) AS participant_nickname",
             "participant.id AS participant_id",
-            "COUNT(*) AS count"
+            "COUNT(*) AS count",
         ];
 
         if ($authorisation->isParticipant()) {
@@ -143,7 +149,7 @@ class ViewRepository implements RepositoryInterface
                 "MAX(participant.color) AS participant_color",
                 "MAX(participant.nickname) AS participant_nickname",
                 "MAX(participant.id) AS participant_id",
-                "COUNT(*) AS count"
+                "COUNT(*) AS count",
             ];
         }
 
@@ -153,11 +159,11 @@ class ViewRepository implements RepositoryInterface
                 "COALESCE(category.keywords, 'zzz') AS category",
                 "category.color AS category_color",
                 "category.parameter AS category_parameter",
-                "hierarchy.order AS hierarchy_order"
+                "hierarchy.order AS hierarchy_order",
             ]));
         } elseif ($refId && str_contains($orderType, IdeaSortOrder::VIEW)) {
             $query->select(array_merge($defaultColumns, [
-                "selection_view_idea.order AS order"
+                "selection_view_idea.order AS order",
             ]));
         } else {
             $query->select($defaultColumns);
@@ -171,7 +177,7 @@ class ViewRepository implements RepositoryInterface
         $query->innerJoin("idea", "idea.id = view_idea.idea_id")
             ->leftJoin("participant", $participantConditions)
             ->andWhere([
-                "view_idea.parent_id" => $typeId
+                "view_idea.parent_id" => $typeId,
             ])
             ->distinct(["idea.task_id", "idea.keywords", "idea.description"]);
 
@@ -185,15 +191,15 @@ class ViewRepository implements RepositoryInterface
                     "hierarchy" => [
                         "table" => "hierarchy",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.sub_idea_id = idea.id"]
-                    ]
+                        "conditions" => ["hierarchy.sub_idea_id = idea.id"],
+                    ],
                 ])
                 ->join([
                     "category" => [
                         "table" => "idea",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId]
-                    ]
+                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId],
+                    ],
                 ])
                 ->andWhere(["(category.id IS NOT NULL OR (category.id IS NULL AND hierarchy.sub_idea_id IS NULL))"]);
         } elseif ($refId && str_contains($orderType, IdeaSortOrder::VIEW)) {
@@ -205,12 +211,13 @@ class ViewRepository implements RepositoryInterface
 
         if ($count && ($orderType != $countOrderType || $refId != $countRefId)) {
             $ideaList = $this->getDetailSet($type, $typeId, $countOrderType, $countRefId, $filter, $count);
-            if (sizeof($ideaList) > 0)
+            if (sizeof($ideaList) > 0) {
                 $query->whereInList("idea.id", $ideaList);
+            }
         }
 
         if (count($sortConditions) > 0) {
-            $query->order($sortConditions);
+            $query->orderBy($sortConditions);
         }
 
         if ($count) {
@@ -228,11 +235,13 @@ class ViewRepository implements RepositoryInterface
                 }
             }
         }
+
         return $resultList;
     }
 
     /**
-     * Read all task input ideas
+     * Read all task input ideas.
+     *
      * @param string $taskId Task id
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
@@ -241,7 +250,7 @@ class ViewRepository implements RepositoryInterface
     public function getTaskInputDetails(
         string $taskId,
         ?string $orderType = null,
-        ?string $refId = null
+        ?string $refId = null,
     ): array {
         $query = $this->queryFactory->newSelect("task_input_type");
         $query->select([
@@ -254,9 +263,9 @@ class ViewRepository implements RepositoryInterface
         ])
             ->andWhere(["task_id" => $taskId]);
 
-        $taskInput= $query->execute()->fetchAll("assoc");
+        $taskInput = $query->execute()->fetchAll("assoc");
         $resultList = [];
-        if (is_array($taskInput) and sizeof($taskInput) > 0) {
+        if (sizeof($taskInput) > 0) {
             foreach ($taskInput as $resultItem) {
                 $reader = new ArrayReader($resultItem);
                 $type = $reader->findString("type") ?? "TASK";
@@ -286,19 +295,23 @@ class ViewRepository implements RepositoryInterface
                 $resultList = array_merge($resultList, $data);
             }
         }
+
         return $resultList;
     }
 
     /**
      * Read the last modification timestamp of the view.
+     *
      * @param string $type Type of the view.
      * @param string $typeId The ID of the view.
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param array|null $filter Filter ideas by idea state.
      * @param int|null $count Max return records count.
-     * @param string|null $countOrderType Use a different sorting for the determination of the elements contained in the return set.
-     * @param string|null $countRefId Use a different sorting for the determination of the elements contained in the return set.
+     * @param string|null $countOrderType Use a different sorting
+     *        for the determination of the elements contained in the return set.
+     * @param string|null $countRefId Use a different sorting
+     *        for the determination of the elements contained in the return set.
      * @return ModificationData Modification Data
      */
     public function getDetailsModification(
@@ -309,7 +322,7 @@ class ViewRepository implements RepositoryInterface
         ?array $filter = null,
         ?int $count = null,
         ?string $countOrderType = null,
-        ?string $countRefId = null
+        ?string $countRefId = null,
     ): ModificationData {
         $orderType = strtolower($orderType ?? "");
         $type = strtolower($type);
@@ -325,7 +338,7 @@ class ViewRepository implements RepositoryInterface
 
         $query->innerJoin("idea", "idea.id = view_idea.idea_id")
             ->andWhere([
-                "view_idea.parent_id" => $typeId
+                "view_idea.parent_id" => $typeId,
             ]);
 
         if (isset($filter) and count($filter) > 0) {
@@ -341,7 +354,8 @@ class ViewRepository implements RepositoryInterface
     }
 
     /**
-     * Get the sort order condition
+     * Get the sort order condition.
+     *
      * @param string $type Type of the view.
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
@@ -369,11 +383,13 @@ class ViewRepository implements RepositoryInterface
                 $sortConditions = ["view_idea.order"];
             }
         }
+
         return $sortConditions;
     }
 
     /**
      * Read the detail set of the view.
+     *
      * @param string $type Type of the view.
      * @param string $typeId The ID of the view.
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
@@ -396,13 +412,12 @@ class ViewRepository implements RepositoryInterface
 
         $query->select([
             "view_idea.idea_id AS id",
-            "COUNT(*) AS count"
+            "COUNT(*) AS count",
         ]);
 
-
         $query->andWhere([
-                "view_idea.parent_id" => $typeId
-            ])
+            "view_idea.parent_id" => $typeId,
+        ])
             ->distinct(["view_idea.idea_id"]);
 
         if (isset($filter) and count($filter) > 0) {
@@ -416,8 +431,8 @@ class ViewRepository implements RepositoryInterface
                     "category" => [
                         "table" => "idea",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId]
-                    ]
+                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId],
+                    ],
                 ])
                 ->andWhere(["(category.id IS NOT NULL OR (category.id IS NULL AND hierarchy.sub_idea_id IS NULL))"]);
         }
@@ -427,13 +442,14 @@ class ViewRepository implements RepositoryInterface
         }
 
         if (count($sortConditions) > 0) {
-            $query->order($sortConditions);
+            $query->orderBy($sortConditions);
         }
 
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             return array_column($rows, "id");
         }
+
         return [];
     }
 }

@@ -23,9 +23,10 @@ class HierarchyCreator
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $data["state"] = strtoupper(IdeaState::NEW);
+
         return $this->creatorService($data);
     }
 }

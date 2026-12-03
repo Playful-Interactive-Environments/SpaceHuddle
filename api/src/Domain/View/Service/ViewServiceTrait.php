@@ -23,7 +23,7 @@ trait ViewServiceTrait
         ViewRepository $repository,
         ViewValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

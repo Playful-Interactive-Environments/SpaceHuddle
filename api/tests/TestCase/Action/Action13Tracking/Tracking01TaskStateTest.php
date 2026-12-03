@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Task state per participant (table task_state).
- *
- * @coversDefaultClass \App\Action\TaskState\TaskStateUpdateAction
  */
 class Tracking01TaskStateTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Tracking01TaskStateTest extends TestCase
 
     /**
      * Each participant only changes its own state; partial updates keep the other values.
+     *
      * @return void
      */
     public function testUpdateOwnStateOnly(): void
@@ -53,6 +52,7 @@ class Tracking01TaskStateTest extends TestCase
 
     /**
      * A moderator writes the state of its moderator participant.
+     *
      * @return void
      */
     public function testModeratorState(): void

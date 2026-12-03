@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a answer.
+ *
  * @OA\Schema(description="room description")
  */
 class AnswerData
 {
     /**
      * The answer ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class AnswerData
 
     /**
      * Title of the answer.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class AnswerData
 
     /**
      * has the answer an image?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -33,13 +37,15 @@ class AnswerData
 
     /**
      * Is the answer correct?
+     *
      * @var bool
      * @OA\Property()
      */
     public bool $isCorrect;
 
     /**
-     * Planned answer order
+     * Planned answer order.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -47,32 +53,41 @@ class AnswerData
 
     /**
      * The question ID.
+     *
      * @var string|null
-     * @OAProperty(example="uuid")
+     * @OA\Property(example="uuid")
      */
     public ?string $questionId;
 
     /**
      * Additional answer data.
+     *
      * @var object|null
-     * @OAProperty(type="object", format="json")
+     * @OA\Property(type="object", format="json")
      */
     public ?object $parameter;
 
     /**
      * Only for chosen answers of a choice: position (order question) or rating.
+     *
      * @var int|null
-     * @OAProperty()
+     * @OA\Property()
      */
     public ?int $rating;
 
     /**
      * Only for chosen answers of a choice: detail rating.
+     *
      * @var float|null
-     * @OAProperty()
+     * @OA\Property()
      */
     public ?float $detailRating;
 
+    /**
+     * The constructor.
+     *
+     * @param array $data The data
+     */
     public function __construct(array $data = [])
     {
         $reader = new ArrayReader($data);

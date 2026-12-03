@@ -70,7 +70,7 @@ import * as cashService from '@/services/cash-service';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import PlayLevel from '@/modules/playing/coolit/organisms/PlayLevel.vue';
 import { PlayStateResult } from '@/modules/playing/coolit/organisms/PlayLevel.vue';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import TutorialGameMolecule from '@/modules/playing/coolit/organisms/tutorial/molecule.vue';
 import TutorialGameHeat from '@/modules/playing/coolit/organisms/tutorial/heat.vue';
@@ -106,7 +106,7 @@ export default class Participant extends Vue {
   trackingManager!: TrackingManager;
   startTime = Date.now();
   stepTime = Date.now();
-  activeLevel: Idea | null = null;
+  activeLevel: Level | null = null;
   temperatureRise = 0;
   levelDone = false;
   tutorialNotShown = false;
@@ -210,7 +210,7 @@ export default class Participant extends Vue {
     }
   }
 
-  async startLevel(level: Idea, temperatureRise: number): Promise<void> {
+  async startLevel(level: Level, temperatureRise: number): Promise<void> {
     this.temperatureRise = temperatureRise;
     this.gameStep = GameStep.Play;
     this.gameState = GameState.Info;

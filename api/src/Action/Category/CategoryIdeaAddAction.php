@@ -2,8 +2,6 @@
 
 namespace App\Action\Category;
 
-use App\Action\Base\ActionTrait;
-use App\Data\AuthorisationData;
 use App\Domain\Category\Service\CategoryIdeaCreator;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;

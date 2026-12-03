@@ -4,12 +4,10 @@ namespace App\Test\TestCase\Action\Action02Session;
 
 use App\Test\Traits\AppTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Session\SessionCreateAction
  */
 class Session01CreateActionTest extends TestCase
 {
@@ -30,7 +28,7 @@ class Session01CreateActionTest extends TestCase
                 "title" => "php unit test session",
                 "description" => "create from unit test",
                 "maxParticipants" => 100,
-                "expirationDate" => "2099-01-01"
+                "expirationDate" => "2099-01-01",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -41,7 +39,7 @@ class Session01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "session");
+        $this->assertTableRowCount($tableRowCount + 1, "session");
     }
 
     /**
@@ -56,7 +54,7 @@ class Session01CreateActionTest extends TestCase
             "/session/",
             [
                 "maxParticipants" => 100,
-                "expirationDate" => "2099-01-01"
+                "expirationDate" => "2099-01-01",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -74,7 +72,7 @@ class Session01CreateActionTest extends TestCase
                         0 => [
                             "message" => "Required: This field is required",
                             "field" => "title",
-                        ]
+                        ],
                     ],
                 ],
             ],

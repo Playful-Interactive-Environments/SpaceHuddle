@@ -6,7 +6,6 @@ use App\Domain\Base\Repository\GenericException;
 
 /**
  * Description of the common read service functionality.
- * @package App\Domain\Base\Service
  */
 trait ServiceSingleReaderTrait
 {
@@ -17,11 +16,11 @@ trait ServiceSingleReaderTrait
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $id = $data["id"];
 

@@ -73,24 +73,24 @@
     <div v-if="!selection">
       <div
         class="link media"
-        :class="{ own: isOwnLevel(idea), notApproved: !isApproved(idea) }"
-        v-for="idea of ideas"
-        :key="idea.id"
+        :class="{ own: isOwnLevel(level), notApproved: !isApproved(level) }"
+        v-for="level of levels"
+        :key="level.id"
         :style="{
-          '--level-type-color': getSettingsForLevel(gameConfig, idea).color,
+          '--level-type-color': getSettingsForLevel(gameConfig, level).color,
         }"
-        @click="levelSelected(idea)"
+        @click="levelSelected(level)"
       >
         <div class="media-left">
           <font-awesome-icon
-            :icon="getSettingsForLevel(gameConfig, idea).icon"
+            :icon="getSettingsForLevel(gameConfig, level).icon"
           />
         </div>
-        <div class="media-content">{{ idea.keywords }}</div>
+        <div class="media-content">{{ level.name }}</div>
         <div class="media-right">
           <div>
             <el-rate
-              v-model="mapping[idea.id]"
+              v-model="mapping[level.id]"
               size="large"
               :max="3"
               :disabled="true"
@@ -98,7 +98,7 @@
           </div>
           <div>
             <font-awesome-icon icon="coins" />
-            {{ getPointsForLevel(idea.id) }} / {{ maxLevelPoints }}
+            {{ getPointsForLevel(level.id) }} / {{ maxLevelPoints }}
           </div>
         </div>
       </div>
@@ -126,7 +126,7 @@
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import * as cashService from '@/services/cash-service';
 import * as authService from '@/services/auth-service';
 import * as levelService from '@/services/level-service';
@@ -152,7 +152,7 @@ export default class SelectState extends Vue {
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: true }) readonly openHighScore!: boolean;
   @Prop({ default: '' }) readonly placeables!: string;
-  ideas: Idea[] = [];
+  levels: Level[] = [];
   result: TaskParticipantIterationStep[] = [];
   mapping: { [key: string]: number } = {};
   selection = false;
@@ -172,8 +172,8 @@ export default class SelectState extends Vue {
     );
   }
 
-  getPointsForLevel(ideaId: string): number {
-    return this.trackingManager.getStarPoints(this.mapping[ideaId]);
+  getPointsForLevel(levelId: string): number {
+    return this.trackingManager.getStarPoints(this.mapping[levelId]);
   }
 
   mounted(): void {
@@ -181,14 +181,14 @@ export default class SelectState extends Vue {
   }
 
   unmounted(): void {
-    cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateLevels);
     cashService.deregisterAllGet(this.updateIterationSteps);
   }
 
-  getStarsForIdea(ideaId: string): number {
+  getStarsForLevel(levelId: string): number {
     if (this.result) {
       const resultItem = this.result.find(
-        (item) => item && item.ideaId === ideaId
+        (item) => item && item.ideaId === levelId
       );
       if (resultItem) return resultItem.parameter.stars;
     }
@@ -198,11 +198,9 @@ export default class SelectState extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      levelService.registerGetIdeasForTask(
+      levelService.registerGetLevels(
         this.taskId,
-        null,
-        null,
-        this.updateIdeas,
+        this.updateLevels,
         EndpointAuthorisationType.PARTICIPANT,
         3
       );
@@ -215,31 +213,31 @@ export default class SelectState extends Vue {
     }
   }
 
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas.filter(
+  updateLevels(levels: Level[]): void {
+    this.levels = levels.filter(
       (item) =>
         item.parameter.state === LevelWorkflowType.approved || item.isOwn
     );
     this.calculateResult();
   }
 
-  isApproved(level: Idea): boolean {
+  isApproved(level: Level): boolean {
     return level.parameter.state === LevelWorkflowType.approved;
   }
 
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
-    const ideaList = steps
+    const levelList = steps
       .map((item) => item.ideaId)
       .filter(
         (value, index, self) =>
           self.findIndex((item) => item === value) === index
       );
     this.result = [];
-    for (const ideaId of ideaList) {
+    for (const levelId of levelList) {
       const played = steps
         .filter(
           (item) =>
-            item.ideaId === ideaId && item.parameter.step === GameStep.Play
+            item.ideaId === levelId && item.parameter.step === GameStep.Play
         )
         .sort((a, b) => b.parameter.stars - a.parameter.stars);
       if (played.length > 0) this.result.push(played[0]);
@@ -248,34 +246,26 @@ export default class SelectState extends Vue {
   }
 
   calculateResult(): void {
-    if (this.ideas && this.result) {
+    if (this.levels && this.result) {
       const mapping: { [key: string]: number } = {};
-      for (const idea of this.ideas) {
-        mapping[idea.id] = this.getStarsForIdea(idea.id);
+      for (const level of this.levels) {
+        mapping[level.id] = this.getStarsForLevel(level.id);
       }
       this.mapping = mapping;
     }
   }
 
-  isOwnLevel(level: Idea): boolean {
+  isOwnLevel(level: Level): boolean {
     return level.participantId === authService.getParticipantId();
   }
 
-  levelSelected(level: Idea | null, levelType: string | null = null) {
+  levelSelected(level: Level | null, levelType: string | null = null) {
     if (!level) {
       this.$emit('selectionDone', levelType, null);
     } else {
       const levelType = configParameter.getTypeForLevel(this.gameConfig, level);
       this.$emit('selectionDone', levelType, level);
     }
-  }
-
-  getLevelTitle(levelId: string): string {
-    if (this.ideas) {
-      const level = this.ideas.find((item) => item.id === levelId);
-      if (level) return level.keywords;
-    }
-    return '';
   }
 }
 </script>

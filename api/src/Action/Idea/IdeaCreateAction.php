@@ -46,5 +46,4 @@ class IdeaCreateAction
         $this->service = $service;
         $this->successStatusCode = StatusCodeInterface::STATUS_CREATED;
     }
-
 }

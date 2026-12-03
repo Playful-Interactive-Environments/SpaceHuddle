@@ -7,6 +7,7 @@ import * as viewService from '@/services/view-service';
 import { Idea } from '@/types/api/Idea';
 import * as votingService from '@/services/voting-service';
 import { Vote, VoteParameterResult } from '@/types/api/Vote';
+import { filterCounted } from '@/utils/moderatorData';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export class CombinedInputManager {
@@ -32,19 +33,19 @@ export class CombinedInputManager {
   >;
 
   private readonly _authHeaderType: EndpointAuthorisationType;
-  private readonly _sumVoteParameter: string | null;
+  private readonly _sumVotePoints: boolean;
 
   constructor(
     taskId: string,
     orderType: string | null = null,
     authHeaderType = EndpointAuthorisationType.MODERATOR,
     determineVotes = false,
-    sumVoteParameter: string | null = null
+    sumVotePoints = false
   ) {
     this.taskId = taskId;
     this.orderType = orderType;
     this._authHeaderType = authHeaderType;
-    this._sumVoteParameter = sumVoteParameter;
+    this._sumVotePoints = sumVotePoints;
     this.deregisterAll();
     this._ideasCash = ideaService.registerGetIdeasForTask(
       this.taskId,
@@ -112,8 +113,8 @@ export class CombinedInputManager {
   private _updateTask(task: Task): void {
     this.task = task;
     cashService.deregisterAllGet(this.callUpdateInputVotes);
-    if (task.parameter.input.length > 0) {
-      const inputTaskId = task.parameter.input[0].view.id;
+    const inputTaskId = task.input.length > 0 ? task.input[0].taskId : null;
+    if (inputTaskId) {
       this._inputVotesCash = votingService.registerGetVotes(
         inputTaskId,
         this.callUpdateInputVotes,
@@ -130,6 +131,8 @@ export class CombinedInputManager {
         );
       }
     }
+    // the moderator data filter depends on task.includeModerator
+    this._updateVoteList();
   }
 
   private _ownIdeas: Idea[] = [];
@@ -211,8 +214,11 @@ export class CombinedInputManager {
 
   private _updateVoteList(): void {
     this.votes = [...this.currentVotes, ...this.inputVotes];
+    // participants get their own votes, moderators all votes (test data of moderators only count if the task includes them)
+    if (this._authHeaderType !== EndpointAuthorisationType.PARTICIPANT)
+      this.votes = filterCounted(this.votes, this.task);
     if (
-      this._sumVoteParameter &&
+      this._sumVotePoints &&
       this._authHeaderType !== EndpointAuthorisationType.PARTICIPANT
     ) {
       const sum: { [key: string]: { sum: number; count: number } } = {};
@@ -220,12 +226,8 @@ export class CombinedInputManager {
         if (!sum[vote.ideaId]) {
           sum[vote.ideaId] = { sum: 0, count: 0 };
         }
-        if (
-          vote.parameter &&
-          Object.hasOwn(vote.parameter, this._sumVoteParameter) &&
-          vote.parameter[this._sumVoteParameter] > 0
-        ) {
-          sum[vote.ideaId].sum += vote.parameter[this._sumVoteParameter];
+        if (vote.points && vote.points > 0) {
+          sum[vote.ideaId].sum += vote.points;
           sum[vote.ideaId].count += 1;
         }
       }
@@ -284,6 +286,6 @@ export class CombinedInputManager {
   }
 
   hasInput(): boolean {
-    return this.task && this.task.parameter.input.length > 0;
+    return this.task && this.task.input.length > 0;
   }
 }

@@ -11,7 +11,7 @@
     <div id="QuizDiv">
       <QuizResult
         v-if="editQuestion"
-        :voteResult="votes"
+        :results="questionResult"
         :update="true"
         :questionnaireType="questionnaireType"
         :questionType="formData.questionType"
@@ -19,18 +19,18 @@
       />
       <QuizResult
         v-else-if="activeArea === TimelineArea.left"
-        :voteResult="detailVotingResult"
+        :results="detailVotingResult"
         resultColumn="countParticipant"
         :change="false"
         :questionnaireType="
-          trackingResult.length > 0
+          countedTrackingResult.length > 0
             ? moduleQuestionnaireType
             : QuestionnaireType.SURVEY
         "
         :questionType="formData.questionType"
         :update="true"
       />
-      <Highscore v-else :tracking-result="trackingResult" />
+      <Highscore v-else :tracking-result="countedTrackingResult" />
     </div>
 
     <ProcessTimeline
@@ -49,12 +49,9 @@
       :canDisableResult="moduleQuestionnaireType !== QuestionnaireType.SURVEY"
       :contentListIcon="(item) => null"
       :getKey="(item) => item.id"
-      :getTitle="(item) => item.keywords"
+      :getTitle="(item) => item.title"
       :getTimerEntity="(item) => task"
-      :itemIsEquals="
-        (a, b) => (!a && !b) || (a && b && a.question.id === b.question.id)
-      "
-      :displayItem="(item) => item.question"
+      :itemIsEquals="(a, b) => (!a && !b) || (a && b && a.id === b.id)"
       :hasPublicSlider="hasPublicSlider || !moderatedQuestionFlow"
       accentColor="var(--color-informing)"
       @changeOrder="dragDone"
@@ -74,13 +71,13 @@
           class="dependency"
           v-if="editQuestionIndex > 1"
           :label="$t('module.information.quiz.moderatorContent.dependency')"
-          prop="dependency"
+          prop="dependenceQuestionId"
         >
           <el-select
-            v-model="formData.question.parameter.dependency"
+            v-model="formData.dependenceQuestionId"
             class="question"
             :class="{
-              'select--fullwidth': !formData.question.parameter.dependency,
+              'select--fullwidth': !formData.dependenceQuestionId,
             }"
           >
             <el-option
@@ -93,34 +90,29 @@
                 0,
                 editQuestionIndex - 1
               )"
-              :key="question.question.id"
-              :value="question.question.id"
-              :label="`${index + 1}. ${question.question.keywords}`"
+              :key="question.id"
+              :value="question.id"
+              :label="`${index + 1}. ${question.title}`"
             >
             </el-option>
           </el-select>
           <el-select
-            v-model="formData.question.parameter.dependenceValue"
+            v-model="formData.dependenceAnswer"
             class="answer"
-            v-if="
-              formData.question.parameter.dependency && dependencyIsVoteType()
-            "
+            v-if="formData.dependenceQuestionId && dependencyIsVoteType()"
           >
             <el-option
-              v-for="(answer, index) in possibleAnswers.filter(
-                (item) =>
-                  item.parentId === formData.question.parameter.dependency
-              )"
+              v-for="(answer, index) in dependencyAnswers"
               :key="answer.id"
               :value="answer.id"
-              :label="`${index + 1}. ${answer.keywords}`"
+              :label="`${index + 1}. ${answer.title}`"
             >
             </el-option>
           </el-select>
           <el-input
             class="answer"
-            v-else-if="formData.question.parameter.dependency"
-            v-model="formData.question.parameter.dependenceValue"
+            v-else-if="formData.dependenceQuestionId"
+            v-model="formData.dependenceAnswer"
           />
         </el-form-item>
         <el-form-item
@@ -145,21 +137,21 @@
                   $t('module.information.quiz.moderatorContent.questionType')
                 }}
               </span>
-              <span class="media-right" v-if="formData.question.id">
+              <span class="media-right" v-if="formData.id">
                 <font-awesome-icon
                   icon="clone"
                   class="link"
                   @click="cloneQuestion"
                 ></font-awesome-icon>
               </span>
-              <span class="media-right" v-if="formData.question.id">
+              <span class="media-right" v-if="formData.id">
                 <font-awesome-icon
                   icon="trash"
                   class="link"
                   @click="deleteQuestion"
                 ></font-awesome-icon>
               </span>
-              <span class="media-right" v-if="formData.question.id">
+              <span class="media-right" v-if="formData.id">
                 <font-awesome-icon
                   icon="plus"
                   class="link"
@@ -182,14 +174,14 @@
           <div class="image-layout--form-data">
             <el-form-item
               :label="$t('module.information.quiz.moderatorContent.question')"
-              prop="question.keywords"
+              prop="title"
               :rules="[
                 defaultFormRules.ruleRequired,
                 defaultFormRules.ruleToLong(255),
               ]"
             >
               <el-input
-                v-model="formData.question.keywords"
+                v-model="formData.title"
                 :placeholder="
                   $t('module.information.quiz.moderatorContent.questionExample')
                 "
@@ -199,11 +191,11 @@
               :label="
                 $t('module.information.quiz.moderatorContent.detailInfos')
               "
-              :prop="`question.description`"
+              prop="description"
               :rules="[defaultFormRules.ruleToLong(1000)]"
             >
               <MarkdownEditor
-                v-model="formData.question.description"
+                v-model="formData.description"
                 :placeholder="
                   $t(
                     'module.information.quiz.moderatorContent.detailInfosExample'
@@ -216,11 +208,11 @@
               :label="
                 $t('module.information.quiz.moderatorContent.explanation')
               "
-              :prop="`question.parameter.explanation`"
+              prop="explanation"
               :rules="[defaultFormRules.ruleToLong(1000)]"
             >
               <MarkdownEditor
-                v-model="formData.question.parameter.explanation"
+                v-model="formData.explanation"
                 :placeholder="
                   $t(
                     'module.information.quiz.moderatorContent.explanationExample'
@@ -231,8 +223,8 @@
           </div>
           <div class="image-layout--image">
             <ImagePicker
-              v-model:link="formData.question.link"
-              v-model:image="formData.question.image"
+              v-model:link="formData.link"
+              v-model:image="formData.image"
             />
           </div>
         </div>
@@ -244,7 +236,7 @@
             ' ' +
             (index + 1)
           "
-          :prop="`answers[${index}].description`"
+          :prop="`answers[${index}].title`"
           :rules="[
             defaultFormRules.ruleRequired,
             defaultFormRules.ruleToLong(1000),
@@ -254,12 +246,12 @@
             <el-checkbox
               v-if="hasAnswer"
               class="media-left"
-              v-model="answer.parameter.isCorrect"
+              v-model="answer.isCorrect"
               v-on:change="correctCheckboxChanged(answer)"
             ></el-checkbox>
             <el-input
               class="media-content"
-              v-model="answer.description"
+              v-model="answer.title"
               :placeholder="
                 $t('module.information.quiz.moderatorContent.answerExample')
               "
@@ -296,7 +288,7 @@
               <div class="orderDraggable">
                 <h2 class="media-left">{{ element.order + 1 }}</h2>
                 <el-input
-                  v-model="element.description"
+                  v-model="element.title"
                   :placeholder="
                     $t('module.information.quiz.moderatorContent.answerExample')
                   "
@@ -335,13 +327,13 @@
             formData.questionType === QuestionType.SLIDER
           "
           :label="$t('module.information.quiz.moderatorContent.minValue')"
-          prop="question.parameter.minValue"
+          prop="minValue"
           :rules="[defaultFormRules.ruleRequired, defaultFormRules.ruleNumber]"
         >
           <el-input-number
-            v-model="formData.question.parameter.minValue"
+            v-model="formData.minValue"
             :min="0"
-            :max="formData.question.parameter.maxValue"
+            :max="formData.maxValue ?? undefined"
           />
         </el-form-item>
         <el-form-item
@@ -351,38 +343,28 @@
             formData.questionType === QuestionType.SLIDER
           "
           :label="$t('module.information.quiz.moderatorContent.maxValue')"
-          prop="question.parameter.maxValue"
+          prop="maxValue"
           :rules="[defaultFormRules.ruleRequired, defaultFormRules.ruleNumber]"
         >
           <el-input-number
-            v-model="formData.question.parameter.maxValue"
-            :min="
-              formData.question.parameter.minValue
-                ? formData.question.parameter.minValue
-                : 0
-            "
+            v-model="formData.maxValue"
+            :min="formData.minValue ? formData.minValue : 0"
             :max="formData.questionType === QuestionType.RATING ? 15 : 10000"
           />
         </el-form-item>
         <el-form-item
           v-if="
-            (formData.questionType === QuestionType.NUMBER ||
-              formData.questionType === QuestionType.RATING ||
-              formData.questionType === QuestionType.SLIDER) &&
+            isNumberQuestion(formData.questionType) &&
             questionnaireType === QuestionnaireType.QUIZ
           "
           :label="$t('module.information.quiz.moderatorContent.correctValue')"
-          prop="question.parameter.correctValue"
+          prop="correctValue"
           :rules="[defaultFormRules.ruleRequired, defaultFormRules.ruleNumber]"
         >
           <el-input-number
-            v-model="formData.question.parameter.correctValue"
-            :min="
-              formData.question.parameter.minValue
-                ? formData.question.parameter.minValue
-                : 0
-            "
-            :max="formData.question.parameter.maxValue"
+            v-model="formData.correctValue"
+            :min="formData.minValue ? formData.minValue : 0"
+            :max="formData.maxValue ?? undefined"
           />
         </el-form-item>
       </ValidationForm>
@@ -393,14 +375,11 @@
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
-import { Idea } from '@/types/api/Idea';
 import * as taskService from '@/services/task-service';
 import * as topicService from '@/services/topic-service';
 import * as sessionService from '@/services/session-service';
 import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings.vue';
-import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import draggable from 'vuedraggable';
 import AddItem from '@/components/moderator/atoms/AddItem.vue';
 import ProcessTimeline, {
@@ -408,15 +387,16 @@ import ProcessTimeline, {
 } from '@/components/moderator/organisms/Timeline/ProcessTimeline.vue';
 import ValidationForm from '@/components/shared/molecules/ValidationForm.vue';
 import { defaultFormRules, ValidationRuleDefinition } from '@/utils/formRules';
-import { Hierarchy } from '@/types/api/Hierarchy';
-import { VoteResult } from '@/types/api/Vote';
 import * as cashService from '@/services/cash-service';
 import { TimerEntity } from '@/types/enum/TimerEntity';
 import { convertToSaveVersion, Task } from '@/types/api/Task';
 import {
+  Answer,
+  Choice,
   getQuestionResultStorageFromQuestionType,
-  getQuestionTypeFromHierarchy,
+  parseNumber,
   Question,
+  QuestionResult,
   QuestionResultStorage,
   QuestionType,
   QuizQuestionType,
@@ -432,10 +412,25 @@ import ImagePicker from '@/components/moderator/atoms/ImagePicker.vue';
 import { Topic } from '@/types/api/Topic';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import Highscore from '@/modules/information/quiz/organisms/Highscore.vue';
-import { until } from '@/utils/wait';
 import MarkdownEditor from '@/components/shared/molecules/MarkdownEditor.vue';
+import { filterCounted } from '@/utils/moderatorData';
+
+/**
+ * Edited question: the correct answer of number questions is edited as number.
+ */
+interface QuestionForm extends Question {
+  correctValue: number | null;
+}
+
+const isNumberQuestion = (questionType: QuestionType): boolean =>
+  questionType === QuestionType.NUMBER ||
+  questionType === QuestionType.RATING ||
+  questionType === QuestionType.SLIDER;
+
+const isAnswerQuestion = (questionType: QuestionType): boolean =>
+  getQuestionResultStorageFromQuestionType(questionType) ===
+  QuestionResultStorage.ANSWERS;
 
 @Options({
   components: {
@@ -445,13 +440,10 @@ import MarkdownEditor from '@/components/shared/molecules/MarkdownEditor.vue';
     ValidationForm,
     ProcessTimeline,
     AddItem,
-    IdeaSettings,
-    IdeaCard,
     draggable,
     QuizResult,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ModeratorContent extends Vue implements IModeratorContent {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
@@ -459,11 +451,11 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   task: Task | null = null;
   sessionId!: string;
   questions: Question[] = [];
-  possibleAnswers: Hierarchy[] = [];
   publicQuestion: Question | null = null;
   publicTask: Task | null = null;
   editQuestion: Question | null = null;
-  ideas: Idea[] = [];
+  choices: Choice[] = [];
+  trackingResult: TaskParticipantIterationStep[] = [];
   minAnswerCount = 2;
   answerCount = this.minAnswerCount;
   moduleQuestionnaireType: QuestionnaireType = QuestionnaireType.QUIZ;
@@ -475,8 +467,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   QuestionnaireType = QuestionnaireType;
   QuestionType = QuestionType;
   activeArea: TimelineArea = TimelineArea.content;
-  publicArea: TimelineArea = TimelineArea.content;
   TimelineArea = TimelineArea;
+  isNumberQuestion = isNumberQuestion;
 
   dragging = false;
   dragOptions = {
@@ -485,6 +477,10 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     disabled: false,
     ghostClass: 'ghost',
   };
+
+  formData: QuestionForm = this.getEmptyQuestion();
+
+  TimerEntity = TimerEntity;
 
   get QuestionTypeList(): QuestionType[] {
     return this.questionnaireType === QuestionnaireType.QUIZ
@@ -496,18 +492,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     return QuizQuestionType.includes(this.formData.questionType);
   }
 
-  get correctFormAnswer(): Hierarchy | undefined {
-    return this.formData.answers.find((item) => item.parameter.isCorrect);
-  }
-
-  set correctFormAnswer(value: Hierarchy | undefined) {
-    this.formData.answers.forEach((item) => (item.parameter.isCorrect = false));
-    if (value) {
-      value.parameter.isCorrect = true;
-    }
-  }
-
-  get formAnswers(): Hierarchy[] {
+  get formAnswers(): Answer[] {
     if (
       this.formData.questionType === QuestionType.MULTIPLECHOICE ||
       this.formData.questionType === QuestionType.SINGLECHOICE
@@ -521,28 +506,60 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     return QuestionnaireType.SURVEY;
   }
 
+  get dependencyQuestion(): Question | undefined {
+    return this.questions.find(
+      (item) => item.id === this.formData.dependenceQuestionId
+    );
+  }
+
+  get dependencyAnswers(): Answer[] {
+    return this.dependencyQuestion?.answers ?? [];
+  }
+
   dependencyIsVoteType(): boolean {
-    const dependencyQuestionType = this.questions.find(
-      (item) => item.question.id === this.formData.question.parameter.dependency
-    )?.questionType;
-    if (dependencyQuestionType)
-      return (
-        getQuestionResultStorageFromQuestionType(dependencyQuestionType) ===
-        QuestionResultStorage.VOTING
-      );
+    const dependencyQuestionType = this.dependencyQuestion?.questionType;
+    if (dependencyQuestionType) return isAnswerQuestion(dependencyQuestionType);
     return false;
   }
 
-  questionCash!: cashService.SimplifiedCashEntry<Hierarchy[]>;
-  hierarchyCash!: cashService.SimplifiedCashEntry<Hierarchy[]>;
+  /**
+   * Answers of moderators (tests) only count if the task includes them.
+   */
+  get countedChoices(): Choice[] {
+    return filterCounted(this.choices, this.task);
+  }
+
+  get countedTrackingResult(): TaskParticipantIterationStep[] {
+    return filterCounted(this.trackingResult, this.task);
+  }
+
+  /**
+   * Result of the edited question (stored version), or of all questions if a new question is edited.
+   */
+  get questionResult(): QuestionResult[] {
+    const question = this.questions.find(
+      (item) => item.id && item.id === this.formData.id
+    );
+    if (question)
+      return quizService.getQuestionResult(question, this.countedChoices);
+    return quizService.getQuestionsResult(this.questions, this.countedChoices);
+  }
+
+  get detailVotingResult(): QuestionResult[] {
+    if (this.countedTrackingResult.length > 0 && this.questions.length > 0) {
+      return quizService.getCorrectnessResults(
+        this.questions,
+        this.countedTrackingResult
+      );
+    }
+    return this.questionResult;
+  }
+
+  questionCash!: quizService.QuestionsCashEntry;
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     this.deregisterAll();
     this.task = null;
-    cashService.deregisterAllGet(this.updateTask);
-    cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateHierarchy);
-    cashService.deregisterAllGet(this.updateFinalResult);
     taskService.registerGetTaskById(this.taskId, this.updateTask);
     this.questionCash = quizService.registerGetQuestions(
       this.taskId,
@@ -550,23 +567,12 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       EndpointAuthorisationType.MODERATOR,
       20
     );
-    this.hierarchyCash = quizService.registerGetList(
+    quizService.registerGetTaskChoices(
       this.taskId,
-      'all',
-      this.updateHierarchy,
+      this.updateChoices,
       EndpointAuthorisationType.MODERATOR,
-      60 * 60
+      20
     );
-  }
-
-  updateHierarchy(hierarchyList: Hierarchy[]): void {
-    this.possibleAnswers = hierarchyList;
-  }
-
-  @Watch('publicQuestion', { immediate: true })
-  async onPublicQuestionChanged(): Promise<void> {
-    /*if (this.publicQuestion && !this.editQuestion)
-      this.editQuestion = this.publicQuestion;*/
   }
 
   async changePublicScreen(
@@ -575,109 +581,52 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   ): Promise<void> {
     if (this.task) {
       const task = this.task;
-      const activeQuestion = publicQuestion?.question.id;
-      task.parameter['activeQuestion'] = activeQuestion ? activeQuestion : null;
+      task.activeQuestionId = publicQuestion?.id ?? null;
       task.parameter['activeArea'] = area;
-      const updateData = { ...convertToSaveVersion(task) };
-      await taskService.putTask(updateData);
+      await taskService.putTask({
+        ...convertToSaveVersion(task),
+        activeQuestionId: task.activeQuestionId,
+      });
     }
   }
 
   setFormData(question: Question): void {
-    if (!question.question.description) question.question.description = '';
-    if (!question.question.parameter.explanation)
-      question.question.parameter.explanation = '';
     this.formData = {
-      questionType: getQuestionTypeFromHierarchy(question.question),
-      question: Object.assign({}, question.question),
-      answers: question.answers.map((answer) => Object.assign({}, answer)),
+      ...question,
+      description: question.description ?? '',
+      explanation: question.explanation ?? '',
+      answers: question.answers.map((answer) => {
+        return { ...answer };
+      }),
+      correctValue: parseNumber(question.correctAnswer),
     };
-    if (!this.formData.question.parameter.dependency) {
-      this.formData.question.parameter.dependency = null;
-      this.formData.question.parameter.dependenceValue = null;
+    if (!this.formData.dependenceQuestionId) {
+      this.formData.dependenceQuestionId = null;
+      this.formData.dependenceAnswer = null;
     }
-    if (Object.hasOwn(question.question.parameter, 'hasAnswer'))
-      this.hasAnswer = question.question.parameter.hasAnswer;
+    this.hasAnswer = question.hasCorrectAnswer;
   }
 
   handleOrderChange(): void {
     this.dragging = false;
-    this.formData.answers.forEach((answer) => {
-      answer.order = this.formData.answers.indexOf(answer);
+    this.formData.answers.forEach((answer, index) => {
+      answer.order = index;
     });
   }
 
   @Watch('editQuestion', { immediate: true })
   async onEditQuestionChanged(): Promise<void> {
-    this.votes = [];
     if (this.editQuestion) this.setFormData(this.editQuestion);
-  }
-
-  @Watch('formData', { immediate: true })
-  async onFormDataChanged(
-    newValue: Question,
-    oldValue: Question
-  ): Promise<void> {
-    const oldQuestionResultStorage = oldValue
-      ? getQuestionResultStorageFromQuestionType(oldValue.questionType)
-      : null;
-    const newQuestionResultStorage = getQuestionResultStorageFromQuestionType(
-      newValue.questionType
-    );
-    if (
-      newQuestionResultStorage !== oldQuestionResultStorage ||
-      newValue?.question?.id !== oldValue?.question?.id
-    ) {
-      cashService.deregisterAllGet(this.updateParentVotes);
-      cashService.deregisterAllGet(this.updateVotes);
-      cashService.deregisterAllGet(this.updateHierarchyResult);
-      if (newValue?.question?.id) {
-        if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          quizService.registerGetHierarchyResultDetail(
-            newValue.question.id,
-            this.updateVotes,
-            EndpointAuthorisationType.MODERATOR,
-            20
-          );
-        } else {
-          quizService.registerGetList(
-            this.taskId,
-            newValue.question.id,
-            this.updateHierarchyResult,
-            EndpointAuthorisationType.MODERATOR,
-            20
-          );
-        }
-      } else {
-        quizService.registerGetParentResult(
-          this.taskId,
-          this.updateParentVotes,
-          EndpointAuthorisationType.MODERATOR,
-          20
-        );
-      }
-    }
-  }
-
-  updateHierarchyResult(answers: Hierarchy[]): void {
-    this.votes = quizService.getHierarchyResult(
-      answers,
-      this.formData.question.parameter?.correctValue
-    );
-  }
-
-  updateVotes(votes: VoteResult[]): void {
-    this.votes = votes;
   }
 
   @Watch('formData.questionType', { immediate: true })
   async onQuestionTypeChanged(): Promise<void> {
     if (this.formData.questionType === QuestionType.SINGLECHOICE) {
       const correctAnswers = this.formData.answers.filter(
-        (item) => item.parameter.isCorrect
+        (item) => item.isCorrect
       );
       for (let i = 1; i < correctAnswers.length; i++) {
-        correctAnswers[i].parameter.isCorrect = false;
+        correctAnswers[i].isCorrect = false;
       }
     }
 
@@ -685,25 +634,19 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       this.formData.questionType === QuestionType.NUMBER ||
       this.formData.questionType === QuestionType.SLIDER
     ) {
-      if (!this.formData.question.parameter.minValue)
-        this.formData.question.parameter.minValue = 0;
-      if (!this.formData.question.parameter.maxValue)
-        this.formData.question.parameter.maxValue = 100;
+      if (!this.formData.minValue) this.formData.minValue = 0;
+      if (!this.formData.maxValue) this.formData.maxValue = 100;
     } else if (this.formData.questionType === QuestionType.RATING) {
-      delete this.formData.question.parameter.minValue;
-      if (
-        !this.formData.question.parameter.maxValue ||
-        this.formData.question.parameter.maxValue > 10
-      )
-        this.formData.question.parameter.maxValue = 10;
+      this.formData.minValue = null;
+      if (!this.formData.maxValue || this.formData.maxValue > 10)
+        this.formData.maxValue = 10;
     } else {
-      delete this.formData.question.parameter.maxValue;
-      delete this.formData.question.parameter.minValue;
+      this.formData.maxValue = null;
+      this.formData.minValue = null;
     }
 
     if (
-      getQuestionResultStorageFromQuestionType(this.formData.questionType) ===
-        QuestionResultStorage.VOTING &&
+      isAnswerQuestion(this.formData.questionType) &&
       this.formData.answers.length == 0
     ) {
       this.addAnswer();
@@ -711,43 +654,30 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     }
   }
 
-  correctCheckboxChanged(answer: Hierarchy): void {
+  correctCheckboxChanged(answer: Answer): void {
     if (
       this.formData.questionType === QuestionType.SINGLECHOICE &&
-      answer.parameter.isCorrect
+      answer.isCorrect
     ) {
-      this.correctFormAnswer = answer;
+      this.formData.answers.forEach(
+        (item) => (item.isCorrect = item === answer)
+      );
     }
   }
 
-  get chartHeight(): number {
-    return this.votes.length * 13;
-  }
-
-  hasParticipantOption(item: Hierarchy): boolean {
+  hasParticipantOption(item: Question): boolean {
     if (!this.publicTask || this.publicTask.id !== this.taskId) return false;
     if (this.publicQuestion && this.moderatedQuestionFlow)
-      return item.id === this.publicQuestion.question.id;
+      return item.id === this.publicQuestion.id;
     return false;
   }
 
-  formData: Question = this.getEmptyQuestion();
-  votes: VoteResult[] = [];
-
-  TimerEntity = TimerEntity;
-
   get editQuestionIndex(): number {
     const index = this.questions.findIndex(
-      (question) => question.question.id === this.formData.question.id
+      (question) => question.id === this.formData.id
     );
     if (index >= 0) return index + 1;
     return this.questions.length + 1;
-  }
-
-  set editQuestionIndex(index: number) {
-    index = index - 1;
-    if (index < this.questions.length) this.setFormData(this.questions[index]);
-    else this.setupEmptyQuestion();
   }
 
   setupEmptyQuestion(): void {
@@ -767,148 +697,134 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   addAnswer(): void {
     this.formData.answers.push(
-      this.getEmptyHierarchy(this.formData.answers.length, true)
+      this.getEmptyAnswer(this.formData.answers.length)
     );
   }
 
-  deleteAnswer(answer: Hierarchy): void {
-    if (answer.id) {
-      quizService.deleteHierarchy(answer.id);
-      const index = this.possibleAnswers.findIndex(
-        (item) => item.id === answer.id
-      );
-      if (index > -1) this.possibleAnswers.splice(index, 1);
-    }
+  async deleteAnswer(answer: Answer): Promise<void> {
+    if (answer.id && !(await quizService.deleteAnswer(answer.id))) return;
     const index = this.formData.answers.indexOf(answer);
     this.formData.answers.splice(index, 1);
     this.handleOrderChange();
   }
 
+  /**
+   * Data of the edited question for saving (without answer options).
+   */
+  getQuestionSaveData(): Partial<Question> {
+    const data = this.formData;
+    return {
+      title: data.title,
+      description: data.description,
+      explanation: data.explanation,
+      questionType: data.questionType,
+      hasCorrectAnswer: this.hasAnswer,
+      correctAnswer:
+        isNumberQuestion(data.questionType) && data.correctValue !== null
+          ? `${data.correctValue}`
+          : null,
+      minValue: data.minValue,
+      maxValue: data.maxValue,
+      dependenceQuestionId: data.dependenceQuestionId,
+      dependenceAnswer: data.dependenceQuestionId
+        ? data.dependenceAnswer
+        : null,
+      order: data.order,
+      image: data.image,
+      link: data.link,
+      parameter: data.parameter,
+    };
+  }
+
+  getAnswerSaveData(answer: Answer): Partial<Answer> {
+    return {
+      title: answer.title,
+      isCorrect: answer.isCorrect,
+      order: answer.order,
+      image: answer.image,
+      link: answer.link,
+      parameter: answer.parameter,
+    };
+  }
+
   async saveQuestion(): Promise<void> {
-    this.formData.question.parameter.questionType = this.formData.questionType;
-    this.formData.question.parameter.hasAnswer = this.hasAnswer;
-    if (this.formData.question.id) {
-      await quizService.putHierarchy(this.formData.question);
-      if (
-        getQuestionResultStorageFromQuestionType(this.formData.questionType) ===
-        QuestionResultStorage.VOTING
-      ) {
-        this.formData.answers.forEach((answer) => {
-          if (answer.id) {
-            if (answer.description) answer.keywords = answer.description;
-            quizService.putHierarchy(answer);
-            const index = this.possibleAnswers.findIndex(
-              (item) => item.id === answer.id
-            );
-            this.possibleAnswers[index].keywords = answer.keywords;
-            this.possibleAnswers[index].description = answer.description;
-          } else {
-            answer.parentId = this.formData.question.id;
-            quizService
-              .postHierarchy(this.taskId, {
-                parentId: answer.parentId,
-                keywords: answer.description ?? answer.keywords,
-                description: answer.description,
-                link: answer.link,
-                image: answer.image,
-                parameter: answer.parameter,
-                order: answer.order,
-              })
-              .then((hierarchy) => {
-                answer.id = hierarchy.id;
-                this.possibleAnswers.push(hierarchy);
+    const questionId = this.formData.id;
+    const hasAnswers = isAnswerQuestion(this.formData.questionType);
+    if (questionId) {
+      await quizService.putQuestion({
+        ...this.getQuestionSaveData(),
+        id: questionId,
+      });
+      if (hasAnswers) {
+        await Promise.all(
+          this.formData.answers.map(async (answer) => {
+            if (answer.id) {
+              await quizService.putAnswer({
+                ...this.getAnswerSaveData(answer),
+                id: answer.id,
               });
-          }
-        });
-        this.questionCash.refreshData();
+            } else {
+              const newAnswer = await quizService.postAnswer(
+                questionId,
+                this.getAnswerSaveData(answer)
+              );
+              answer.id = newAnswer.id;
+              answer.questionId = questionId;
+            }
+          })
+        );
       } else if (
         this.editQuestion &&
-        getQuestionResultStorageFromQuestionType(
-          this.editQuestion.questionType
-        ) === QuestionResultStorage.VOTING
+        isAnswerQuestion(this.editQuestion.questionType)
       ) {
         for (const answer of this.editQuestion.answers) {
           if (answer.id) {
-            await quizService.deleteHierarchy(
+            await quizService.deleteAnswer(
               answer.id,
               EndpointAuthorisationType.MODERATOR,
               false
             );
-            const index = this.possibleAnswers.findIndex(
-              (item) => item.id === answer.id
-            );
-            if (index > -1) this.possibleAnswers.splice(index, 1);
           }
         }
+        this.formData.answers = [];
       }
+      this.questionCash.refreshData();
       this.editQuestion = {
-        questionType: this.formData.questionType,
-        question: Object.assign({}, this.formData.question),
-        answers: this.formData.answers.map((answer) =>
-          Object.assign({}, answer)
-        ),
+        ...this.formData,
+        answers: this.formData.answers.map((answer) => {
+          return { ...answer };
+        }),
       };
     } else {
-      if (this.formData.question.order === null)
-        this.formData.question.order = this.questions.length;
-      const question = await quizService.postHierarchy(this.taskId, {
-        keywords: this.formData.question.keywords,
-        description: this.formData.question.description,
-        link: this.formData.question.link,
-        image: this.formData.question.image,
-        parameter: this.formData.question.parameter,
-        order: this.formData.question.order,
+      await quizService.postQuestion(this.taskId, {
+        ...this.getQuestionSaveData(),
+        answers: hasAnswers
+          ? this.formData.answers.map((answer) =>
+              this.getAnswerSaveData(answer)
+            )
+          : [],
       });
-      this.formData.question.id = question.id;
-      if (
-        getQuestionResultStorageFromQuestionType(this.formData.questionType) ===
-        QuestionResultStorage.VOTING
-      ) {
-        for (const answer of this.formData.answers) {
-          answer.parentId = question.id;
-          await quizService
-            .postHierarchy(this.taskId, {
-              parentId: answer.parentId,
-              keywords: answer.description ?? answer.keywords,
-              description: answer.description,
-              link: answer.link,
-              image: answer.image,
-              parameter: answer.parameter,
-              order: answer.order,
-            })
-            .then((hierarchy) => {
-              this.possibleAnswers.push(hierarchy);
-            });
-        }
-        this.questionCash.refreshData().then(() => {
-          this.setupEmptyQuestion();
-        });
-      } else {
-        this.questionCash.refreshData().then(() => {
-          this.setupEmptyQuestion();
-        });
-      }
+      this.questionCash.refreshData().then(() => {
+        this.setupEmptyQuestion();
+      });
     }
   }
 
   deleteQuestion(): void {
-    if (this.formData.question.id) {
-      quizService
-        .deleteHierarchy(this.formData.question.id)
-        .then((result) => {
-          if (result) {
-            this.questionCash.refreshData();
-            this.setupEmptyQuestion();
-          }
-        });
+    if (this.formData.id) {
+      quizService.deleteQuestion(this.formData.id).then((result) => {
+        if (result) {
+          this.questionCash.refreshData();
+          this.setupEmptyQuestion();
+        }
+      });
     }
   }
 
   cloneQuestion(): void {
-    if (this.formData.question.id) {
-      quizService.clone(this.formData.question.id).then(() => {
+    if (this.formData.id) {
+      quizService.cloneQuestion(this.formData.id).then(() => {
         this.questionCash.refreshData();
-        this.hierarchyCash.refreshData();
       });
     }
   }
@@ -960,42 +876,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.initPublicQuestion();
   }
 
-  questionHierarchy: Hierarchy[] = [];
-  updateQuestions(items: Hierarchy[]): void {
-    this.questionHierarchy = items;
-    const questions = quizService.convertToQuestions(items);
-    const deletedQuestions = this.questions
-      .filter((qOld) => {
-        return !questions.find((qNew) => qNew.question.id === qOld.question.id);
-      })
-      .map((q) => q.question.id as string);
-    this.deregisterGetAnswers(deletedQuestions);
-    const newQuestions = questions.filter((qNew) => {
-      return !this.questions.find(
-        (qOld) => qNew.question.id === qOld.question.id
-      );
-    });
-    const oldQuestions = questions.filter((qNew) => {
-      return this.questions.find(
-        (qOld) => qNew.question.id === qOld.question.id
-      );
-    });
-    for (const oldQuestion of oldQuestions) {
-      const savedQuestion = this.questions.find(
-        (item) => item.question.id === oldQuestion.question.id
-      );
-      if (savedQuestion) oldQuestion.answers = savedQuestion.answers;
-    }
+  updateQuestions(questions: Question[]): void {
     this.questions = questions;
-    newQuestions.forEach(async (question) => {
-      quizService.registerGetList(
-        this.taskId,
-        question.question.id,
-        this.updateAnswers,
-        EndpointAuthorisationType.MODERATOR,
-        60
-      );
-    });
     if (this.initQuestion) {
       this.initPublicQuestion();
       if (this.questions.length === 0) this.setupEmptyQuestion();
@@ -1004,106 +886,20 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.initQuestion = false;
   }
 
-  trackingResult: TaskParticipantIterationStep[] = [];
+  updateChoices(choices: Choice[]): void {
+    this.choices = choices;
+  }
+
   updateFinalResult(result: TaskParticipantIterationStep[]): void {
     this.trackingResult = result;
   }
 
-  updateParentVotes(votes: VoteResult[]): void {
-    if (!this.formData?.question?.id) {
-      this.votes = quizService.getParentResult(
-        votes,
-        this.questionHierarchy
-      );
-    }
-  }
-
-  get detailVotingResult(): VoteResult[] {
-    if (this.trackingResult.length > 0 && this.questions.length > 0) {
-      const result: VoteResult[] = [];
-      for (const step of this.trackingResult) {
-        const question = this.questions.find(
-          (q) => q.question.id === step.ideaId
-        );
-        if (question) {
-          const idea = { ...question.question };
-          idea.parameter = { ...idea.parameter };
-          idea.parameter.isCorrect =
-            step.state === TaskParticipantIterationStepStatesType.CORRECT;
-          const exists = result.find(
-            (exist) =>
-              exist.idea.id === idea.id &&
-              exist.idea.parameter.isCorrect === idea.parameter.isCorrect
-          );
-          if (exists) exists.countParticipant++;
-          else {
-            result.push({
-              idea: idea,
-              ratingSum: 1,
-              detailRatingSum: 1,
-              countParticipant: 1,
-              avatarList: [],
-            });
-          }
-        }
-      }
-      return result;
-    }
-    return this.votes;
-  }
-
   initPublicQuestion(): void {
-    const activeQuestionId = this.task?.parameter?.activeQuestion;
+    const activeQuestionId = this.task?.activeQuestionId;
     const publicQuestion: Question | undefined = this.questions.find(
-      (question) => question.question.id === activeQuestionId
+      (question) => question.id === activeQuestionId
     );
     if (publicQuestion) this.publicQuestion = publicQuestion;
-  }
-
-  deregisterGetAnswers(questions: string[] | null = null): void {
-    if (!questions)
-      questions = this.questions
-        .filter((q) => q.question.id)
-        .map((q) => q.question.id as string);
-    questions.forEach(async (question) => {
-      quizService.deregisterGetList(
-        this.taskId,
-        question,
-        this.updateAnswers
-      );
-    });
-  }
-
-  async updateAnswers(
-    answers: Hierarchy[],
-    questionId: string | null
-  ): Promise<void> {
-    if (questionId) {
-      const question = this.questions.find(
-        (question) => question.question.id === questionId
-      );
-      if (question) {
-        const questionResultStorage: QuestionResultStorage =
-          getQuestionResultStorageFromQuestionType(question.questionType);
-        if (questionResultStorage === QuestionResultStorage.VOTING) {
-          const changes = question.answers.length !== answers.length;
-          answers.forEach((item) => {
-            if (!item.description) item.description = item.keywords;
-          });
-          await until(
-            () =>
-              answers.filter((item) => item.imageTimestamp && !item.image)
-                .length === 0
-          );
-          question.answers = answers;
-          if (changes && question === this.editQuestion) {
-            this.setFormData(this.editQuestion);
-          }
-        } else {
-          //
-        }
-      }
-    }
   }
 
   @Watch('task.topicId', { immediate: true })
@@ -1162,41 +958,46 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     }
   }
 
-  getEmptyHierarchy(
-    order = this.questions.length,
-    forAnswer = false
-  ): Hierarchy {
+  getEmptyAnswer(order: number): Answer {
     return {
       id: null,
-      parentId: null,
-      keywords: '',
-      description: '',
-      link: null,
-      image: null,
-      timestamp: null,
-      imageTimestamp: null,
-      parameter: forAnswer
-        ? { isCorrect: false }
-        : {
-            questionType: QuestionType.MULTIPLECHOICE,
-            dependency: null,
-            dependenceValue: null,
-          },
+      questionId: null,
+      title: '',
+      isCorrect: false,
       order: order,
-      isOwn: false,
-      childCount: 0,
-      avatar: null,
+      mediaId: null,
+      image: null,
+      link: null,
+      parameter: {},
     };
   }
 
-  getEmptyQuestion(): Question {
-    const answers: Hierarchy[] = [];
+  getEmptyQuestion(): QuestionForm {
+    const answers: Answer[] = [];
     for (let index = 0; index < this.answerCount; index++) {
-      answers.push(this.getEmptyHierarchy(index, true));
+      answers.push(this.getEmptyAnswer(index));
     }
     return {
+      id: null,
+      taskId: this.taskId ?? null,
+      title: '',
+      description: '',
+      hint: null,
+      explanation: '',
       questionType: QuestionType.MULTIPLECHOICE,
-      question: this.getEmptyHierarchy(),
+      hasCorrectAnswer: this.hasAnswer,
+      correctAnswer: null,
+      correctValue: null,
+      dependenceQuestionId: null,
+      dependenceAnswer: null,
+      minValue: null,
+      maxValue: null,
+      points: null,
+      order: this.questions.length,
+      mediaId: null,
+      image: null,
+      link: null,
+      parameter: {},
       answers: answers,
     };
   }
@@ -1204,26 +1005,21 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateTask);
     cashService.deregisterAllGet(this.updateTopic);
-    cashService.deregisterAllGet(this.updateVotes);
-    cashService.deregisterAllGet(this.updateAnswers);
-    cashService.deregisterAllGet(this.updateHierarchyResult);
+    cashService.deregisterAllGet(this.updateChoices);
     cashService.deregisterAllGet(this.updatePublicTask);
     cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateHierarchy);
     cashService.deregisterAllGet(this.updateFinalResult);
-    cashService.deregisterAllGet(this.updateParentVotes);
   }
 
   unmounted(): void {
     this.deregisterAll();
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
-  async dragDone(list: any[]): Promise<void> {
+  async dragDone(list: Question[]): Promise<void> {
     list.forEach((question, index) => {
-      if (question.question.id) {
-        question.question.order = index;
-        quizService.putHierarchy(question.question);
+      if (question.id) {
+        question.order = index;
+        quizService.putQuestion({ id: question.id, order: index });
       }
     });
   }

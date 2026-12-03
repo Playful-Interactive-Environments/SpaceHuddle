@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\LevelTrace;
 
 use App\Action\Base\AuthorisationActionTrait;

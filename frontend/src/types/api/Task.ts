@@ -1,5 +1,6 @@
 import TaskType from '@/types/enum/TaskType';
 import TaskStates from '@/types/enum/TaskStates';
+import ViewType from '@/types/enum/ViewType';
 import { Module } from '@/types/api/Module';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -8,6 +9,26 @@ export interface Dependency {
   start: number;
   duration: number;
 }
+
+/**
+ * Input of a task (row of task_input).
+ * type: TASK (ideas of a task), VOTE (voting result), SELECTION (ideas of a selection task)
+ * or HIERARCHY (sub ideas of the category idea ideaId; taskId is the task of the category).
+ */
+export interface TaskInput {
+  id?: string;
+  taskId: string | null;
+  ideaId: string | null;
+  maxCount: number | null;
+  filter: string[];
+  order: string | null;
+  type: keyof typeof ViewType;
+}
+
+/**
+ * Input entry of a create / update request (the type is derived by the backend).
+ */
+export type TaskInputForSave = Omit<TaskInput, 'type'>;
 
 export interface Task {
   id: string;
@@ -21,12 +42,21 @@ export interface Task {
   keywords: string;
   parameter: any;
   order: number;
+  isActive: boolean;
+  // derived from isActive (see convertTaskFromApi)
   state: TaskStates;
   remainingTime: number | null;
   syncPublicParticipant: boolean;
   modules: Module[];
+  input: TaskInput[];
   participantCount: number;
-  dependency: Dependency;
+  dependence: Dependency;
+  // user whose idea filter is synchronised with the public screen
+  activeUserId: string | null;
+  activeModuleId: string | null;
+  activeQuestionId: string | null;
+  // do the data of moderators (tests) count in results and statistics?
+  includeModerator: boolean;
 }
 
 export interface TaskForSaveAction {
@@ -41,7 +71,11 @@ export interface TaskForSaveAction {
   state: TaskStates;
   remainingTime: number | null;
   modules: string[];
-  dependency: Dependency;
+  input: TaskInputForSave[];
+  dependence: Dependency;
+  activeUserId: string | null;
+  activeQuestionId: string | null;
+  includeModerator: boolean;
 }
 
 export interface TaskSettingsData {
@@ -54,86 +88,31 @@ export interface TaskSettingsData {
 
 /**
  * Convert a task of the API v2 to the task used in the frontend.
- * v2 stores references as columns / rows (input, active question, sync user) and uses isActive / dependence.
- * The frontend keeps the former representation in parameter (input, selectionId, activeQuestion, syncUserId).
+ * The frontend uses the state (TaskStates) of a task, the API stores isActive
+ * (former states READ_ONLY / DONE are kept in parameter.v1State).
  */
 export const convertTaskFromApi = (task: any): Task => {
   if (!task || typeof task !== 'object' || !task.id) return task;
-  const parameter =
-    task.parameter && !Array.isArray(task.parameter) ? task.parameter : {};
-  if (Array.isArray(task.input)) {
-    parameter.input = task.input.map((input: any) => {
-      return {
-        id: input.id,
-        view: {
-          type: input.type ?? 'TASK',
-          id: input.type === 'HIERARCHY' ? input.ideaId : input.taskId,
-        },
-        maxCount: input.maxCount,
-        filter: input.filter ?? [],
-        order: input.order,
-      };
-    });
-  }
-  // v2: a selection is a task of type SELECTION, its ideas are stored per task
-  if (`${task.taskType}`.toLowerCase() === TaskType.SELECTION)
-    parameter.selectionId = task.id;
-  if (task.activeQuestionId !== undefined)
-    parameter.activeQuestion = task.activeQuestionId;
-  if (task.activeUserId) parameter.syncUserId = task.activeUserId;
-  task.parameter = parameter;
   if (task.isActive !== undefined && task.state === undefined) {
     task.state = task.isActive
       ? TaskStates.ACTIVE
-      : parameter.v1State
-      ? (parameter.v1State as string).toUpperCase()
+      : task.parameter?.v1State
+      ? (task.parameter.v1State as string).toUpperCase()
       : TaskStates.WAIT;
   }
-  if (task.dependence && !task.dependency) task.dependency = task.dependence;
   return task as Task;
 };
 
 /**
- * Convert task data of the frontend to the request of the API v2 (see convertTaskFromApi).
+ * Convert task data of the frontend to the request of the API v2 (state -> isActive, see convertTaskFromApi).
  */
-export const convertTaskToApi = (data: any): any => {
+export const convertTaskToApi = (
+  data: Partial<TaskForSaveAction>
+): Partial<TaskForSaveAction> & { isActive?: boolean } => {
   if (!data || typeof data !== 'object') return data;
-  const result: any = { ...data };
-  if (data.parameter && typeof data.parameter === 'object') {
-    const parameter = { ...data.parameter };
-    if ('input' in parameter) {
-      result.input = (parameter.input ?? []).map((input: any) => {
-        const isHierarchy = input.view?.type === 'HIERARCHY';
-        return {
-          id: input.id,
-          taskId: isHierarchy ? null : input.view?.id,
-          ideaId: isHierarchy ? input.view?.id : null,
-          maxCount: input.maxCount,
-          filter: input.filter,
-          order: input.order,
-        };
-      });
-      delete parameter.input;
-    }
-    delete parameter.selectionId;
-    if ('activeQuestion' in parameter) {
-      result.activeQuestionId = parameter.activeQuestion ?? null;
-      delete parameter.activeQuestion;
-    }
-    if ('syncUserId' in parameter) {
-      result.activeUserId = parameter.syncUserId ?? null;
-      delete parameter.syncUserId;
-    }
-    result.parameter = parameter;
-  }
-  if ('state' in data) {
-    result.isActive = data.state === TaskStates.ACTIVE;
-    delete result.state;
-  }
-  if ('dependency' in data) {
-    result.dependence = data.dependency;
-    delete result.dependency;
-  }
+  const { state, ...result } = data;
+  if ('state' in data)
+    return { ...result, isActive: state === TaskStates.ACTIVE };
   return result;
 };
 
@@ -147,7 +126,8 @@ export const convertToSaveVersion = (task: Task): TaskForSaveAction => {
     parameter: task.parameter,
     order: task.order,
     state: task.state,
-    dependency: task.dependency,
+    dependence: task.dependence,
     remainingTime: task.remainingTime,
+    includeModerator: task.includeModerator,
   } as TaskForSaveAction;
 };

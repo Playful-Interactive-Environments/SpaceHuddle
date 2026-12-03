@@ -9,8 +9,7 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Level\Data\LevelData;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -40,6 +39,7 @@ class LevelRepository implements RepositoryInterface
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -51,26 +51,29 @@ class LevelRepository implements RepositoryInterface
             $authorisation_conditions = ["OR" => [
                 "level.participant_id" => $authorisation->id,
                 "level.is_active" => 1,
-                "level.type" => "game"
+                "level.type" => "game",
             ]];
         }
+
         return $authorisation_conditions;
     }
 
     /**
      * Get entity query.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param LevelData $data Idea data
      */
     protected function addResultProperties(LevelData $data): void
@@ -83,29 +86,34 @@ class LevelRepository implements RepositoryInterface
 
     /**
      * Update a level. Participants may change their own levels and game instances (type game).
+     *
      * @param object|array<string, mixed> $data The level data
      * @return object|null The level
      */
     public function update(object|array $data): ?object
     {
         $this->checkParticipantChange(is_array($data) ? ($data["id"] ?? "") : ($data->id ?? ""));
+
         return $this->genericUpdate($data);
     }
 
     /**
      * Delete a level. Participants may delete their own levels and game instances (type game).
+     *
      * @param string $id Level id
      * @param bool $returnParent Return the parent id
      * @return string|null Parent id
      */
-    public function deleteById(string $id, bool $returnParent = false): string | null
+    public function deleteById(string $id, bool $returnParent = false): ?string
     {
         $this->checkParticipantChange($id);
+
         return $this->genericDeleteById($id, $returnParent);
     }
 
     /**
      * Participants may only change their own levels and shared game instances.
+     *
      * @param string $id Level id
      * @return void
      */
@@ -121,12 +129,13 @@ class LevelRepository implements RepositoryInterface
             ->execute()
             ->fetch("assoc");
         if ($row && $row["type"] !== "game" && $row["participant_id"] !== $authorisation->id) {
-            throw new DomainException("Participants can only change their own levels.");
+            throw new \DomainException("Participants can only change their own levels.");
         }
     }
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -143,6 +152,7 @@ class LevelRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -163,7 +173,8 @@ class LevelRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -175,7 +186,7 @@ class LevelRepository implements RepositoryInterface
             "description",
             "is_active",
             "order",
-            "parameter"
+            "parameter",
         ];
     }
 }

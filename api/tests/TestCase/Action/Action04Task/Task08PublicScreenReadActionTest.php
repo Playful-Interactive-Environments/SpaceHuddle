@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action04Task;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Session\PublicScreenReadAction
  */
 class Task08PublicScreenReadActionTest extends TestCase
 {
@@ -58,7 +56,6 @@ class Task08PublicScreenReadActionTest extends TestCase
      */
     public function testReadPublicScreenInvalidId(): void
     {
-
         $request = $this->createJsonRequest(
             "GET",
             "/session/xxx/public_screen/"

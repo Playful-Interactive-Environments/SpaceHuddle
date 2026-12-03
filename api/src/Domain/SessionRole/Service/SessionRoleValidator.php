@@ -32,6 +32,19 @@ class SessionRoleValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return SessionRoleRepository The repository
+     */
+    protected function getRepository(): SessionRoleRepository
+    {
+        if ($this->repository instanceof SessionRoleRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -49,7 +62,7 @@ class SessionRoleValidator
                 "rule" => function ($value) {
                     return self::isTypeOption($value, SessionRoleType::class);
                 },
-                "message" => "Type: Wrong session role type."
+                "message" => "Type: Wrong session role type.",
             ]);
     }
 
@@ -64,8 +77,8 @@ class SessionRoleValidator
     {
         $this->validateEntity($data);
 
-        //$username = $data["username"];
-        //$this->validateUsername($username);
+        // $username = $data["username"];
+        // $this->validateUsername($username);
     }
 
     /**
@@ -113,8 +126,8 @@ class SessionRoleValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateDeleteOwn(array $data): void
     {
@@ -127,7 +140,7 @@ class SessionRoleValidator
         );
 
         $sessionId = $data["sessionId"];
-        $role = $this->repository->getById($sessionId);
+        $role = $this->getRepository()->getById($sessionId);
         if ($role && strtolower($role->role) != SessionRoleType::FACILITATOR) {
             $result = new ValidationResult();
             $result->addError(
@@ -138,16 +151,15 @@ class SessionRoleValidator
         }
     }
 
-
-
     /**
      * Validate if username exits.
+     *
      * @param string $username Username to be checked.
      * @return void
      */
     private function validateUsername(string $username): void
     {
-        $userId = $this->repository->getUserId($username);
+        $userId = $this->getRepository()->getUserId($username);
         if (is_null($userId)) {
             $result = new ValidationResult();
             $result->addError(
@@ -160,12 +172,13 @@ class SessionRoleValidator
 
     /**
      * Validate if username is own user.
+     *
      * @param string $username Username to be checked.
      * @return void
      */
     private function validateOwnUser(string $username): void
     {
-        if ($this->repository->isOwnUsername($username)) {
+        if ($this->getRepository()->isOwnUsername($username)) {
             $result = new ValidationResult();
             $result->addError(
                 "username",

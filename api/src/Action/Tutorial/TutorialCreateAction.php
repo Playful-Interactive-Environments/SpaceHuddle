@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Tutorial;
 
 use App\Action\Base\AuthorisationActionTrait;

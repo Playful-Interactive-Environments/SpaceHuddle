@@ -4,6 +4,7 @@ namespace App\Domain\Question\Type;
 
 /**
  * Possible question types.
+ *
  * @OA\Schema(
  *   description="possible question types",
  *   type="string",
@@ -23,4 +24,3 @@ class QuestionType
     public const IMAGE = "image";
     public const INFO = "info";
 }
-

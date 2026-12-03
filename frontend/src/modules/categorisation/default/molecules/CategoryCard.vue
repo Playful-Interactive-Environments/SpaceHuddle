@@ -147,7 +147,7 @@
 <script lang="ts">
 import { Prop } from 'vue-property-decorator';
 import { Options, Vue } from 'vue-class-component';
-import { Category } from '@/types/api/Category';
+import { Category, getCategoryColor } from '@/types/api/Category';
 import { Idea } from '@/types/api/Idea';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import * as categorisationService from '@/services/categorisation-service';
@@ -200,7 +200,8 @@ export default class CategoryCard extends Vue {
   }
 
   get categoryColor(): string {
-    if (this.category) return this.category.parameter.color;
+    if (this.category)
+      return getCategoryColor(this.category) ?? 'var(--color-dark-contrast)';
     return 'var(--color-dark-contrast)';
   }
 

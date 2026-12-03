@@ -44,21 +44,21 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
-import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
-import { QuestionType } from '@/modules/information/quiz/types/Question';
+import {
+  QuestionResult,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 import Color from 'colorjs.io';
 import { v4 as uuidv4 } from 'uuid';
 import { delay } from '@/utils/wait';
 import * as themeColors from '@/utils/themeColors';
-import { Hierarchy } from '@/types/api/Hierarchy';
-import { Idea } from '@/types/api/Idea';
-import IdeaSortOrder from '@/types/enum/IdeaSortOrder';
+
+type ResultColumn = 'ratingSum' | 'detailRatingSum' | 'countParticipant';
 
 interface ChartLegend {
   color: string;
   name: string;
-  conditionAnswer: (vote: VoteResult) => boolean;
-  conditionQuestion: (idea: Hierarchy | Idea) => boolean;
+  condition: (result: QuestionResult) => boolean;
 }
 
 @Options({
@@ -69,15 +69,14 @@ interface ChartLegend {
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class QuizResult extends Vue {
-  @Prop({ default: [] }) readonly voteResult!: VoteResult[];
+  @Prop({ default: [] }) readonly results!: QuestionResult[];
   @Prop({ default: false }) readonly update!: boolean;
   @Prop({ default: QuestionType.MULTIPLECHOICE })
   readonly questionType!: QuestionType;
-  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!: string;
+  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!: ResultColumn;
   @Prop({ default: true }) readonly showLegend!: true;
 
   QuestionType = QuestionType;
-  IdeaSortOrder = IdeaSortOrder;
 
   chartData: any = {
     labels: [],
@@ -103,22 +102,10 @@ export default class QuizResult extends Vue {
     if (this.questionType === QuestionType.ORDER) {
       const color1 = new Color(themeColors.getGreenColor());
       const color2 = new Color(themeColors.getRedColor());
-      const minVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (a.idea.order as number) - (b.idea.order as number);
-        else if (b.idea) return 1;
-        return 0;
-      })[0];
-      const min = minVote ? (minVote.idea.order as number) : 0;
-      const maxVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (b.idea.order as number) - (a.idea.order as number);
-        else if (b.idea) return 0;
-        return 1;
-      })[0];
-      const max = maxVote
-        ? (maxVote.idea.order as number)
-        : this.voteResult.length - 1;
+      const orders = this.results.map((result) => result.order);
+      const min = orders.length > 0 ? Math.min(...orders) : 0;
+      const max =
+        orders.length > 0 ? Math.max(...orders) : this.results.length - 1;
       for (let i = min; i <= max; i++) {
         const color = color1.mix(color2, (1 / max) * i, {
           space: 'lch',
@@ -128,8 +115,7 @@ export default class QuizResult extends Vue {
         legend.push({
           color: hexColor,
           name: (i + 1).toString(),
-          conditionAnswer: (vote) => (vote as VoteResultDetail).rating === i,
-          conditionQuestion: () => true,
+          condition: (result) => result.rating === i,
         });
       }
     } else {
@@ -139,8 +125,7 @@ export default class QuizResult extends Vue {
       legend.push({
         color: themeColors.getYellowColor(),
         name: labelResult,
-        conditionAnswer: () => true,
-        conditionQuestion: () => true,
+        condition: () => true,
       });
     }
     return legend;
@@ -150,17 +135,15 @@ export default class QuizResult extends Vue {
     if (this.resultData) {
       this.chartData.labels = this.resultData.labels;
       this.chartData.datasets = this.resultData.datasets;
-      this.checkLabels();
       this.updateChart();
     }
   }
 
-  @Watch('voteResult', { immediate: true })
-  onVoteResultChanged(): void {
+  @Watch('results', { immediate: true })
+  onResultsChanged(): void {
     if (this.resultData) {
       this.chartData.labels = this.resultData.labels;
       this.chartData.datasets = this.resultData.datasets;
-      this.checkLabels();
       this.updateChart();
     }
   }
@@ -197,13 +180,12 @@ export default class QuizResult extends Vue {
   }
 
   get resultData(): any {
-    const ideas = this.voteResult
-      .map((vote) => vote.idea)
+    const items = this.results
       .filter(
         (value, index, self) =>
           self.findIndex((item) => item.id === value.id) === index
       )
-      .sort((a, b) => (a.order as number) - (b.order as number));
+      .sort((a, b) => a.order - b.order);
     const legend = this.legend;
     const rateColors: string[] = [];
     const color1 = new Color(themeColors.getRedColor());
@@ -224,16 +206,12 @@ export default class QuizResult extends Vue {
         backgroundColor:
           this.questionType !== QuestionType.RATING
             ? l.color
-            : ideas.map((idea) => rateColors[parseInt(idea.keywords) - 1]),
-        data: ideas.map((idea) => {
-          const votes = this.voteResult.filter(
-            (item) => item.idea.id === idea.id
+            : items.map((item) => rateColors[parseInt(item.title) - 1]),
+        data: items.map((item) => {
+          const result = this.results.find(
+            (result) => result.id === item.id && l.condition(result)
           );
-          for (const vote of votes) {
-            if (l.conditionQuestion(idea) && l.conditionAnswer(vote))
-              return vote[this.resultColumn];
-          }
-          return 0;
+          return result ? result[this.resultColumn] : 0;
         }),
         borderRadius: {
           topRight: 5,
@@ -247,11 +225,12 @@ export default class QuizResult extends Vue {
       };
     });
     return {
-      labels: ideas.map((idea) => {
-        if (idea.description && this.questionType !== QuestionType.RATING) {
+      labels: items.map((item) => {
+        if (this.questionType !== QuestionType.RATING) {
+          const text = item.description ?? item.title;
           return this.breakString(
             this.$t(
-              `module.information.brainhex.questions.${idea.description
+              `module.information.brainhex.questions.${text
                 .replaceAll('.', '')
                 .replaceAll("'", '')}`
             ),
@@ -259,56 +238,13 @@ export default class QuizResult extends Vue {
           );
         }
         return this.$t(
-          `module.information.brainhex.enum.rating.${idea.keywords
+          `module.information.brainhex.enum.rating.${item.title
             .replaceAll('.', '')
             .replaceAll("'", '')}`
         );
       }),
       datasets: datasets,
     };
-  }
-
-  checkLabels(): void {
-    const labelCorrect = (this as any).$t(
-      'module.information.quiz.publicScreen.chartDataLabelCorrect'
-    );
-    const labelIncorrect = (this as any).$t(
-      'module.information.quiz.publicScreen.chartDataLabelIncorrect'
-    );
-
-    let deleteCorrect;
-    let deleteIncorrect;
-
-    for (let i = 0; i < this.chartData.datasets.length; i++) {
-      if (this.chartData.datasets[i].label == labelCorrect) {
-        let count = 0;
-        for (let j = 0; j < this.chartData.datasets[i].data.length; j++) {
-          if (this.chartData.datasets[i].data[j] > 0) {
-            count++;
-          }
-        }
-        if (count <= 0) {
-          deleteCorrect = i;
-        }
-      }
-      if (this.chartData.datasets[i].label == labelIncorrect) {
-        let count = 0;
-        for (let j = 0; j < this.chartData.datasets[i].data.length; j++) {
-          if (this.chartData.datasets[i].data[j] > 0) {
-            count++;
-          }
-        }
-        if (count <= 0) {
-          deleteCorrect = i;
-        }
-      }
-    }
-    if (deleteCorrect != undefined) {
-      this.chartData.datasets.splice(deleteCorrect, 1);
-    }
-    if (deleteIncorrect != undefined) {
-      this.chartData.datasets.splice(deleteIncorrect, 1);
-    }
   }
 
   lastUpdateCall = '';

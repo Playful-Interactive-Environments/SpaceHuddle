@@ -191,7 +191,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import { PlayStateResult } from '@/modules/playing/findit/organisms/PlayState.vue';
 import * as placeable from '@/types/game/Placeable';
 import * as pixiUtil from '@/utils/pixi';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import * as configParameter from '@/utils/game/configParameter';
 import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
@@ -204,7 +204,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class CollectedState extends Vue {
-  @Prop({ default: null }) readonly level!: Idea | null;
+  @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop() readonly playStateResult!: PlayStateResult;
 

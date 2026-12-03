@@ -9,9 +9,8 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Room\Data\RoomData;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\Task\Data\TaskData;
-use App\Domain\Task\Repository\TaskRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -38,6 +37,7 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -56,8 +56,8 @@ class RoomRepository implements RepositoryInterface
                     "room.is_public" => 1,
                     function ($exp, $q) use ($subQueryMember) {
                         return $exp->exists($subQueryMember);
-                    }
-                ]
+                    },
+                ],
             ];
         } else {
             return [
@@ -68,12 +68,13 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result Query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result Query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
@@ -82,13 +83,14 @@ class RoomRepository implements RepositoryInterface
         $query->select(["*"])
             ->andWhere($authorisation_conditions)
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param RoomData $data Idea data
      */
     protected function addResultProperties(RoomData $data): void
@@ -111,13 +113,14 @@ class RoomRepository implements RepositoryInterface
         ])
             ->innerJoin("task", "room_task.task_id = task.id")
             ->andWhere(["room_id" => $data->id])
-            ->order(["room_task.order" => "ASC"]);
+            ->orderBy(["room_task.order" => "ASC"]);
 
         $data->tasks = $this->fetchList($query, TaskData::class);
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -153,6 +156,7 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Update dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -185,7 +189,7 @@ class RoomRepository implements RepositoryInterface
                     ])
                         ->andWhere([
                             "room_id" => $id,
-                            "task_id" => $taskId
+                            "task_id" => $taskId,
                         ])->execute();
                 } else {
                     $this->queryFactory->newInsert("room_task", [
@@ -200,6 +204,7 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -210,6 +215,7 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Clone the task list of the room. Tasks cloned in the same batch are mapped to their copy.
+     *
      * @param string $oldId Old room id
      * @param string $newId New room id
      * @param string $batchId Clone batch
@@ -238,6 +244,7 @@ class RoomRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -255,7 +262,8 @@ class RoomRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array

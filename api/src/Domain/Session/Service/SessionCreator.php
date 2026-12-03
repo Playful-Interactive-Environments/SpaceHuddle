@@ -6,7 +6,6 @@ use App\Domain\Base\Service\ServiceCreatorTrait;
 
 /**
  * Session create service.
- * @package App\Domain\Session\Service
  */
 class SessionCreator
 {

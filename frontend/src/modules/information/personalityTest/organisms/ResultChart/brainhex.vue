@@ -80,7 +80,7 @@ import { ChartData } from 'chart.js';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import * as themeColors from '@/utils/themeColors';
 import * as cashService from '@/services/cash-service';
-import * as taskParticipantService from '@/services/task-participant-service';
+import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { getResultTypeList } from '@/modules/information/personalityTest/types/ResultType';
 
@@ -134,7 +134,7 @@ export default class ResultChart extends Vue {
   onTaskIdChanged(): void {
     if (this.chartType === ResultChartType.STATISTIC) {
       cashService.deregisterAllGet(this.updateState);
-      taskParticipantService.registerGetList(
+      quizService.registerGetCountedTaskStates(
         this.taskId,
         this.updateState,
         EndpointAuthorisationType.MODERATOR,

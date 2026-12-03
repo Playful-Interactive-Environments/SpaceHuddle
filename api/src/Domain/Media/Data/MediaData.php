@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a room.
+ *
  * @OA\Schema(description="room description")
  */
 class MediaData
 {
     /**
      * The media ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class MediaData
 
     /**
      * Type of the media.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class MediaData
 
     /**
      * Name of the media.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class MediaData
 
     /**
      * Description of the media.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class MediaData
 
     /**
      * Base64 based data of the media.
+     *
      * @var string|null
      * @OA\Property(type="string", format="binary")
      */
@@ -47,6 +53,7 @@ class MediaData
 
     /**
      * Linked data url to the media data.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -54,6 +61,7 @@ class MediaData
 
     /**
      * Time of media storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -61,6 +69,7 @@ class MediaData
 
     /**
      * Creates a new vote.
+     *
      * @param array $data Vote data.
      */
     public function __construct(array $data = [])

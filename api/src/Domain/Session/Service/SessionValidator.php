@@ -30,6 +30,19 @@ final class SessionValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return SessionRepository The repository
+     */
+    protected function getRepository(): SessionRepository
+    {
+        if ($this->repository instanceof SessionRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -46,11 +59,12 @@ final class SessionValidator
             ->add("connectionKey", "custom", [
                 "rule" => function ($value) {
                     if (isset($value)) {
-                        return $this->repository->isConnectionKeyFree($value);
+                        return $this->getRepository()->isConnectionKeyFree($value);
                     }
+
                     return true;
                 },
-                "message" => "NotValid: Connection key is already assigned."
+                "message" => "NotValid: Connection key is already assigned.",
             ]);
     }
 
@@ -72,6 +86,7 @@ final class SessionValidator
 
     /**
      * State update validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -87,7 +102,7 @@ final class SessionValidator
         $sessionId = $data["sessionId"];
         $taskId = $data["taskId"];
         if (isset($taskId)) {
-            $isValid = $this->repository->isPossiblePublicScreenTask($sessionId, $taskId);
+            $isValid = $this->getRepository()->isPossiblePublicScreenTask($sessionId, $taskId);
 
             if (!$isValid) {
                 $result = new ValidationResult();
@@ -102,6 +117,7 @@ final class SessionValidator
 
     /**
      * Export validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -118,7 +134,7 @@ final class SessionValidator
                     "rule" => function ($value) {
                         return self::isTypeOption($value, ExportType::class);
                     },
-                    "message" => "Type: Wrong export type."
+                    "message" => "Type: Wrong export type.",
                 ])
         );
 
@@ -131,6 +147,7 @@ final class SessionValidator
 
     /**
      * Create from template validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */

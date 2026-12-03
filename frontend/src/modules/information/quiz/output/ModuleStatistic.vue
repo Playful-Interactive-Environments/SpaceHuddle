@@ -1,10 +1,10 @@
 <template>
   <QuizResult
-    :voteResult="detailVotingResult"
+    :results="detailVotingResult"
     resultColumn="countParticipant"
     :change="false"
     :questionnaireType="
-      trackingResult.length > 0
+      countedTrackingResult.length > 0
         ? moduleQuestionnaireType
         : QuestionnaireType.SURVEY
     "
@@ -12,23 +12,23 @@
   />
   <Highscore
     v-if="moduleQuestionnaireType !== QuestionnaireType.SURVEY"
-    :tracking-result="trackingResult"
+    :tracking-result="countedTrackingResult"
   />
   <div
     v-for="(question, index) in questions.filter(
       (item) => item.questionType !== QuestionType.INFO
     )"
-    :key="question.question.id"
+    :key="question.id"
   >
     <h2>
       {{ index + 1 }}.
-      {{ question.question.description ?? question.question.keywords }}
+      {{ question.description ?? question.title }}
     </h2>
     <QuizResult
-      :voteResult="getQuestionResult(question.question.id)"
+      :results="getQuestionResult(question)"
       :update="true"
       :questionnaireType="
-        question.question.parameter.hasAnswer
+        question.hasCorrectAnswer
           ? QuestionnaireType.QUIZ
           : QuestionnaireType.SURVEY
       "
@@ -44,13 +44,12 @@ import { Prop, Watch } from 'vue-property-decorator';
 import * as cashService from '@/services/cash-service';
 import * as taskParticipantService from '@/services/task-participant-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
 import * as quizService from '@/services/quiz-service';
-import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import { Hierarchy } from '@/types/api/Hierarchy';
 import {
+  Choice,
   Question,
+  QuestionResult,
   QuestionType,
 } from '@/modules/information/quiz/types/Question';
 import QuizResult from '@/modules/information/quiz/organisms/QuizResult.vue';
@@ -61,153 +60,57 @@ import {
 import { Task } from '@/types/api/Task';
 import * as taskService from '@/services/task-service';
 import Highscore from '@/modules/information/quiz/organisms/Highscore.vue';
-import { Idea } from '@/types/api/Idea';
+import { filterCounted } from '@/utils/moderatorData';
 
 @Options({
   components: { QuizResult, Highscore },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
-  votes: VoteResult[] = [];
   moduleQuestionnaireType: QuestionnaireType = QuestionnaireType.QUIZ;
   QuestionnaireType = QuestionnaireType;
   QuestionType = QuestionType;
   task: Task | null = null;
+  questions: Question[] = [];
+  choices: Choice[] = [];
+  trackingResult: TaskParticipantIterationStep[] = [];
 
-  get detailVotingResult(): VoteResult[] {
-    if (this.trackingResult.length > 0 && this.questions.length > 0) {
-      const result: VoteResult[] = [];
-      for (const step of this.trackingResult) {
-        const question = this.questions.find(
-          (q) => q.question.id === step.ideaId
-        );
-        if (question) {
-          const idea = { ...question.question };
-          idea.parameter = { ...idea.parameter };
-          idea.parameter.isCorrect =
-            step.state === TaskParticipantIterationStepStatesType.CORRECT;
-          const exists = result.find(
-            (exist) =>
-              exist.idea.id === idea.id &&
-              exist.idea.parameter.isCorrect === idea.parameter.isCorrect
-          );
-          if (exists) exists.countParticipant++;
-          else {
-            result.push({
-              idea: idea,
-              ratingSum: 1,
-              detailRatingSum: 1,
-              countParticipant: 1,
-              avatarList: [],
-            });
-          }
-        }
-      }
-      return result;
+  get countedChoices(): Choice[] {
+    return filterCounted(this.choices, this.task);
+  }
+
+  get countedTrackingResult(): TaskParticipantIterationStep[] {
+    return filterCounted(this.trackingResult, this.task);
+  }
+
+  get detailVotingResult(): QuestionResult[] {
+    if (this.countedTrackingResult.length > 0 && this.questions.length > 0) {
+      return quizService.getCorrectnessResults(
+        this.questions,
+        this.countedTrackingResult
+      );
     }
     return [];
   }
 
-  getQuestionResult(id: string): VoteResult[] {
-    const trackingResult = this.trackingResult.filter(
-      (data) => data.ideaId === id
-    );
-    if (trackingResult.length > 0 && this.questions.length > 0) {
-      const question = this.questions.find((q) => q.question.id === id);
-      if (question) {
-        const result: VoteResultDetail[] = [];
-        for (const step of trackingResult) {
-          if (step.parameter.answer) {
-            if (Array.isArray(step.parameter.answer)) {
-              const answerList = step.parameter.answer
-                .map((itemId) =>
-                  this.possibleAnswers.find((idea) => idea.id === itemId)
-                )
-                .filter((item) => item);
-              for (
-                let answerIndex = 0;
-                answerIndex < answerList.length;
-                answerIndex++
-              ) {
-                const answer = answerList[answerIndex];
-                const exists = result.find(
-                  (exist) =>
-                    exist.idea.id === answer.id &&
-                    (question.questionType !== QuestionType.ORDER ||
-                      answerIndex === exist.rating)
-                );
-                if (exists) {
-                  exists.countParticipant++;
-                  exists.detailRatingSum++;
-                  exists.ratingSum++;
-                } else {
-                  result.push({
-                    idea: answer,
-                    ratingSum: 1,
-                    rating: answerIndex,
-                    detailRatingSum: 1,
-                    detailRating: 1,
-                    countParticipant: 1,
-                    avatarList: [],
-                  });
-                }
-              }
-            } else {
-              const answer = this.possibleAnswers.find(
-                (item) =>
-                  item.parentId === id &&
-                  (item.description ?? item.keywords) ===
-                    step.parameter.answer.toString()
-              );
-              if (answer) {
-                answer.parameter.isCorrect =
-                  question.question.parameter.correctValue?.toString() ===
-                  step.parameter.answer.toString();
-                const exists = result.find(
-                  (exist) => exist.idea.id === answer.id
-                );
-                if (exists) {
-                  exists.countParticipant++;
-                  exists.detailRatingSum++;
-                  exists.ratingSum++;
-                } else {
-                  result.push({
-                    idea: answer,
-                    ratingSum: 1,
-                    rating: 1,
-                    detailRatingSum: 1,
-                    detailRating: 1,
-                    countParticipant: 1,
-                    avatarList: [],
-                  });
-                }
-              }
-            }
-          }
-        }
-        return result;
-      }
-    }
-    return [];
+  getQuestionResult(question: Question): QuestionResult[] {
+    return quizService.getQuestionResult(question, this.countedChoices);
   }
 
-  unmounted(): void {
+  deregisterAll(): void {
     cashService.deregisterAllGet(this.updateTask);
     cashService.deregisterAllGet(this.updateFinalResult);
     cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateIdeas);
-    cashService.deregisterAllGet(this.updateHierarchy);
+    cashService.deregisterAllGet(this.updateChoices);
+  }
+
+  unmounted(): void {
+    this.deregisterAll();
   }
 
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
-    cashService.deregisterAllGet(this.updateTask);
-    cashService.deregisterAllGet(this.updateFinalResult);
-    cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateIdeas);
-    cashService.deregisterAllGet(this.updateHierarchy);
+    this.deregisterAll();
     taskService.registerGetTaskById(this.taskId, this.updateTask);
     quizService.registerGetQuestions(
       this.taskId,
@@ -215,22 +118,18 @@ export default class ModuleStatistic extends Vue {
       EndpointAuthorisationType.MODERATOR,
       20
     );
-
     taskParticipantService.registerGetIterationStepFinalList(
       this.taskId,
       this.updateFinalResult,
       EndpointAuthorisationType.MODERATOR,
       20
     );
-
-    quizService.registerGetIdeasForTask(
+    quizService.registerGetTaskChoices(
       this.taskId,
-      null,
-      null,
-      this.updateIdeas
+      this.updateChoices,
+      EndpointAuthorisationType.MODERATOR,
+      20
     );
-
-    quizService.registerGetList(this.taskId, 'all', this.updateHierarchy);
   }
 
   updateTask(task: Task): void {
@@ -246,26 +145,16 @@ export default class ModuleStatistic extends Vue {
     }
   }
 
-  questionHierarchy: Hierarchy[] = [];
-  questions: Question[] = [];
-  updateQuestions(items: Hierarchy[]): void {
-    this.questionHierarchy = items;
-    this.questions = quizService.convertToQuestions(items);
+  updateQuestions(questions: Question[]): void {
+    this.questions = questions;
   }
 
-  trackingResult: TaskParticipantIterationStep[] = [];
   updateFinalResult(result: TaskParticipantIterationStep[]): void {
     this.trackingResult = result;
   }
 
-  ideas: Idea[] = [];
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas;
-  }
-
-  possibleAnswers: Hierarchy[] = [];
-  updateHierarchy(hierarchyList: Hierarchy[]): void {
-    this.possibleAnswers = hierarchyList;
+  updateChoices(choices: Choice[]): void {
+    this.choices = choices;
   }
 }
 </script>

@@ -17,23 +17,25 @@ trait ParticipantTestTrait
     }
 
     /**
-     * Get the first session entry from the database
+     * Get the first session entry from the database.
+     *
      * @return object|null First entry
      */
-    private function getFirstSession() : ?object
+    private function getFirstSession(): ?object
     {
         return $this->getFirstUserSession($this->getUserAccessToken());
     }
 
     /**
-     * Determine access data
+     * Determine access data.
+     *
      * @param string|null $sessionKey Session key of the connecting session
      * @param string $ip IP of the participant device
      * @return object|null json data
      */
     protected function getAccess(
         ?string $sessionKey = null,
-        string $ip = "localhost"
+        string $ip = "localhost",
     ): ?object {
         if (is_null($sessionKey)) {
             $sessionKey = $this->getFirstSessionKey();
@@ -55,7 +57,7 @@ trait ParticipantTestTrait
             "/participant/connect/",
             [
                 "sessionKey" => $sessionKey,
-                "ip" => $ip
+                "ip" => $ip,
             ]
         );
         $response = $this->app->handle($request);
@@ -63,32 +65,36 @@ trait ParticipantTestTrait
         if (is_object($json) and isset($json->participant->id)) {
             TestState::$participantAccess[$cacheKey] = $json;
         }
+
         return $json;
     }
 
     /**
-     * Determine json token
+     * Determine json token.
+     *
      * @param string|null $sessionKey Session key of the connecting session
      * @param string $ip IP of the participant device
      * @return string|null json token
      */
     protected function getAccessToken(
         ?string $sessionKey = null,
-        string $ip = "localhost"
+        string $ip = "localhost",
     ): ?string {
         $json = $this->getAccess($sessionKey, $ip);
         $accessToken = "";
         if (property_exists($json, "token")) {
             $accessToken = $json->token->accessToken;
         }
+
         return $accessToken;
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstBrowserKey() : ?string
+    protected function getFirstBrowserKey(): ?string
     {
         $json = $this->getAccess();
         if (property_exists($json, "participant")) {
@@ -99,10 +105,11 @@ trait ParticipantTestTrait
     }
 
     /**
-     * Determine first topic id
+     * Determine first topic id.
+     *
      * @return string|null json token
      */
-    protected function getFirstTopicId() : ?string
+    protected function getFirstTopicId(): ?string
     {
         $result = $this->getFirstEntity(
             "participant/topics"
@@ -110,52 +117,58 @@ trait ParticipantTestTrait
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstBrainstormingTaskId() : ?string
+    protected function getFirstBrainstormingTaskId(): ?string
     {
         $result = $this->getFirstEntity(
             "participant/tasks",
             condition: [
-                "taskType" => "BRAINSTORMING"
+                "taskType" => "BRAINSTORMING",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first idea id
+     * Determine first idea id.
+     *
      * @return string|null json token
      */
-    protected function getFirstIdeaId() : ?string
+    protected function getFirstIdeaId(): ?string
     {
         // v2: ideas are read and created per task (topic level endpoints were removed)
         $taskId = $this->getFirstBrainstormingTaskId();
         $result = $this->getFirstEntity(
             "task/$taskId/ideas",
             [
-                "keywords" => "php unit test idea"
+                "keywords" => "php unit test idea",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first vote id
+     * Determine first vote id.
+     *
      * @return string|null json token
      */
-    protected function getFirstVotingTaskId() : ?string
+    protected function getFirstVotingTaskId(): ?string
     {
         // the voting task is created by the moderator (user token), participants can only vote
         $token = $this->getUserAccessToken();
@@ -173,14 +186,16 @@ trait ParticipantTestTrait
             $token,
             ["taskType" => "VOTING"]
         );
+
         return is_object($task) ? $task->id : "";
     }
 
     /**
-     * Determine first vote id
+     * Determine first vote id.
+     *
      * @return string|null vote id
      */
-    protected function getFirstVoteId() : ?string
+    protected function getFirstVoteId(): ?string
     {
         $taskId = $this->getFirstVotingTaskId();
         $ideaId = $this->getFirstIdeaId();
@@ -189,12 +204,13 @@ trait ParticipantTestTrait
             [
                 "ideaId" => $ideaId,
                 "rating" => "2",
-                "detailRating" => "2"
+                "detailRating" => "2",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 }

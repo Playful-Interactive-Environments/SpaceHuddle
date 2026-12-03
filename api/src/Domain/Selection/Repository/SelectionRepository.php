@@ -22,6 +22,7 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * The type of task involved.
+     *
      * @var string
      */
     protected string $taskType = TaskType::SELECTION;
@@ -45,22 +46,24 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
      * @param bool $checkReadRole If true, then determine the parent read role.
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
     public function getAuthorisationRole(
         ?string $id,
-        string | null $detailEntity = null,
-        bool $checkReadRole = false
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
     ): ?string {
         return $this->getParentRepository()->getAuthorisationRole($id, $detailEntity, $checkReadRole);
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -69,27 +72,29 @@ class SelectionRepository implements RepositoryInterface
         return [
             "task_id" => $data->taskId ?? null,
             "idea_id" => $data->ideaId ?? null,
-            "order" => $data->order ?? null
+            "order" => $data->order ?? null,
         ];
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param string|null $orderType Order by type.
-     * @return array<IdeaData> The result entity(s).
      * @throws GenericException
+     * @return array<IdeaData> The result entity(s).
      */
     public function getIdeas(
         array $conditions = [],
         array $sortConditions = [],
         ?string $refId = null,
-        ?string $orderType = null
+        ?string $orderType = null,
     ): array {
         $ideaRepository = new IdeaRepository($this->queryFactory);
         $ideaRepository->setAuthorisation($this->authorisation);
+
         return $ideaRepository->getList(
             $conditions,
             $sortConditions,
@@ -101,29 +106,32 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * Get last modification date of ideas for the selection ID.
+     *
      * @param string $taskId The selection ID.
-     * @param AuthorisationData | null $authorisation Authorisation data
+     * @param AuthorisationData|null $authorisation Authorisation data
      * @return ModificationData Modification Data
      */
     public function getIdeasModification(
         string $taskId,
-        AuthorisationData | null $authorisation = null
+        ?AuthorisationData $authorisation = null,
     ): ModificationData {
         $query = $this->queryFactory->newSelect("idea");
         $query->select([
-            "idea.timestamp"
+            "idea.timestamp",
         ])
             ->innerJoin("idea_selection", "idea_selection.idea_id = idea.id")
             ->andWhere([
-                //"task.task_type" => $taskType,
+                // "task.task_type" => $taskType,
                 "idea_selection.task_id" => $taskId,
             ])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
+
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param IdeaData $data Idea data
      * @throws GenericException
      */
@@ -137,6 +145,7 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * Checks if the ideas fit the selection.
+     *
      * @param string $selectionId The selection ID.
      * @param array $ideas The list of ideas to add.
      * @param bool $lookForConnected If true, only ideas already associated with the selection are valid.
@@ -144,7 +153,7 @@ class SelectionRepository implements RepositoryInterface
      */
     public function ideasAgreeWithSelection(string $selectionId, array $ideas, bool $lookForConnected = false): bool
     {
-        //$taskTypeIdeas = strtoupper(TaskType::BRAINSTORMING);
+        // $taskTypeIdeas = strtoupper(TaskType::BRAINSTORMING);
         $query = $this->queryFactory->newSelect("idea");
         $query->select(["idea.id"])
             ->innerJoin("task", "task.id = idea.task_id")
@@ -153,13 +162,13 @@ class SelectionRepository implements RepositoryInterface
                 "selection" => [
                     "table" => "task",
                     "type" => "INNER",
-                    "conditions" => ["selection.id" => $selectionId]
+                    "conditions" => ["selection.id" => $selectionId],
                 ],
                 "selection_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
-                    "conditions" => "selection_topic.id = selection.topic_id"
-                ]
+                    "conditions" => "selection_topic.id = selection.topic_id",
+                ],
             ])
             ->whereInList("idea.id", $ideas)
             ->andWhere([
@@ -173,11 +182,12 @@ class SelectionRepository implements RepositoryInterface
             );
         }
 
-        return ($query->execute()->rowCount() == sizeof($ideas));
+        return $query->execute()->rowCount() == sizeof($ideas);
     }
 
     /**
      * Add a list of ideas to a category.
+     *
      * @param string $taskId The selection ID.
      * @param array $ideas The list of ideas to add.
      * @return void
@@ -192,7 +202,7 @@ class SelectionRepository implements RepositoryInterface
             ->fetchAll("assoc");
 
         $existingIdeas = [];
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             $existingIdeas = array_column($rows, "idea_id");
         }
 
@@ -204,12 +214,12 @@ class SelectionRepository implements RepositoryInterface
                         "idea_selection",
                         [
                             "order" => $index,
-                            "timestamp" => date('Y-m-d H:i:s')
+                            "timestamp" => date('Y-m-d H:i:s'),
                         ]
                     )
                         ->andWhere([
                             "task_id" => $taskId,
-                            "idea_id" => $value
+                            "idea_id" => $value,
                         ])
                         ->execute();
                 }
@@ -219,7 +229,7 @@ class SelectionRepository implements RepositoryInterface
                     [
                         "task_id" => $taskId,
                         "idea_id" => $value,
-                        "order" => $index
+                        "order" => $index,
                     ]
                 )->execute();
             }
@@ -228,6 +238,7 @@ class SelectionRepository implements RepositoryInterface
 
     /**
      * Delete a list of ideas from a category.
+     *
      * @param string $taskId The selection ID.
      * @param array $ideas The list of ideas to add.
      * @return void

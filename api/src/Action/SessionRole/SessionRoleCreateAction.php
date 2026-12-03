@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\SessionRole;
 
 use App\Action\Base\ActionTrait;

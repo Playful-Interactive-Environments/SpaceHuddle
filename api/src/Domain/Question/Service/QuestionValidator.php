@@ -2,13 +2,10 @@
 
 namespace App\Domain\Question\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ValidatorTrait;
 use App\Domain\Question\Repository\QuestionRepository;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
-use Selective\Validation\Exception\ValidationException;
-use Selective\Validation\ValidationResult;
 
 /**
  * Selection validation service.

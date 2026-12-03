@@ -97,6 +97,18 @@
           }
         }
       },
+      "task": {
+        "post": {
+          "input": {
+            "Input": "Nur Aufgaben mit Ideen können als Eingabe verwendet werden."
+          }
+        },
+        "put": {
+          "input": {
+            "Input": "Nur Aufgaben mit Ideen können als Eingabe verwendet werden."
+          }
+        }
+      },
       "participant": {
         "join": {
           "noCode": "Bitte Code eingeben.",
@@ -279,6 +291,12 @@
           "filter": "Filter",
           "order": "Sortierung",
           "addInput": "Eingabe hinzufügen",
+          "moderatorData": "Testdaten der Moderator:innen",
+          "includeModerator": "Moderator:innen-Daten mitzählen",
+          "includeModeratorInfo": "Wenn Moderator:innen das Modul testen, werden ihre Daten als Testdaten gespeichert. Aktiviere den Schalter, wenn die Daten der Moderator:innen in Ergebnissen und Statistiken mitzählen sollen.",
+          "deleteModeratorData": "Testdaten der Moderator:innen löschen",
+          "deleteModeratorDataConfirm": "Möchtest du die Testdaten aller Moderator:innen für dieses Modul (Bewertungen, Antworten, Spielergebnisse und Fortschritt) wirklich löschen? Ideen werden nicht gelöscht. Dies kann nicht rückgängig gemacht werden.",
+          "deleteModeratorDataSuccess": "{count} Datensätze mit Testdaten der Moderator:innen wurden gelöscht.",
           "moduleType": "Modultyp",
           "title": "Titel",
           "question": "Frage",

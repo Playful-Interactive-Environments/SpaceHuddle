@@ -1,5 +1,9 @@
 import { Idea } from '@/types/api/Idea';
-import { Category, CategoryUndefined } from '@/types/api/Category';
+import {
+  Category,
+  CategoryUndefined,
+  getCategoryColor,
+} from '@/types/api/Category';
 
 export class CategoryContent {
   ideas: Idea[];
@@ -11,7 +15,7 @@ export class CategoryContent {
   }
 
   get color(): string | null {
-    if (this.category) return this.category.parameter.color;
+    if (this.category) return getCategoryColor(this.category) ?? null;
     return null;
   }
 

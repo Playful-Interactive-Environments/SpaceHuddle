@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Tracking of a participant for a level: one run (step = null) or one step within a run.
+ *
  * @OA\Schema(description="tracking of a participant for a level (run or step of a run)")
  */
 class LevelTraceData
 {
     /**
      * The trace id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class LevelTraceData
 
     /**
      * Which level is this?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -27,6 +30,7 @@ class LevelTraceData
 
     /**
      * Which participant played?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -34,6 +38,7 @@ class LevelTraceData
 
     /**
      * Number of the run (how many times has the level been played).
+     *
      * @var int
      * @OA\Property()
      */
@@ -41,6 +46,7 @@ class LevelTraceData
 
     /**
      * Number of the step within the run; null for the run itself.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class LevelTraceData
 
     /**
      * Idea the step refers to (e.g. a project in missionmap).
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -55,6 +62,7 @@ class LevelTraceData
 
     /**
      * Question the step refers to (quiz answer history).
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -62,6 +70,7 @@ class LevelTraceData
 
     /**
      * State: in_progress, win, loos, participated (run) resp. correct, wrong, neutral (step).
+     *
      * @var string
      * @OA\Property()
      */
@@ -69,6 +78,7 @@ class LevelTraceData
 
     /**
      * How many stars did the participant receive?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -76,6 +86,7 @@ class LevelTraceData
 
     /**
      * How many points did the participant receive?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -83,6 +94,7 @@ class LevelTraceData
 
     /**
      * How long did the participant play?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -90,6 +102,7 @@ class LevelTraceData
 
     /**
      * Did the participant win?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -97,6 +110,7 @@ class LevelTraceData
 
     /**
      * Module specific tracking data.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -104,6 +118,7 @@ class LevelTraceData
 
     /**
      * Is it the trace of the logged-in participant?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -111,6 +126,7 @@ class LevelTraceData
 
     /**
      * Avatar of the participant.
+     *
      * @var AvatarData|null
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
@@ -118,6 +134,7 @@ class LevelTraceData
 
     /**
      * Last modification.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -125,6 +142,7 @@ class LevelTraceData
 
     /**
      * Creates a new LevelTraceData.
+     *
      * @param array<string, mixed> $data The database row
      */
     public function __construct(array $data = [])

@@ -10,8 +10,7 @@ use App\Domain\LevelTrace\Repository\LevelTraceRepository;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\TaskTrace\Data\TaskTraceData;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Task view of the participant tracking. The traces are stored in level_trace; the level is determined
@@ -30,6 +29,7 @@ class TaskTraceRepository implements RepositoryInterface
 
     /**
      * The constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      */
     public function __construct(QueryFactory $queryFactory)
@@ -45,19 +45,26 @@ class TaskTraceRepository implements RepositoryInterface
 
     /**
      * Role of the task.
+     *
      * @param string|null $id The task id
      * @param string|null $detailEntity Detail entity
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @return string|null The role
      */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
-    {
+    public function getAuthorisationRole(
+        ?string $id,
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
+    ): ?string {
         $parentRepository = new TaskRepository($this->queryFactory);
         $parentRepository->setAuthorisation($this->getAuthorisation());
+
         return $parentRepository->getAuthorisationRole($id, $detailEntity);
     }
 
     /**
      * Participants only see their own traces.
+     *
      * @param AuthorisationData $authorisation Authorisation data
      * @return array<string, mixed> Condition
      */
@@ -66,37 +73,42 @@ class TaskTraceRepository implements RepositoryInterface
         if ($authorisation->isParticipant()) {
             return ["level_trace.participant_id" => $authorisation->id];
         }
+
         return [];
     }
 
     /**
      * Select query with level type and participant avatar.
+     *
      * @param array<string, mixed> $conditions Conditions
      * @param array<string, string> $sortConditions Sort conditions
-     * @return Query The query
+     * @return SelectQuery<mixed> The query
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         if (count($sortConditions) === 0) {
             $sortConditions = ["level_trace.run", "level_trace.step"];
         }
+
         return $this->queryFactory->newSelect("level_trace")
             ->select([
                 "level_trace.*",
                 "level_type" => "level.type",
                 "participant.color",
                 "participant.symbol",
-                "participant.nickname"
+                "participant.nickname",
+                "participant.is_moderator",
             ])
             ->innerJoin("level", "level.id = level_trace.level_id")
             ->leftJoin("participant", "participant.id = level_trace.participant_id")
             ->andWhere($this->getAuthorisationCondition($this->getAuthorisation()))
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
     }
 
     /**
      * Runs (iterations) of the task.
+     *
      * @param string $parentId The task id
      * @return array<TaskTraceData> Runs
      */
@@ -107,6 +119,7 @@ class TaskTraceRepository implements RepositoryInterface
 
     /**
      * Steps of the task.
+     *
      * @param string $taskId The task id
      * @return array<TaskTraceData> Steps
      */
@@ -117,6 +130,7 @@ class TaskTraceRepository implements RepositoryInterface
 
     /**
      * Last step per participant and referenced idea (from the last run in which it occurs).
+     *
      * @param string $taskId The task id
      * @return array<TaskTraceData> Steps
      */
@@ -134,12 +148,14 @@ class TaskTraceRepository implements RepositoryInterface
             }
         }
         $result = array_values($result);
-        usort($result, fn($a, $b) => [$a->iteration, $a->step] <=> [$b->iteration, $b->step]);
+        usort($result, fn ($a, $b) => [$a->iteration, $a->step] <=> [$b->iteration, $b->step]);
+
         return $result;
     }
 
     /**
      * Get a trace by id.
+     *
      * @param string $id Trace id
      * @return object|null The trace
      */
@@ -147,14 +163,16 @@ class TaskTraceRepository implements RepositoryInterface
     {
         $result = $this->get(["level_trace.id" => $id]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
      * Insert a run (no "step") or a step (with "step", "iteration" defaults to the last run).
-     * @param object $data {taskId, iteration?, step?, ideaId?, state?, parameter?}
+     *
+     * @param object $data Data {taskId, iteration?, step?, ideaId?, state?, parameter?}
      * @param bool $insertDependencies Recalculate the level result
      * @return object|null The new trace
      */
@@ -163,7 +181,7 @@ class TaskTraceRepository implements RepositoryInterface
         $taskId = $data->taskId ?? "";
         $participantId = $this->getActingParticipantIdForTask($taskId);
         if (!$participantId) {
-            throw new DomainException("No participant for the task trace found.");
+            throw new \DomainException("No participant for the task trace found.");
         }
         $parameter = (object)($data->parameter ?? []);
         // a step is requested with "step"; an empty step number gets the next number of the run
@@ -184,7 +202,7 @@ class TaskTraceRepository implements RepositoryInterface
                 ->andWhere([
                     "level.task_id" => $taskId,
                     "level_trace.participant_id" => $participantId,
-                    "level_trace.run" => $run
+                    "level_trace.run" => $run,
                 ])
                 ->execute()
                 ->fetchColumn(0);
@@ -205,7 +223,7 @@ class TaskTraceRepository implements RepositoryInterface
                     "level.task_id" => $taskId,
                     "level_trace.participant_id" => $participantId,
                     "level_trace.run" => $run,
-                    "level_trace.step IS" => null
+                    "level_trace.step IS" => null,
                 ])
                 ->execute()
                 ->fetchColumn(0) ?: null;
@@ -231,12 +249,14 @@ class TaskTraceRepository implements RepositoryInterface
         );
         $this->queryFactory->newInsert("level_trace", $row)->execute();
         $this->refreshLevelResult($levelId, $participantId);
+
         return $this->getById($id);
     }
 
     /**
      * Update state and parameter of an own trace.
-     * @param object|array<string, mixed> $data {taskId, id, state?, parameter?}
+     *
+     * @param object|array<string, mixed> $data Data {taskId, id, state?, parameter?}
      * @return object|null The updated trace
      */
     public function update(object|array $data): ?object
@@ -249,7 +269,7 @@ class TaskTraceRepository implements RepositoryInterface
             ->execute()
             ->fetch("assoc");
         if (!$row) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
         $state = $data->state ?? $row["state"];
         $parameter = property_exists($data, "parameter")
@@ -265,11 +285,13 @@ class TaskTraceRepository implements RepositoryInterface
         );
         $this->queryFactory->newUpdate("level_trace", $update)->andWhere(["id" => $row["id"]])->execute();
         $this->refreshLevelResult($row["level_id"], $participantId);
+
         return $this->getById($row["id"]);
     }
 
     /**
      * Columns derived from the tracking data (the complete data stays in parameter).
+     *
      * @param object $parameter Tracking data
      * @param string|null $state State
      * @return array<string, mixed> Columns
@@ -283,6 +305,7 @@ class TaskTraceRepository implements RepositoryInterface
             "loos" => 0,
             default => null,
         };
+
         return [
             "stars" => is_numeric($gameplay->stars ?? null) ? (int)round($gameplay->stars)
                 : (is_numeric($parameter->stars ?? null) ? (int)round($parameter->stars) : 0),
@@ -294,6 +317,7 @@ class TaskTraceRepository implements RepositoryInterface
 
     /**
      * Recalculate the level result of the participant.
+     *
      * @param string $levelId Level id
      * @param string $participantId Participant id
      * @return void

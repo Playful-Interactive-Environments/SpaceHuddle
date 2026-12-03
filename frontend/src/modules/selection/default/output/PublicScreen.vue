@@ -42,7 +42,6 @@ export default class PublicScreen extends Vue {
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
   task: Task | null = null;
-  selectionId: string | null = null;
   ideas: Idea[] = [];
   filter: FilterData = { ...defaultFilterData };
 
@@ -55,22 +54,17 @@ export default class PublicScreen extends Vue {
       this.authHeaderTyp,
       60 * 60
     );
+    // the ideas of a selection task are its selection
+    selectService.registerGetIdeasForSelection(
+      this.taskId,
+      this.updateIdeas,
+      EndpointAuthorisationType.MODERATOR,
+      10
+    );
   }
 
   updateTask(task: Task): void {
     this.task = task;
-    this.selectionId = this.task.parameter.selectionId;
-  }
-
-  @Watch('selectionId', { immediate: true })
-  onSelectionIdChanged(): void {
-    if (this.selectionId)
-      selectService.registerGetIdeasForSelection(
-        this.selectionId,
-        this.updateIdeas,
-        EndpointAuthorisationType.MODERATOR,
-        10
-      );
   }
 
   updateIdeas(ideas: Idea[]): void {

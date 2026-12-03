@@ -9,11 +9,12 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Hierarchy\Data\HierarchyData;
 use App\Domain\Idea\Repository\IdeaTableTrait;
 use App\Domain\Task\Repository\TaskRepository;
+use App\Domain\Task\Type\TaskType;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
- * Repository
+ * Repository.
  */
 class HierarchyRepository implements RepositoryInterface
 {
@@ -26,14 +27,23 @@ class HierarchyRepository implements RepositoryInterface
     }
 
     /**
+     * The type of task involved (required by the IdeaTableTrait).
+     * Hierarchy entries are ideas, therefore the brainstorming type is used.
+     *
+     * @var string
+     */
+    protected string $taskType = TaskType::BRAINSTORMING;
+
+    /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
     protected function deleteDependencies(string $id): void
     {
         $children = $this->getList([
-            "hierarchy.category_idea_id" => $id
+            "hierarchy.category_idea_id" => $id,
         ]);
 
         $this->parentDeleteDependencies($id);
@@ -61,12 +71,13 @@ class HierarchyRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["order"];
@@ -110,40 +121,42 @@ class HierarchyRepository implements RepositoryInterface
             "participant.nickname",
             "idea.participant_id",
             "hierarchy.category_idea_id AS parent_id",
-            "child_count" => $subQueryChildCount
+            "child_count" => $subQueryChildCount,
         ])
             ->leftJoin("participant", "participant.id = idea.participant_id")
             ->leftJoin("hierarchy", [
                 "hierarchy.sub_idea_id = idea.id",
                 function ($exp, $q) use ($subQueryIdeas) {
                     return $exp->exists($subQueryIdeas);
-                }
+                },
             ])
             ->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["timestamp"])
             ->andWhere($conditions)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param HierarchyData $data Idea data
      * @throws GenericException
      */
@@ -151,32 +164,38 @@ class HierarchyRepository implements RepositoryInterface
     {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isParticipant()) {
-            $data->isOwn = ($data->participantId == $authorisation->id);
+            // HierarchyData has no participantId property, the participant is stored in the avatar.
+            $data->isOwn = (isset($data->avatar) && $data->avatar->id == $authorisation->id);
         }
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $taskId The entity parent ID.
      * @param string|null $hierarchyParentId The hierarchy parent ID.
-     * @return array<HierarchyData> The result entity list.
      * @throws GenericException
+     * @return array<HierarchyData> The result entity list.
      */
-    public function getAllForParent(string $taskId, string | null $hierarchyParentId): array
+    public function getAllForParent(string $taskId, ?string $hierarchyParentId): array
     {
         $conditions = [
-            "idea.task_id" => $taskId
+            "idea.task_id" => $taskId,
         ];
         if (isset($hierarchyParentId)) {
-            if ($hierarchyParentId != "all") $conditions["hierarchy.category_idea_id"] = $hierarchyParentId;
+            if ($hierarchyParentId != "all") {
+                $conditions["hierarchy.category_idea_id"] = $hierarchyParentId;
+            }
         } else {
             array_push($conditions, "hierarchy.category_idea_id IS NULL");
         }
+
         return $this->getList($conditions, ["idea.order"]);
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -194,6 +213,7 @@ class HierarchyRepository implements RepositoryInterface
 
     /**
      * Update dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -209,9 +229,9 @@ class HierarchyRepository implements RepositoryInterface
                     "conditions" => [
                         function ($exp, $q) {
                             return $exp->equalFields("parent_idea.task_id", "child_idea.task_id");
-                        }
-                    ]
-                ]
+                        },
+                    ],
+                ],
             ])
             ->where([
                 function ($exp, $q) {
@@ -219,7 +239,7 @@ class HierarchyRepository implements RepositoryInterface
                 },
                 function ($exp, $q) {
                     return $exp->equalFields("parent_idea.id", "hierarchy.category_idea_id");
-                }
+                },
             ]);
 
         if (is_object($parameter)) {
@@ -227,19 +247,19 @@ class HierarchyRepository implements RepositoryInterface
                 $this->queryFactory->newUpdate("hierarchy", [
                     "category_idea_id" => $parameter->parentId,
                     "order" => $parameter->order,
-                    "timestamp" => date('Y-m-d H:i:s')
+                    "timestamp" => date('Y-m-d H:i:s'),
                 ])->andWhere([
                     "sub_idea_id" => $id,
                     function ($exp, $q) use ($subQueryIdeas) {
                         return $exp->exists($subQueryIdeas);
-                    }
+                    },
                 ])->execute();
             } else {
                 $this->queryFactory->newDelete("hierarchy")->andWhere([
                     "sub_idea_id" => $id,
                     function ($exp, $q) use ($subQueryIdeas) {
                         return $exp->exists($subQueryIdeas);
-                    }
+                    },
                 ])->execute();
             }
         }

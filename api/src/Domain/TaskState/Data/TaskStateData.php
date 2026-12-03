@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a user role for a session.
+ *
  * @OA\Schema(description="description of the user role for the session")
  */
 class TaskStateData
 {
     /**
      * The task id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,13 +22,15 @@ class TaskStateData
 
     /**
      * The participant ID.
+     *
      * @var string|null
-     * @OAProperty(example="uuid")
+     * @OA\Property(example="uuid")
      */
     public ?string $participantId;
 
     /**
      * How many times the task was called by the participant.
+     *
      * @var int
      * @OA\Property()
      */
@@ -34,6 +38,7 @@ class TaskStateData
 
     /**
      * How many times the task result was finished by the participant.
+     *
      * @var int
      * @OA\Property()
      */
@@ -41,6 +46,7 @@ class TaskStateData
 
     /**
      * How many stars the participant has won.
+     *
      * @var int
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class TaskStateData
 
     /**
      * How many points the participant has won.
+     *
      * @var int
      * @OA\Property()
      */
@@ -55,6 +62,7 @@ class TaskStateData
 
     /**
      * Has the task been finished by the participant.
+     *
      * @var bool
      * @OA\Property()
      */
@@ -62,6 +70,7 @@ class TaskStateData
 
     /**
      * Has the task been won by the participant.
+     *
      * @var bool
      * @OA\Property()
      */
@@ -69,6 +78,7 @@ class TaskStateData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -76,6 +86,7 @@ class TaskStateData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @var AvatarData|null
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
@@ -83,6 +94,7 @@ class TaskStateData
 
     /**
      * Creates a new user role for a session.
+     *
      * @param array $data Selection data.
      */
     public function __construct(array $data = [])

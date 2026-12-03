@@ -66,10 +66,10 @@
                 v-for="task in row"
                 :id="task.id"
                 :key="task.id"
-                :rowspan="task.dependency.duration"
+                :rowspan="task.dependence.duration"
                 :style="{
                   display: taskIsVisible(task) ? 'table-cell' : 'none',
-                  '--rowspan': task.dependency.duration,
+                  '--rowspan': task.dependence.duration,
                 }"
               >
                 <el-card
@@ -79,12 +79,12 @@
                   }"
                   :class="{
                     disabled:
-                      topicDependencyLimit[topic.id] < task.dependency.start,
+                      topicDependencyLimit[topic.id] < task.dependence.start,
                   }"
                   v-on:click="
                     () => {
                       if (
-                        topicDependencyLimit[topic.id] >= task.dependency.start
+                        topicDependencyLimit[topic.id] >= task.dependence.start
                       )
                         $router.push(`/participant-module-content/${task.id}`);
                     }
@@ -139,11 +139,11 @@
             display: taskIsVisible(task) ? 'flex' : 'none',
           }"
           :class="{
-            disabled: topicDependencyLimit[topic.id] < task.dependency.start,
+            disabled: topicDependencyLimit[topic.id] < task.dependence.start,
           }"
           v-on:click="
             () => {
-              if (topicDependencyLimit[topic.id] >= task.dependency.start)
+              if (topicDependencyLimit[topic.id] >= task.dependence.start)
                 $router.push(`/participant-module-content/${task.id}`);
             }
           "
@@ -407,14 +407,14 @@ export default class ParticipantOverview extends Vue {
       this.topicDependencyLimit[topic.id] = Number.MAX_VALUE;
       if (topic.tasks) {
         const tasks = topic.tasks.sort((a, b) => {
-          if (a.dependency.start === b.dependency.start)
-            return a.dependency.duration - b.dependency.duration;
-          return a.dependency.start - b.dependency.start;
+          if (a.dependence.start === b.dependence.start)
+            return a.dependence.duration - b.dependence.duration;
+          return a.dependence.start - b.dependence.start;
         });
         for (const task of tasks) {
-          const start = task.dependency.start;
+          const start = task.dependence.start;
           if (start > this.topicDependencyLimit[topic.id]) break;
-          const duration = task.dependency.duration;
+          const duration = task.dependence.duration;
           const end = start + duration;
           const state = this.getStateForTask(task.id);
           if (!state) {
@@ -442,17 +442,17 @@ export default class ParticipantOverview extends Vue {
         let maxRows = 0;
         const tableTasks: Task[][] = [];
         for (const task of tasks) {
-          (task.dependency as any).durationInvert = -task.dependency.duration;
-          const taskEnd = task.dependency.start + task.dependency.duration;
+          (task.dependence as any).durationInvert = -task.dependence.duration;
+          const taskEnd = task.dependence.start + task.dependence.duration;
           if (maxRows < taskEnd) maxRows = taskEnd;
         }
         for (let row = 0; row < maxRows; row++) {
           tableTasks[row] = tasks
-            .filter((item) => item.dependency.start === row)
+            .filter((item) => item.dependence.start === row)
             .sort((a, b) => {
-              if (a.dependency.start === b.dependency.start)
-                return b.dependency.duration - a.dependency.duration;
-              return b.dependency.start - a.dependency.start;
+              if (a.dependence.start === b.dependence.start)
+                return b.dependence.duration - a.dependence.duration;
+              return b.dependence.start - a.dependence.start;
             });
         }
         this.tableTasks[topic.id] = tableTasks;

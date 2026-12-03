@@ -2,8 +2,6 @@
 
 namespace App\Database\Migration;
 
-use RuntimeException;
-
 /**
  * Helper for Doctrine migrations that execute plain SQL scripts
  * (e.g. phpMyAdmin dumps with CREATE TABLE / CREATE VIEW statements).
@@ -13,13 +11,14 @@ trait SqlScriptTrait
 {
     /**
      * Queue all statements of an SQL file for execution.
+     *
      * @param string $fileName Path of the SQL file.
      * @return void
      */
     protected function addSqlFile(string $fileName): void
     {
         if (!is_file($fileName)) {
-            throw new RuntimeException("SQL script not found: $fileName");
+            throw new \RuntimeException("SQL script not found: $fileName");
         }
         foreach (self::splitSql((string)file_get_contents($fileName)) as $statement) {
             $this->addSql($statement);
@@ -29,6 +28,7 @@ trait SqlScriptTrait
     /**
      * Split an SQL script into single statements.
      * Respects quoted strings, identifiers and comments. DELIMITER is not supported.
+     *
      * @param string $sql SQL script.
      * @return string[] Statements without trailing semicolon.
      */

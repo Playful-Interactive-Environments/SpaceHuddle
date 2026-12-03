@@ -10,7 +10,7 @@
     />
     <div class="layout__columns">
       <IdeaCard
-        v-for="(item, index) in filteredVoteResult"
+        v-for="(item, index) in filteredResults"
         :key="index"
         :idea="item"
         :canBeChanged="false"
@@ -81,15 +81,16 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
-import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
 import { QuestionnaireType } from '@/modules/information/quiz/types/QuestionnaireType';
-import { QuestionType } from '@/modules/information/quiz/types/Question';
+import {
+  QuestionResult,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import Color from 'colorjs.io';
 import { v4 as uuidv4 } from 'uuid';
 import { delay } from '@/utils/wait';
 import * as themeColors from '@/utils/themeColors';
-import { Hierarchy } from '@/types/api/Hierarchy';
 import { Idea } from '@/types/api/Idea';
 import IdeaFilterBase, {
   defaultFilterData,
@@ -103,8 +104,8 @@ import { convertAvatarToString } from '@/types/api/Participant';
 interface ChartLegend {
   color: string;
   name: string;
-  conditionAnswer: (vote: VoteResult) => boolean;
-  conditionQuestion: (idea: Hierarchy | Idea) => boolean;
+  conditionAnswer: (result: QuestionResult) => boolean;
+  conditionQuestion: (result: QuestionResult) => boolean;
 }
 
 @Options({
@@ -117,13 +118,16 @@ interface ChartLegend {
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class QuizResult extends Vue {
-  @Prop({ default: [] }) readonly voteResult!: VoteResult[];
+  @Prop({ default: [] }) readonly results!: QuestionResult[];
   @Prop({ default: false }) readonly update!: boolean;
   @Prop({ default: QuestionnaireType.QUIZ })
   readonly questionnaireType!: QuestionnaireType;
   @Prop({ default: QuestionType.MULTIPLECHOICE })
   readonly questionType!: QuestionType;
-  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!: string;
+  @Prop({ default: 'detailRatingSum' }) readonly resultColumn!:
+    | 'ratingSum'
+    | 'detailRatingSum'
+    | 'countParticipant';
   @Prop({ default: true }) readonly showLegend!: true;
 
   QuestionType = QuestionType;
@@ -163,22 +167,10 @@ export default class QuizResult extends Vue {
     if (this.questionType === QuestionType.ORDER) {
       const color1 = new Color(themeColors.getGreenColor());
       const color2 = new Color(themeColors.getRedColor());
-      const minVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (a.idea.order as number) - (b.idea.order as number);
-        else if (b.idea) return 1;
-        return 0;
-      })[0];
-      const min = minVote ? (minVote.idea.order as number) : 0;
-      const maxVote = this.voteResult.sort((a, b) => {
-        if (a.idea && b.idea)
-          return (b.idea.order as number) - (a.idea.order as number);
-        else if (b.idea) return 0;
-        return 1;
-      })[0];
-      const max = maxVote
-        ? (maxVote.idea.order as number)
-        : this.voteResult.length - 1;
+      const orders = this.results.map((result) => result.order);
+      const min = orders.length > 0 ? Math.min(...orders) : 0;
+      const max =
+        orders.length > 0 ? Math.max(...orders) : this.results.length - 1;
       for (let i = min; i <= max; i++) {
         const color = color1.mix(color2, (1 / max) * i, {
           space: 'lch',
@@ -188,7 +180,7 @@ export default class QuizResult extends Vue {
         legend.push({
           color: hexColor,
           name: (i + 1).toString(),
-          conditionAnswer: (vote) => (vote as VoteResultDetail).rating === i,
+          conditionAnswer: (result) => result.rating === i,
           conditionQuestion: () => true,
         });
       }
@@ -201,9 +193,9 @@ export default class QuizResult extends Vue {
           color: themeColors.getYellowColor(),
           name: labelResult,
           conditionAnswer: () => true,
-          conditionQuestion: (idea) =>
+          conditionQuestion: (result) =>
             this.questionnaireType === QuestionnaireType.SURVEY ||
-            !idea.parameter.hasAnswer,
+            !result.hasCorrectAnswer,
         });
       }
 
@@ -217,31 +209,49 @@ export default class QuizResult extends Vue {
         legend.push({
           color: themeColors.getGreenColor(),
           name: labelCorrect,
-          conditionAnswer: (vote) => vote.idea.parameter.isCorrect,
-          conditionQuestion: (idea) =>
+          conditionAnswer: (result) => result.isCorrect,
+          conditionQuestion: (result) =>
             this.questionnaireType === QuestionnaireType.QUIZ ||
-            idea.parameter.hasAnswer,
+            result.hasCorrectAnswer,
         });
         legend.push({
           color: themeColors.getRedColor(),
           name: labelIncorrect,
-          conditionAnswer: (vote) => !vote.idea.parameter.isCorrect,
-          conditionQuestion: (idea) =>
+          conditionAnswer: (result) => !result.isCorrect,
+          conditionQuestion: (result) =>
             this.questionnaireType === QuestionnaireType.QUIZ ||
-            idea.parameter.hasAnswer,
+            result.hasCorrectAnswer,
         });
       }
     }
     return legend;
   }
 
-  get filteredVoteResult(): Idea[] {
+  /**
+   * Free answers in the display shape of IdeaCard / IdeaFilterBase.
+   */
+  get filteredResults(): Idea[] {
     let list = ideaService.filterIdeas(
-      this.voteResult.map((item) => {
-        const idea = item.idea as Idea;
-        idea.count = item.countParticipant;
-        idea.avatar = item.avatarList;
-        return idea;
+      this.results.map((item) => {
+        return {
+          id: item.id,
+          state: 'NEW',
+          timestamp: item.timestamp ?? '',
+          description: item.title,
+          keywords: item.title,
+          image: null,
+          imageTimestamp: null,
+          link: null,
+          order: item.order,
+          orderGroup: '',
+          orderText: '',
+          avatar: item.avatarList,
+          category: { id: '', name: '', parameter: {} },
+          parameter: {},
+          participantId: null,
+          isOwn: false,
+          count: item.countParticipant,
+        };
       }),
       this.filter.stateFilter,
       this.filter.textFilter
@@ -283,8 +293,8 @@ export default class QuizResult extends Vue {
     }
   }
 
-  @Watch('voteResult', { immediate: true })
-  onVoteResultChanged(): void {
+  @Watch('results', { immediate: true })
+  onResultsChanged(): void {
     if (this.resultData) {
       this.chartData.labels = this.resultData.labels;
       this.chartData.datasets = this.resultData.datasets;
@@ -325,25 +335,24 @@ export default class QuizResult extends Vue {
   }
 
   get resultData(): any {
-    const ideas = this.voteResult
-      .map((vote) => vote.idea)
+    const items = this.results
       .filter(
         (value, index, self) =>
           self.findIndex((item) => item.id === value.id) === index
       )
-      .sort((a, b) => (a.order as number) - (b.order as number));
+      .sort((a, b) => a.order - b.order);
     const legend = this.legend;
     const datasets = legend.map((l) => {
       return {
         label: l.name,
         backgroundColor: l.color,
-        data: ideas.map((idea) => {
-          const votes = this.voteResult.filter(
-            (item) => item.idea.id === idea.id
+        data: items.map((item) => {
+          const results = this.results.filter(
+            (result) => result.id === item.id
           );
-          for (const vote of votes) {
-            if (l.conditionQuestion(idea) && l.conditionAnswer(vote))
-              return vote[this.resultColumn];
+          for (const result of results) {
+            if (l.conditionQuestion(item) && l.conditionAnswer(result))
+              return result[this.resultColumn];
           }
           return 0;
         }),
@@ -359,7 +368,7 @@ export default class QuizResult extends Vue {
       };
     });
     return {
-      labels: ideas.map((idea) => this.breakString(idea.keywords, 34)),
+      labels: items.map((item) => this.breakString(item.title, 34)),
       datasets: datasets,
     };
   }

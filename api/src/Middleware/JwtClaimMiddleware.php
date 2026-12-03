@@ -9,8 +9,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * JWT Claim middleware.
@@ -35,12 +33,10 @@ final class JwtClaimMiddleware implements MiddlewareInterface
      *
      * @param JwtAuth $jwtAuth The JWT auth
      * @param ResponseFactoryInterface $responseFactory The response factory
-     * @param LoggerFactory $loggerFactory The response factory
      */
     public function __construct(
         JwtAuth $jwtAuth,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
     ) {
         $this->jwtAuth = $jwtAuth;
         $this->responseFactory = $responseFactory;
@@ -62,10 +58,10 @@ final class JwtClaimMiddleware implements MiddlewareInterface
      */
     public function process(
         ServerRequestInterface $request,
-        RequestHandlerInterface $handler
+        RequestHandlerInterface $handler,
     ): ResponseInterface {
         $authorization = explode(" ", (string)$request->getHeaderLine("Authorization"));
-        $type = $authorization[0] ?? "";
+        $type = $authorization[0];
         $credentials = $authorization[1] ?? "";
         $userAgent = explode(" ", (string)$request->getHeaderLine("User-Agent"));
         /*$debugOutput = [
@@ -78,6 +74,7 @@ final class JwtClaimMiddleware implements MiddlewareInterface
         if ($type !== "Bearer") {
             // Append the authorisation as request attribute
             $request = $request->withAttribute("authorisation", new AuthorisationData());
+
             return $handler->handle($request);
         }
         $token = $this->jwtAuth->validateToken($credentials);
@@ -107,9 +104,10 @@ final class JwtClaimMiddleware implements MiddlewareInterface
             $this->errorLogger && $this->errorLogger->info(json_encode($debugOutput));*/
             return $this->responseFactory->createResponse()
                 ->withHeader("Content-Type", "application/json")
-                //->withHeader('Access-Control-Allow-Origin', '*')
+                // ->withHeader('Access-Control-Allow-Origin', '*')
                 ->withStatus(401, "Unauthorized");
         }
+
         return $handler->handle($request);
     }
 }

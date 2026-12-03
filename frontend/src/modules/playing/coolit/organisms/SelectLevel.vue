@@ -1,10 +1,10 @@
 <template>
   <div class="mapArea">
     <IdeaMap
-      :ideas="ideas"
+      :ideas="levels"
       :parameter="module?.parameter"
       :canChangePosition="() => false"
-      v-model:selected-idea="selectedIdea"
+      v-model:selected-idea="selectedLevel"
     >
       <template v-slot:marker="{ idea }">
         <div class="mapRate">
@@ -368,12 +368,12 @@
   </DrawerBottomOverlay>
   <el-dialog v-model="showPlayDialog" @close="cancelGame" class="levelInfo">
     <template #header>
-      <h1 v-if="selectedIdea">
-        {{ selectedIdea.keywords }}
+      <h1 v-if="selectedLevel">
+        {{ selectedLevel.name }}
       </h1>
     </template>
-    <div v-if="selectedIdea">
-      {{ selectedIdea.description }}
+    <div v-if="selectedLevel">
+      {{ selectedLevel.description }}
     </div>
     <div>
       <el-radio-group v-model="difficultyLevel">
@@ -473,7 +473,7 @@ import { TrackingManager } from '@/types/tracking/TrackingManager';
 import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as taskParticipantService from '@/services/task-participant-service';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { GameStep } from '@/modules/playing/coolit/output/Participant.vue';
 import { Module } from '@/types/api/Module';
@@ -538,10 +538,10 @@ export default class SelectLevel extends Vue {
   @Prop() readonly module!: Module;
   @Prop({ default: 180000 }) readonly winTime!: number;
   @Prop({ default: true }) readonly openHighScore!: boolean;
-  ideas: Idea[] = [];
+  levels: Level[] = [];
   result: TaskParticipantIterationStep[] = [];
   mapping: { [key: string]: number } = {};
-  selectedIdea: Idea | null = null;
+  selectedLevel: Level | null = null;
   showMoleculesInfo = false;
   showBuildingInfo = false;
   showHighScore = false;
@@ -655,8 +655,8 @@ export default class SelectLevel extends Vue {
   }
 
   get localTemperature(): number {
-    if (this.selectedIdea) {
-      return gameConfig.obstacles[this.selectedIdea.parameter.type].settings
+    if (this.selectedLevel) {
+      return gameConfig.obstacles[this.selectedLevel.parameter.type].settings
         .heatRation[0].initialTemperature;
     }
     return 15;
@@ -858,18 +858,16 @@ export default class SelectLevel extends Vue {
 
   unmounted(): void {
     pixiUtil.cleanupToken(this.textureToken);
-    cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateLevels);
     cashService.deregisterAllGet(this.updateIterationSteps);
   }
 
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      levelService.registerGetIdeasForTask(
+      levelService.registerGetLevels(
         this.taskId,
-        null,
-        null,
-        this.updateIdeas,
+        this.updateLevels,
         EndpointAuthorisationType.PARTICIPANT,
         3
       );
@@ -882,31 +880,18 @@ export default class SelectLevel extends Vue {
     }
   }
 
-  /*@Watch('temperatureRise', { immediate: true })
-  onTemperatureRiseChanged(): void {
-    cashService.deregisterAllGet(this.updateHighScore);
-    levelService.registerGetParameterResult(
-      this.taskId,
-      //`${this.temperatureRise}.time`,
-      'normalisedTime',
-      this.updateHighScore,
-      EndpointAuthorisationType.PARTICIPANT,
-      5 * 60
-    );
-  }*/
-
-  @Watch('selectedIdea', { immediate: true })
+  @Watch('selectedLevel', { immediate: true })
   onSelectedLevelChanged(): void {
-    if (this.selectedIdea) {
+    if (this.selectedLevel) {
       this.showPlayDialog = true;
     }
   }
 
   startGame(): void {
-    if (this.selectedIdea) {
+    if (this.selectedLevel) {
       this.$emit(
         'play',
-        this.selectedIdea,
+        this.selectedLevel,
         this.difficultySettings.temperatureRise
       );
     }
@@ -914,29 +899,29 @@ export default class SelectLevel extends Vue {
 
   cancelGame(): void {
     this.showPlayDialog = false;
-    this.selectedIdea = null;
+    this.selectedLevel = null;
   }
 
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas.filter(
-      (idea) => idea.parameter.state === LevelWorkflowType.approved
+  updateLevels(levels: Level[]): void {
+    this.levels = levels.filter(
+      (level) => level.parameter.state === LevelWorkflowType.approved
     );
     this.calculateResult();
   }
 
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
-    const ideaList = steps
+    const levelList = steps
       .map((item) => item.ideaId)
       .filter(
         (value, index, self) =>
           self.findIndex((item) => item === value) === index
       );
     this.result = [];
-    for (const ideaId of ideaList) {
+    for (const levelId of levelList) {
       const played = steps
         .filter(
           (item) =>
-            item.ideaId === ideaId && item.parameter.step === GameStep.Play
+            item.ideaId === levelId && item.parameter.step === GameStep.Play
         )
         .sort((a, b) => b.parameter.stars - a.parameter.stars);
       if (played.length > 0) this.result.push(played[0]);
@@ -945,19 +930,19 @@ export default class SelectLevel extends Vue {
   }
 
   calculateResult(): void {
-    if (this.ideas && this.result) {
+    if (this.levels && this.result) {
       const mapping: { [key: string]: number } = {};
-      for (const idea of this.ideas) {
-        mapping[idea.id] = this.getStarsForIdea(idea.id);
+      for (const level of this.levels) {
+        mapping[level.id] = this.getStarsForLevel(level.id);
       }
       this.mapping = mapping;
     }
   }
 
-  getStarsForIdea(ideaId: string): number {
+  getStarsForLevel(levelId: string): number {
     if (this.result) {
       const resultItem = this.result.find(
-        (item) => item && item.ideaId === ideaId
+        (item) => item && item.ideaId === levelId
       );
       if (resultItem) return resultItem.parameter.stars;
     }
@@ -1036,14 +1021,6 @@ export default class SelectLevel extends Vue {
         pixiUtil.drawCircleWithGradient(circle, renderer);
       }
     });
-  }
-
-  getLevelTitle(levelId: string): string {
-    if (this.ideas) {
-      const level = this.ideas.find((item) => item.id === levelId);
-      if (level) return level.keywords;
-    }
-    return '';
   }
 
   initRenderer(renderer: PIXI.Renderer): void {

@@ -43,7 +43,7 @@
     <PlayState
       v-if="gameStep === GameStep.Play && gameState === GameState.Game"
       :taskId="taskId"
-      :game="gameIdeaInstance"
+      :game="gameInstance"
       :player="player"
       @playFinished="playFinished"
       @playerLeft="playerLeft"
@@ -89,7 +89,7 @@ import PlayState from '@/modules/playing/shopit/organisms/PlayState.vue';
 import JoinState from '@/modules/playing/shopit/organisms/JoinState.vue';
 import SingleplayerState from '@/modules/playing/shopit/organisms/SingleplayerState.vue';
 import TutorialGame from '@/modules/playing/shopit/organisms/TutorialGame.vue';
-import { Idea } from '@/types/api/Idea';
+import { Level, LevelResult, LevelType } from '@/types/api/Level';
 import * as levelService from '@/services/level-service';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
 import { until, delay } from '@/utils/wait';
@@ -99,8 +99,7 @@ import { Task } from '@/types/api/Task';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
-import { Vote } from '@/types/api/Vote';
-import EndpointType from '@/types/enum/EndpointType';
+import { isShopitHighscore } from '@/modules/playing/shopit/organisms/Highscore.vue';
 
 export enum GameStep {
   Join = 'join',
@@ -133,7 +132,7 @@ export default class Participant extends Vue {
   module: Module | null = null;
   loading = true;
   levelDone = false;
-  highscore: Vote | null = null;
+  highscore: LevelResult | null = null;
 
   sizeCalculated = false;
   tutorialNotShown = false;
@@ -147,7 +146,7 @@ export default class Participant extends Vue {
   tutorialCard =
     this.cards[Math.floor(Math.random() * (this.cards.length - 1))];
 
-  gameIdeaInstance: Idea | null = null;
+  gameInstance: Level | null = null;
   joinID = 0;
   hostID = 0;
   player = 0;
@@ -169,7 +168,7 @@ export default class Participant extends Vue {
     this.player = 0;
     this.hostID = 0;
     this.checkedAvailability = false;
-    this.gameIdeaInstance = null;
+    this.gameInstance = null;
   }
 
   get tutorialList(): (string | ModuleInfoEntryData)[] {
@@ -198,7 +197,7 @@ export default class Participant extends Vue {
       500
     );
 
-    levelService.registerGetVotes(
+    levelService.registerGetLevelResults(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -248,9 +247,8 @@ export default class Participant extends Vue {
     this.module = module;
   }
 
-  updateHighScore(votes: Vote[]): void {
-    if (votes.length > 0) this.highscore = votes[0];
-    else this.highscore = null;
+  updateHighScore(results: LevelResult[]): void {
+    this.highscore = results.find(isShopitHighscore) ?? null;
   }
 
   deregisterAll(): void {
@@ -295,8 +293,7 @@ export default class Participant extends Vue {
   }
 
   updateTask(task: Task): void {
-    if (task.parameter.input.length > 0)
-      this.inputTaskId = task.parameter.input[0].view.id;
+    if (task.input.length > 0) this.inputTaskId = task.input[0].taskId ?? '';
   }
 
   selectionDone(option, id): void {
@@ -324,10 +321,11 @@ export default class Participant extends Vue {
     await this.checkAvailability();
     await until(() => this.checkedAvailability);
     cashService.deregisterAllGet(this.checkGames);
-    this.gameIdeaInstance = await levelService.postIdea(
+    this.gameInstance = await levelService.postLevel(
       this.taskId,
       {
-        keywords: '' + this.hostID,
+        type: LevelType.GAME,
+        name: '' + this.hostID,
         parameter: {
           active: false,
           playerNum: 0,
@@ -340,26 +338,24 @@ export default class Participant extends Vue {
           ready: false,
         },
       },
-      EndpointAuthorisationType.PARTICIPANT,
-      'game'
+      EndpointAuthorisationType.PARTICIPANT
     );
     await this.startGame();
   }
 
   async checkAvailability() {
-    levelService.registerGetIdeasForTask(
+    levelService.registerGetLevels(
       this.taskId,
-      null,
-      null,
       this.checkGames,
       EndpointAuthorisationType.PARTICIPANT,
       1
     );
   }
 
-  checkGames(game: Idea[]): void {
+  checkGames(levels: Level[]): void {
+    const game = levels.filter((level) => level.type === LevelType.GAME);
     for (let i = 0; i < game.length; i++) {
-      if (parseInt(game[i].keywords) == this.hostID) {
+      if (parseInt(game[i].name) == this.hostID) {
         i = 0;
         this.hostID += 1;
         if (this.hostID > 9999) {
@@ -372,31 +368,27 @@ export default class Participant extends Vue {
 
   //eslint-disable-next-line @typescript-eslint/no-unused-vars
   async joinGame() {
-    levelService.registerGetIdeasForTask(
+    levelService.registerGetLevels(
       this.taskId,
-      null,
-      null,
       this.updateGame,
       EndpointAuthorisationType.PARTICIPANT,
       5
     );
   }
 
-  updateGame(game: Idea[]): void {
+  updateGame(levels: Level[]): void {
+    const game = levels.filter((level) => level.type === LevelType.GAME);
     for (let i = 0; i < game.length; i++) {
-      if (parseInt(game[i].keywords) == this.joinID) {
-        this.gameIdeaInstance = game[i];
+      if (parseInt(game[i].name) == this.joinID) {
+        this.gameInstance = game[i];
         this.startGame();
       }
     }
 
-    if (
-      this.gameIdeaInstance &&
-      this.gameIdeaInstance.parameter.playerNum == 2
-    ) {
-      this.gameIdeaInstance.parameter.active = true;
-      levelService.putIdea(
-        this.gameIdeaInstance,
+    if (this.gameInstance && this.gameInstance.parameter.playerNum == 2) {
+      this.gameInstance.parameter.active = true;
+      levelService.putLevel(
+        this.gameInstance,
         EndpointAuthorisationType.PARTICIPANT
       );
     }
@@ -445,15 +437,15 @@ export default class Participant extends Vue {
   }
 
   async startGame() {
-    if (this.gameIdeaInstance) {
-      await levelService.putIdea(
-        this.gameIdeaInstance,
+    if (this.gameInstance) {
+      await levelService.putLevel(
+        this.gameInstance,
         EndpointAuthorisationType.PARTICIPANT
       );
       await delay(1000);
-      switch (this.gameIdeaInstance.parameter.active) {
+      switch (this.gameInstance.parameter.active) {
         case false:
-          this.gameIdeaInstance.parameter.playerNum += 1;
+          this.gameInstance.parameter.playerNum += 1;
           this.gameStep = GameStep.Play;
           cashService.deregisterAllGet(this.updateGame);
           break;
@@ -606,8 +598,7 @@ export default class Participant extends Vue {
         !this.highscore.parameter.rate ||
         this.highscore.parameter.rate <= parameter.rate
       ) {
-        this.highscore.detailRating = parameter.rate;
-        this.highscore.rating = parameter.rate;
+        this.highscore.stars = parameter.rate ?? 0;
         this.highscore.parameter.rate = parameter.rate;
         this.highscore.parameter.cardsPlayed =
           parameter.game.pointsSpent.length;
@@ -617,15 +608,12 @@ export default class Participant extends Vue {
         this.highscore.parameter.lifetime = parameter.game.lifetime;
         this.highscore.parameter.water = parameter.game.water;
         this.highscore.parameter.money = parameter.game.money;
-        levelService.putVote(this.taskId, this.highscore).then(() => {
-          levelService.refreshVotes(this.taskId);
-        });
+        levelService.putLevelResult(this.taskId, this.highscore);
       }
     } else {
       levelService
-        .postVote(this.taskId, {
-          rating: parameter.rate,
-          detailRating: parameter.rate,
+        .putLevelResult(this.taskId, {
+          stars: parameter.rate ?? 0,
           parameter: {
             rate: parameter.rate,
             cardsPlayed: parameter.game.cardsPlayed.length,
@@ -637,9 +625,8 @@ export default class Participant extends Vue {
             money: parameter.game.money,
           },
         })
-        .then((vote) => {
-          this.highscore = vote;
-          levelService.refreshVotes(this.taskId);
+        .then((result) => {
+          this.highscore = result;
         });
     }
   }

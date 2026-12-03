@@ -115,6 +115,8 @@ CREATE TABLE `participant` (
     `points_spent` int(11) NOT NULL DEFAULT 0,
     -- NULL for moderator participants (referenced by session_role.participant_id)
     `ip_hash` varchar(255) DEFAULT NULL,
+    -- 1 for the participant row of a moderator (session_role.participant_id): test data of moderators
+    `is_moderator` tinyint(1) NOT NULL DEFAULT 0,
     `timestamp` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`id`),
     UNIQUE KEY `browser_key` (`browser_key`),
@@ -174,6 +176,8 @@ CREATE TABLE `task` (
     `active_user_id` char(36) DEFAULT NULL,
     `active_module_id` char(36) DEFAULT NULL,
     `active_question_id` char(36) DEFAULT NULL,
+    -- 1: data of moderator participants (tests) counts in results and statistics
+    `include_moderator` tinyint(1) NOT NULL DEFAULT 0,
     `timestamp` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`id`),
     KEY `task_ibfk_topic` (`topic_id`),
@@ -308,6 +312,8 @@ CREATE TABLE `vote` (
     `participant_id` char(36) NOT NULL,
     `rating` int(11) NOT NULL,
     `detail_rating` float DEFAULT NULL,
+    -- points spent on the idea (missionmap)
+    `points` int(11) DEFAULT NULL,
     `parameter` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL
         CHECK (`parameter` IS NULL OR JSON_VALID(`parameter`)),
     `creation_date` datetime NOT NULL DEFAULT current_timestamp(),
@@ -447,7 +453,7 @@ CREATE TABLE `task_state` (
     `participant_id` char(36) NOT NULL,
     `call_count` int(11) NOT NULL DEFAULT 1,
     `result_count` int(11) NOT NULL DEFAULT 0,
-    `stars` tinyint(4) NOT NULL DEFAULT 0,
+    `stars` int(11) NOT NULL DEFAULT 0, -- sum over all levels (e.g. coolit), can exceed 127
     `points` int(11) NOT NULL DEFAULT 0,
     `is_finished` tinyint(1) NOT NULL DEFAULT 0,
     `has_won` tinyint(1) DEFAULT NULL,
@@ -648,12 +654,22 @@ SELECT participant.id AS user_id, 'PARTICIPANT' COLLATE utf8mb4_unicode_ci AS us
        'PARTICIPANT' COLLATE utf8mb4_unicode_ci AS role
 FROM participant;
 
-CREATE OR REPLACE VIEW vote_result (task_id, idea_id, sum_rating, sum_detail_rating, avg_rating, count_participant) AS
-SELECT vote.task_id, vote.idea_id, SUM(vote.rating) AS sum_rating,
-       SUM(COALESCE(vote.detail_rating, vote.rating)) AS sum_detail_rating, AVG(vote.rating) AS avg_rating,
-       COUNT(DISTINCT vote.participant_id) AS count_participant
+-- votes that count in results: moderator votes only if the task includes moderator data
+CREATE OR REPLACE VIEW vote_counted AS
+SELECT vote.*
 FROM vote
-GROUP BY vote.idea_id, vote.task_id;
+INNER JOIN participant ON participant.id = vote.participant_id
+INNER JOIN task ON task.id = vote.task_id
+WHERE participant.is_moderator = 0 OR task.include_moderator = 1;
+
+CREATE OR REPLACE VIEW vote_result (task_id, idea_id, sum_rating, sum_detail_rating, avg_rating, count_participant, sum_points) AS
+SELECT vote_counted.task_id, vote_counted.idea_id, SUM(vote_counted.rating) AS sum_rating,
+       SUM(COALESCE(vote_counted.detail_rating, vote_counted.rating)) AS sum_detail_rating,
+       AVG(vote_counted.rating) AS avg_rating,
+       COUNT(DISTINCT vote_counted.participant_id) AS count_participant,
+       SUM(vote_counted.points) AS sum_points
+FROM vote_counted
+GROUP BY vote_counted.idea_id, vote_counted.task_id;
 
 CREATE OR REPLACE VIEW task_input_type (task_id, type, input_task_id, input_idea_id, max_count, filter, `order`) AS
 SELECT task_input.task_id,
@@ -781,9 +797,12 @@ WHERE level_trace.step IS NULL
 GROUP BY level.task_id, level_trace.participant_id;
 
 CREATE OR REPLACE VIEW task_info (task_id, participant_count) AS
-SELECT task_id, COUNT(DISTINCT participant_id) AS participant_count
+SELECT task_participant_info.task_id, COUNT(DISTINCT task_participant_info.participant_id) AS participant_count
 FROM task_participant_info
-GROUP BY task_id;
+INNER JOIN participant ON participant.id = task_participant_info.participant_id
+INNER JOIN task ON task.id = task_participant_info.task_id
+WHERE participant.is_moderator = 0 OR task.include_moderator = 1
+GROUP BY task_participant_info.task_id;
 
 CREATE OR REPLACE VIEW user_state (id, username, creation_date, confirmed, own_sessions, shared_sessions) AS
 SELECT user.id, user.username, user.creation_date, user.confirmed,

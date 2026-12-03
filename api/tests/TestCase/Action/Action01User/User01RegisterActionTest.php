@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserRegisterAction
  */
 class User01RegisterActionTest extends TestCase
 {
@@ -29,7 +27,7 @@ class User01RegisterActionTest extends TestCase
             [
                 "username" => "admin@fhooe.at",
                 "password" => "Secret123!",
-                "passwordConfirmation" => "Secret123!"
+                "passwordConfirmation" => "Secret123!",
             ]
         );
         $response = $this->app->handle($request);
@@ -39,7 +37,7 @@ class User01RegisterActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "user");
+        $this->assertTableRowCount($tableRowCount + 1, "user");
 
         // confirm the email for the following login tests
         $this->getConnection()->exec("UPDATE `user` SET confirmed = 1 WHERE username = 'admin@fhooe.at'");
@@ -58,13 +56,13 @@ class User01RegisterActionTest extends TestCase
             [
                 "username" => "",
                 "password" => "1234",
-                "passwordConfirmation" => "secret123"
+                "passwordConfirmation" => "secret123",
             ]
         );
 
         $response = $this->app->handle($request);
-        #echo $response->getBody();
-        #echo "\n\n";
+        // echo $response->getBody();
+        // echo "\n\n";
 
         // Check response
         $this->assertSame(StatusCodeInterface::STATUS_UNPROCESSABLE_ENTITY, $response->getStatusCode());
@@ -84,7 +82,8 @@ class User01RegisterActionTest extends TestCase
                             "field" => "password",
                         ],
                         2 => [
-                            "message" => "PatternMatch: Password must contain at least one lowercase and uppercase letter, a number and a special character.",
+                            "message" => "PatternMatch: Password must contain at least one lowercase and uppercase "
+                                . "letter, a number and a special character.",
                             "field" => "password",
                         ],
                         3 => [

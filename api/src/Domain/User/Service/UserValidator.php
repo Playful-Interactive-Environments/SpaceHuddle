@@ -31,14 +31,16 @@ final class UserValidator
     }
 
     /**
-     * Convert RepositoryInterface to UserRepository.
-     * @return UserRepository UserRepository
+     * Get the typed repository.
+     *
+     * @return UserRepository The repository
      */
     protected function getRepository(): UserRepository
     {
         if ($this->repository instanceof UserRepository) {
             return $this->repository;
         }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
     }
 
     /**
@@ -79,8 +81,8 @@ final class UserValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateCreate(array $data): void
     {
@@ -96,10 +98,11 @@ final class UserValidator
 
     /**
      * Validate if the entity exists.
+     *
      * @param string $id The entity id
      * @param string|null $errorMessage Custom error message
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateExists(string $id, ?string $errorMessage = null): void
     {
@@ -108,17 +111,18 @@ final class UserValidator
 
     /**
      * Validate if the entity exists.
+     *
      * @param string $username The entity name
      * @param string|null $errorMessage Custom error message
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateUsernameExists(string $username, ?string $errorMessage = null): void
     {
-        if (!$this->repository->exists(["username" => $username])) {
+        if (!$this->getRepository()->exists(["username" => $username])) {
             $result = new ValidationResult();
             if (is_null($errorMessage)) {
-                $entityName = $this->repository->getEntityName();
+                $entityName = $this->getRepository()->getEntityName();
                 $errorMessage = "NotExist: $entityName $username is not valid.";
             }
             $result->addError("username", $errorMessage);
@@ -131,16 +135,16 @@ final class UserValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validatePasswordUpdate(array $data): void
     {
-        $userId = $this->repository->getAuthorisation()->id;
+        $userId = $this->getRepository()->getAuthorisation()->id;
         $this->validateUpdate($userId, $data);
 
         $oldPassword = $data["oldPassword"];
-        if (!$this->repository->checkEncryptTextForId($userId, $oldPassword)) {
+        if (!$this->getRepository()->checkEncryptTextForId($userId, $oldPassword)) {
             $result = new ValidationResult();
             $result->addError("password", "NotValid: The old password is wrong.");
             throw new ValidationException("Please check your input", $result);
@@ -152,12 +156,12 @@ final class UserValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateAdmin(array $data): void
     {
-        if (!$this->repository->isAdmin()) {
+        if (!$this->getRepository()->isAdmin()) {
             $result = new ValidationResult();
             $result->addError("role", "NoPermission: Only the admin can view this data.");
             throw new ValidationException("Please check your login", $result);
@@ -187,7 +191,8 @@ final class UserValidator
                 ->regex(
                     "password",
                     "/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).*$/",
-                    "PatternMatch: Password must contain at least one lowercase and uppercase letter, a number and a special character."
+                    "PatternMatch: Password must contain at least one lowercase and uppercase letter, "
+                    . "a number and a special character."
                 )
                 ->equalToField(
                     "passwordConfirmation",
@@ -220,8 +225,8 @@ final class UserValidator
      * @param string $sourceAction Source action
      * @param string $targetAction Target action
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateTokenAction(string $sourceAction, string $targetAction): void
     {
@@ -254,7 +259,8 @@ final class UserValidator
             ->regex(
                 "password",
                 "/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).*$/",
-                "PatternMatch: Password must contain at least one lowercase and uppercase letter, a number and a special character."
+                "PatternMatch: Password must contain at least one lowercase and uppercase letter, "
+                . "a number and a special character."
             )
             ->equalToField("passwordConfirmation", "password", "Comparison: Password and confirmation do not match.");
     }

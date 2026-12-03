@@ -4,6 +4,7 @@ namespace App\Domain\Task\Type;
 
 /**
  * Possible task types.
+ *
  * @OA\Schema(
  *   description="possible task types",
  *   type="string",

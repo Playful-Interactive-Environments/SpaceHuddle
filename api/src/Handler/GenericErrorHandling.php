@@ -9,11 +9,9 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Interfaces\ErrorHandlerInterface;
-use Throwable;
 
 /**
- * Class GenericErrorHandling
- * @package App\Domain\Base\Data
+ * Class GenericErrorHandling.
  */
 class GenericErrorHandling implements ErrorHandlerInterface
 {
@@ -32,7 +30,7 @@ class GenericErrorHandling implements ErrorHandlerInterface
     public function __construct(
         Responder $responder,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($responder, $responseFactory, $loggerFactory);
         $this->initErrorLog($loggerFactory);
@@ -42,7 +40,7 @@ class GenericErrorHandling implements ErrorHandlerInterface
      * Invoke.
      *
      * @param ServerRequestInterface $request The request
-     * @param Throwable $exception The exception
+     * @param \Throwable $exception The exception
      * @param bool $displayErrorDetails Show error details
      * @param bool $logErrors Log errors
      * @param bool $logErrorDetails Log error details
@@ -51,13 +49,13 @@ class GenericErrorHandling implements ErrorHandlerInterface
      */
     public function __invoke(
         ServerRequestInterface $request,
-        Throwable $exception,
+        \Throwable $exception,
         bool $displayErrorDetails,
         bool $logErrors,
-        bool $logErrorDetails
+        bool $logErrorDetails,
     ): ResponseInterface {
         $statusCode = StatusCodeInterface::STATUS_PRECONDITION_REQUIRED;
-        $errorMessage = "Generic Error occurred: ".$this->
+        $errorMessage = "Generic Error occurred: " . $this->
             getErrorMessage($exception, $statusCode, $displayErrorDetails);
 
         return $this->handleException(

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action11SessionRole;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\SessionRole\SessionRoleReadSingleAction
  */
 class SessionRole03GetSingleActionTest extends TestCase
 {

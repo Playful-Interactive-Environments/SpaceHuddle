@@ -138,16 +138,20 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { VoteParameterResult } from '@/types/api/Vote';
+import { LevelResult } from '@/types/api/Level';
 import * as cashService from '@/services/cash-service';
 import * as levelService from '@/services/level-service';
+import * as taskService from '@/services/task-service';
+import { Task } from '@/types/api/Task';
+import { Avatar } from '@/types/api/Participant';
+import { filterCounted } from '@/utils/moderatorData';
 import gameConfig from '@/modules/playing/moveit/data/gameConfig.json';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
 interface HighscoreData {
   [key: string]: {
     [key: string]: {
-      avatar: { color: string; symbol: string };
+      avatar: Avatar;
       value: {
         percentage: number;
         rate: number;
@@ -169,14 +173,21 @@ export default class Highscore extends Vue {
   openHighScoreCategories: string[] = [];
   sortColumn = 'percentage';
   sortOrder = 1;
+  task: Task | null = null;
+  results: LevelResult[] = [];
 
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      levelService.registerGetParameterResult(
+      taskService.registerGetTaskById(
         this.taskId,
-        '-',
-        this.updateHighScore,
+        this.updateTask,
+        this.authHeaderTyp,
+        60 * 60
+      );
+      levelService.registerGetLevelResults(
+        this.taskId,
+        this.updateResults,
         this.authHeaderTyp,
         5 * 60
       );
@@ -184,7 +195,18 @@ export default class Highscore extends Vue {
   }
 
   unmounted(): void {
-    cashService.deregisterAllGet(this.updateHighScore);
+    cashService.deregisterAllGet(this.updateTask);
+    cashService.deregisterAllGet(this.updateResults);
+  }
+
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateHighScore();
+  }
+
+  updateResults(results: LevelResult[]): void {
+    this.results = results;
+    this.updateHighScore();
   }
 
   setSortColumn(column: string): void {
@@ -198,21 +220,18 @@ export default class Highscore extends Vue {
       [key: string]: number;
     };
   } = {};
-  updateHighScore(list: VoteParameterResult[]): void {
+  updateHighScore(): void {
     const data: HighscoreData = {};
-    for (const level of list) {
-      if (level.details) {
-        for (const detail of level.details) {
-          if (!data[detail.value.vehicle.category])
-            data[detail.value.vehicle.category] = {};
-          if (!data[detail.value.vehicle.category][detail.value.vehicle.type])
-            data[detail.value.vehicle.category][detail.value.vehicle.type] = [];
-          data[detail.value.vehicle.category][detail.value.vehicle.type].push({
-            avatar: detail.avatar,
-            value: detail.value,
-          });
-        }
-      }
+    for (const result of filterCounted(this.results, this.task)) {
+      const vehicle = result.parameter.vehicle;
+      if (!vehicle || !result.avatar) continue;
+      if (!data[vehicle.category]) data[vehicle.category] = {};
+      if (!data[vehicle.category][vehicle.type])
+        data[vehicle.category][vehicle.type] = [];
+      data[vehicle.category][vehicle.type].push({
+        avatar: result.avatar,
+        value: result.parameter,
+      });
     }
     for (const category of Object.keys(data)) {
       if (Object.keys(this.highScoreList).length === 0)

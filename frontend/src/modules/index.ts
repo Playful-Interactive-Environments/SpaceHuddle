@@ -124,7 +124,10 @@ export const getAsyncModule = async (
       let moduleIndex = 0;
       let fallback = defaultModuleName;
       while (moduleIndex < moduleList.length) {
-        const module = moduleConfig[taskType][moduleList[moduleIndex]];
+        const module = moduleConfig[taskType]?.[moduleList[moduleIndex]];
+        moduleIndex++;
+        // modules which no longer exist in the frontend (old data, e.g. card_shuffle_animation) are skipped
+        if (!module) continue;
         if (module.fallback) fallback = module.fallback;
         if (module[componentType] && (useAddOns || module.type !== 'addOn'))
           modules.push({
@@ -136,7 +139,6 @@ export const getAsyncModule = async (
                 : 3,
             module: module,
           });
-        moduleIndex++;
       }
       if (modules.length > 0) {
         const module = modules.sort((a, b) => a.order - b.order)[0].module;
@@ -173,8 +175,8 @@ const getModule = async (
 ): Promise<any> => {
   await until(() => moduleConfigLoaded);
   if (taskType) {
-    const module = moduleConfig[taskType][moduleName];
-    if (module[componentType]) {
+    const module = moduleConfig[taskType]?.[moduleName];
+    if (module && module[componentType]) {
       let vue: any;
       await import(
         `@/modules/${module.path}/${module[componentType]}.vue`
@@ -198,7 +200,7 @@ const getFallback = (
   moduleName = defaultModuleName
 ): string => {
   if (taskType) {
-    const module = moduleConfig[taskType][moduleName];
+    const module = moduleConfig[taskType]?.[moduleName];
     return module && module.fallback && module.fallback !== moduleName
       ? module.fallback.toString()
       : defaultModuleName;
@@ -214,8 +216,9 @@ export const getModuleConfig = async (
 ): Promise<any> => {
   await until(() => moduleConfigLoaded);
   if (taskType) {
-    const module = moduleConfig[taskType][moduleName];
-    if (Object.hasOwn(module, componentType)) {
+    const module = moduleConfig[taskType]?.[moduleName];
+    // modules which no longer exist in the frontend (old data) use the fallback
+    if (module && Object.hasOwn(module, componentType)) {
       return module[componentType];
     } else if (moduleName != defaultModuleName && includeFallback) {
       return getModuleConfig(
@@ -235,8 +238,9 @@ export const getModuleConfigWithoutWait = (
   includeFallback = true
 ): any => {
   if (taskType) {
-    const module = moduleConfig[taskType][moduleName];
-    if (Object.hasOwn(module, componentType)) {
+    const module = moduleConfig[taskType]?.[moduleName];
+    // modules which no longer exist in the frontend (old data) use the fallback
+    if (module && Object.hasOwn(module, componentType)) {
       return module[componentType];
     } else if (moduleName != defaultModuleName && includeFallback) {
       return getModuleConfigWithoutWait(

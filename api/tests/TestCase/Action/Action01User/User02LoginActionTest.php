@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserLoginAction
  */
 class User02LoginActionTest extends TestCase
 {
@@ -27,7 +25,7 @@ class User02LoginActionTest extends TestCase
             "/user/login/",
             [
                 "username" => "admin@fhooe.at",
-                "password" => "Secret123!"
+                "password" => "Secret123!",
             ]
         );
 
@@ -55,8 +53,8 @@ class User02LoginActionTest extends TestCase
         );
 
         $response = $this->app->handle($request);
-        #echo $response->getBody();
-        #echo "\n\n";
+        // echo $response->getBody();
+        // echo "\n\n";
 
         // Check response
         $this->assertSame(StatusCodeInterface::STATUS_UNPROCESSABLE_ENTITY, $response->getStatusCode());

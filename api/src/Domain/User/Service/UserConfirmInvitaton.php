@@ -15,9 +15,10 @@ final class UserConfirmInvitaton
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
-     * @return void
      * @throws GenericException
+     * @return void
      */
     protected function serviceValidation(array $data): void
     {
@@ -25,9 +26,9 @@ final class UserConfirmInvitaton
         $token = $data["token"];
         $this->jwtAuth->validateToken($token);
         $tokenData = $this->jwtAuth->createParsedToken($token);
-        $email =  $tokenData->claims()->get("username");
+        $email = $tokenData->claims()->get("username");
         $this->validator->validateUsernameExists($email);
-        $action =  $tokenData->claims()->get("action");
+        $action = $tokenData->claims()->get("action");
         $this->validator->validateTokenAction($action, "invite");
     }
 
@@ -36,22 +37,21 @@ final class UserConfirmInvitaton
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return object Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
-
+        array $data,
+    ): object {
         $token = $data["token"];
         $tokenData = $this->jwtAuth->createParsedToken($token);
-        $email =  $tokenData->claims()->get("username");
+        $email = $tokenData->claims()->get("username");
         $user = $this->repository->getUserByName($email);
         $this->repository->confirmInvitation($user->id, (object)$data);
 
         return (object)[
             "state" => "Success",
-            "message" => "The user was successfully confirmed."
+            "message" => "The user was successfully confirmed.",
         ];
     }
 }

@@ -113,12 +113,11 @@
             :key="answer.answer.id"
             class="link outline-thick"
             :class="{
-              correct: answer.answer.parameter.isCorrect && answer.isFinished,
-              wrong: !answer.answer.parameter.isCorrect && answer.isFinished,
+              correct: answer.answer.isCorrect && answer.isFinished,
+              wrong: !answer.answer.isCorrect && answer.isFinished,
             }"
             :plain="answer.isHighlightedTemporarily"
             :disabled="!isActive"
-            :loading="isSaving(answer.answer.id)"
             v-on:click="changeVote(answer.answer.id)"
           >
             <template #icon>
@@ -128,11 +127,7 @@
               />
               <font-awesome-icon v-else :icon="['far', 'circle']" />
             </template>
-            {{
-              answer.answer.description
-                ? answer.answer.description
-                : answer.answer.keywords
-            }}
+            {{ answer.answer.title }}
             <IdeaMediaViewer :idea="answer.answer" css-class="question-image" />
           </el-button>
         </el-space>
@@ -150,7 +145,7 @@
               <h2 class="media-left">
                 {{ publicAnswerList.indexOf(element) + 1 }}
               </h2>
-              <p class="media-content">{{ element.answer.keywords }}</p>
+              <p class="media-content">{{ element.answer.title }}</p>
               <IdeaMediaViewer
                 :idea="element.answer"
                 css-class="question-image"
@@ -176,7 +171,7 @@
                 <h2 class="media-left">
                   {{ orderAnswers.indexOf(element) + 1 }}
                 </h2>
-                <p class="media-content">{{ element.answer.keywords }}</p>
+                <p class="media-content">{{ element.answer.title }}</p>
                 <IdeaMediaViewer
                   :idea="element.answer"
                   css-class="question-image"
@@ -189,20 +184,20 @@
           1 <font-awesome-icon icon="star" /> =
           {{ $t('module.information.quiz.participant.bad') }}
           <br />
-          {{ activeQuestion.parameter.maxValue }}
+          {{ activeQuestion.maxValue }}
           <font-awesome-icon icon="star" /> =
           {{ $t('module.information.quiz.participant.good') }}
           <br />
           <el-rate
             v-if="quizState !== QuestionState.RESULT_ANSWER"
-            :max="activeQuestion.parameter.maxValue"
+            :max="activeQuestion.maxValue ?? undefined"
             v-model="activeAnswer.numValue"
             size="large"
             v-on:change="inputChanged"
           ></el-rate>
           <el-rate
             v-else
-            :max="activeQuestion.parameter.maxValue"
+            :max="activeQuestion.maxValue ?? undefined"
             v-model="animateNumResult"
             :disabled="true"
             size="large"
@@ -227,16 +222,16 @@
             activeQuestionType === QuestionType.SLIDER &&
             quizState !== QuestionState.RESULT_ANSWER
           "
-          :min="activeQuestion.parameter.minValue"
-          :max="activeQuestion.parameter.maxValue"
+          :min="activeQuestion.minValue ?? undefined"
+          :max="activeQuestion.maxValue ?? undefined"
           v-model="activeAnswer.numValue"
           v-on:change="inputChanged"
           :marks="activeQuestionRange"
         ></el-slider>
         <el-slider
           v-else-if="activeQuestionType === QuestionType.SLIDER"
-          :min="activeQuestion.parameter.minValue"
-          :max="activeQuestion.parameter.maxValue"
+          :min="activeQuestion.minValue ?? undefined"
+          :max="activeQuestion.maxValue ?? undefined"
           v-model="animateNumResult"
           :marks="activeQuestionRange"
           :disabled="true"
@@ -246,13 +241,13 @@
           class="media"
         >
           <div class="media-left">
-            {{ activeQuestion.parameter.minValue }}
+            {{ activeQuestion.minValue }}
           </div>
           <el-input-number
             v-if="quizState !== QuestionState.RESULT_ANSWER"
             class="media-content"
-            :max="activeQuestion.parameter.maxValue"
-            :min="activeQuestion.parameter.minValue"
+            :max="activeQuestion.maxValue ?? undefined"
+            :min="activeQuestion.minValue ?? undefined"
             :value-on-clear="null"
             v-model="activeAnswer.numValue"
             v-on:change="inputChanged"
@@ -261,13 +256,13 @@
           <el-input-number
             v-else
             class="media-content"
-            :max="activeQuestion.parameter.maxValue"
-            :min="activeQuestion.parameter.minValue"
+            :max="activeQuestion.maxValue ?? undefined"
+            :min="activeQuestion.minValue ?? undefined"
             v-model="animateNumResult"
             :disabled="true"
           ></el-input-number>
           <div class="media-right">
-            {{ activeQuestion.parameter.maxValue }}
+            {{ activeQuestion.maxValue }}
           </div>
         </div>
         <el-input
@@ -333,7 +328,6 @@ import ParticipantModuleDefaultContainer from '@/components/participant/organism
 import * as moduleService from '@/services/module-service';
 import { Module } from '@/types/api/Module';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { Vote } from '@/types/api/Vote';
 import PublicBase, {
   PublicAnswerData,
 } from '@/modules/information/quiz/organisms/PublicBase.vue';
@@ -346,15 +340,16 @@ import {
   QuestionState,
 } from '@/modules/information/quiz/types/QuestionState';
 import * as quizService from '@/services/quiz-service';
-import QuizResult from '@/modules/information/quiz/organisms/QuizResult.vue';
 import {
-  getQuestionResultStorageFromHierarchy,
+  Choice,
+  ChoiceAnswerInput,
+  getQuestionResultStorage,
   getQuestionResultStorageFromQuestionType,
-  getQuestionTypeFromHierarchy,
+  parseNumber,
+  Question,
   QuestionResultStorage,
   QuestionType,
 } from '@/modules/information/quiz/types/Question';
-import { Hierarchy } from '@/types/api/Hierarchy';
 import ImagePicker from '@/components/moderator/atoms/ImagePicker.vue';
 import * as cashService from '@/services/cash-service';
 import draggable from 'vuedraggable';
@@ -365,7 +360,6 @@ import { TrackingManager } from '@/types/tracking/TrackingManager';
 import { delay, until } from '@/utils/wait';
 import IdeaMediaViewer from '@/components/moderator/molecules/IdeaMediaViewer.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
 
 interface AnswerValue {
   numValue: number | null;
@@ -376,31 +370,40 @@ interface AnswerValue {
   isSaved: boolean;
 }
 
+/**
+ * Answer of the participant for the tracking step: chosen answer ids or the free value.
+ */
+type TrackedAnswer = string[] | number | string | null;
+
+const isNumberQuestion = (questionType: QuestionType): boolean =>
+  questionType === QuestionType.NUMBER ||
+  questionType === QuestionType.RATING ||
+  questionType === QuestionType.YESNO ||
+  questionType === QuestionType.SLIDER;
+
 @Options({
   components: {
-    MarkdownRender,
     FontAwesomeIcon,
     IdeaMediaViewer,
     ImagePicker,
-    QuizResult,
     ParticipantModuleDefaultContainer,
     PublicBase,
     draggable,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
   @Prop({ default: '' }) readonly backgroundClass!: string;
   readonly intervalTime = 100;
-  interval!: any;
+  interval = -1;
   publicAnswerList: PublicAnswerData[] = [];
-  activeQuestion: Hierarchy | null = null;
+  activeQuestion: Question | null = null;
   module: Module | null = null;
   task: Task | null = null;
-  votes: Vote[] = [];
+  // own choice for the active question
+  ownChoice: Choice | null = null;
   EndpointAuthorisationType = EndpointAuthorisationType;
   activeQuestionIndex = -1;
   questionCount = 0;
@@ -424,7 +427,8 @@ export default class Participant extends Vue {
     selectionList: [],
     isSaved: false,
   };
-  ownAnswerList: { [key: string]: string } = {};
+  // own answer per question id (value or chosen answer ids), used for dependent questions
+  ownAnswerList: { [questionId: string]: string } = {};
 
   QuestionPhase = QuestionPhase;
   QuestionType = QuestionType;
@@ -446,9 +450,8 @@ export default class Participant extends Vue {
     return this.hasQuestionAnCorrectAnswer(this.activeQuestion);
   }
 
-  hasQuestionAnCorrectAnswer(question: Hierarchy | null): boolean {
-    if (question && Object.hasOwn(question.parameter, 'hasAnswer'))
-      return question.parameter.hasAnswer;
+  hasQuestionAnCorrectAnswer(question: Question | null): boolean {
+    if (question) return question.hasCorrectAnswer;
     return this.questionnaireType !== QuestionnaireType.SURVEY;
   }
 
@@ -473,63 +476,36 @@ export default class Participant extends Vue {
       EndpointAuthorisationType.PARTICIPANT,
       60 * 60
     );
-    quizService.registerGetList(
+    quizService.registerGetTaskChoices(
       this.taskId,
-      'all',
-      this.updateHierarchy,
-      EndpointAuthorisationType.PARTICIPANT,
-      60 * 60
-    );
-    quizService.registerGetVotes(
-      this.taskId,
-      this.updateOwnVoteAnswerList,
+      this.updateOwnAnswerList,
       EndpointAuthorisationType.PARTICIPANT,
       60 * 60
     );
   }
 
-  hierarchyList: Hierarchy[] = [];
-  updateHierarchy(hierarchyList: Hierarchy[]): void {
-    this.hierarchyList = hierarchyList;
-    const inputList = hierarchyList.filter((item) => item.isOwn);
-    for (const input of inputList) {
-      const parentId = input.parentId;
-      if (parentId) {
-        if (this.ownAnswerList[parentId])
-          this.ownAnswerList[parentId] += `, ${input.keywords}`;
-        else this.ownAnswerList[parentId] = input.keywords;
-      }
-    }
-  }
-
-  updateOwnVoteAnswerList(votes: Vote[]): void {
-    for (const vote of votes.sort((a, b) => a.rating - b.rating)) {
-      const parentId = this.hierarchyList.find(
-        (item) => item.id === vote.ideaId
-      )?.parentId;
-      if (parentId) {
-        if (this.ownAnswerList[parentId])
-          this.ownAnswerList[parentId] += `, ${vote.ideaId}`;
-        else this.ownAnswerList[parentId] = vote.ideaId;
-      }
+  updateOwnAnswerList(choices: Choice[]): void {
+    for (const choice of choices) {
+      if (choice.answers.length > 0)
+        this.ownAnswerList[choice.questionId] = quizService
+          .getChosenAnswerIds(choice)
+          .join(', ');
+      else this.ownAnswerList[choice.questionId] = choice.value ?? '';
     }
   }
 
   async handleOrderChange(): Promise<void> {
     this.dragging = false;
-    /*this.publicAnswerList.forEach((answer) => {
-      answer.answer.order = this.publicAnswerList.indexOf(answer);
-    });*/
     await this.changeOrderVotes();
   }
 
   get activeQuestionRange(): number[] | { [key: number]: string } {
     if (this.activeQuestion) {
-      const end = this.activeQuestion.parameter.maxValue
-        ? this.activeQuestion.parameter.maxValue
+      const end = this.activeQuestion.maxValue
+        ? this.activeQuestion.maxValue
         : 100;
-      const start = this.activeQuestion.parameter.minValue
-        ? this.activeQuestion.parameter.minValue
+      const start = this.activeQuestion.minValue
+        ? this.activeQuestion.minValue
         : 0;
       const rangeCount = end - start + 1;
       if (rangeCount <= 5) {
@@ -563,7 +539,15 @@ export default class Participant extends Vue {
   }
 
   get activeQuestionType(): QuestionType {
-    return getQuestionTypeFromHierarchy(this.activeQuestion);
+    return this.activeQuestion?.questionType ?? QuestionType.MULTIPLECHOICE;
+  }
+
+  get activeQuestionStorage(): QuestionResultStorage {
+    return getQuestionResultStorageFromQuestionType(this.activeQuestionType);
+  }
+
+  get correctValue(): number | null {
+    return parseNumber(this.activeQuestion?.correctAnswer);
   }
 
   get showSummery(): boolean {
@@ -600,13 +584,10 @@ export default class Participant extends Vue {
     return this.score + '/' + this.quizQuestionCount;
   }
 
-  checkScore(): { isCorrect: boolean; answers: any } {
-    let answers: any = null;
-    if (
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-      QuestionResultStorage.VOTING
-    ) {
-      answers = [];
+  checkScore(): { isCorrect: boolean; answers: TrackedAnswer } {
+    let answers: TrackedAnswer = null;
+    if (this.activeQuestionStorage === QuestionResultStorage.ANSWERS) {
+      const answerIds: string[] = [];
       let voteScore = 0;
       let maxScore = 0;
       if (this.activeQuestionType === QuestionType.ORDER) {
@@ -614,56 +595,28 @@ export default class Participant extends Vue {
         for (let i = 0; i < this.orderAnswers.length; i++) {
           if (this.orderAnswers[i].answer.order === i) voteScore++;
           else voteScore--;
-          answers.push(this.orderAnswers[i].answer.id);
+          answerIds.push(this.orderAnswers[i].answer.id as string);
         }
         this.voteResults[this.activeQuestionIndex] = maxScore === voteScore;
       } else if (this.publicAnswerList.length > 0) {
-        for (let i = 0; i < this.publicAnswerList.length; i++) {
-          for (let j = 0; j < this.votes.length; j++) {
-            if (this.publicAnswerList[i].answer.id == this.votes[j].ideaId) {
-              if (this.votes[j].rating === 1) {
-                answers.push(this.votes[j].ideaId);
-              }
-              if (
-                this.votes[j].rating == 1 &&
-                this.publicAnswerList[i].answer.parameter.isCorrect
-              ) {
-                voteScore++;
-              } else if (
-                this.votes[j].rating == 0 &&
-                this.publicAnswerList[i].answer.parameter.isCorrect
-              ) {
-                voteScore--;
-              } else if (
-                this.votes[j].rating == 1 &&
-                !this.publicAnswerList[i].answer.parameter.isCorrect
-              ) {
-                voteScore--;
-              } else if (
-                this.votes[j].rating == 0 &&
-                !this.publicAnswerList[i].answer.parameter.isCorrect
-              ) {
-                voteScore++;
-              }
-            }
+        const chosenIds = quizService.getChosenAnswerIds(this.ownChoice);
+        for (const publicAnswer of this.publicAnswerList) {
+          const answer = publicAnswer.answer;
+          if (answer.id && chosenIds.includes(answer.id)) {
+            answerIds.push(answer.id);
+            if (answer.isCorrect) voteScore++;
+            else voteScore--;
           }
-          if (this.publicAnswerList[i].answer.parameter.isCorrect) {
-            maxScore++;
-          }
+          if (answer.isCorrect) maxScore++;
         }
         this.voteResults[this.activeQuestionIndex] = maxScore === voteScore;
       }
+      answers = answerIds;
     } else {
-      if (
-        this.activeQuestionType === QuestionType.NUMBER ||
-        this.activeQuestionType === QuestionType.RATING ||
-        this.activeQuestionType === QuestionType.YESNO ||
-        this.activeQuestionType === QuestionType.SLIDER
-      ) {
+      if (isNumberQuestion(this.activeQuestionType)) {
         answers = this.activeAnswer.numValue;
         this.voteResults[this.activeQuestionIndex] =
-          this.activeAnswer.numValue ===
-          this.activeQuestion?.parameter.correctValue;
+          this.activeAnswer.numValue === this.correctValue;
       } else if (this.activeQuestionType === QuestionType.TEXT) {
         answers = this.activeAnswer.textValue;
         this.voteResults[this.activeQuestionIndex] = false;
@@ -684,12 +637,6 @@ export default class Participant extends Vue {
   calculateScore(): void {
     let score = 0;
     for (let i = 0; i < this.voteResults.length; i++) {
-      /*if (
-        this.voteResults[i] &&
-        this.hasQuestionAnCorrectAnswer(this.questions[i])
-      ) {
-        score++;
-      }*/
       if (
         this.voteResults[i] ||
         !this.hasQuestionAnCorrectAnswer(this.questions[i])
@@ -723,6 +670,12 @@ export default class Participant extends Vue {
     if (this.trackingManager) {
       if (!this.savedQuestions.includes(this.activeQuestionId))
         this.savedQuestions.push(this.activeQuestionId);
+      const state = this.hasAnswer()
+        ? result.isCorrect
+          ? TaskParticipantIterationStepStatesType.CORRECT
+          : TaskParticipantIterationStepStatesType.WRONG
+        : TaskParticipantIterationStepStatesType.NEUTRAL;
+      const points = !this.hasAnswer() || result.isCorrect ? 10 : 0;
       if (
         !this.trackingManager.iterationStep ||
         this.trackingManager.iterationStep.ideaId !== this.activeQuestionId ||
@@ -731,15 +684,11 @@ export default class Participant extends Vue {
       ) {
         await this.trackingManager.createInstanceStepPoints(
           this.activeQuestionId,
-          this.hasAnswer()
-            ? result.isCorrect
-              ? TaskParticipantIterationStepStatesType.CORRECT
-              : TaskParticipantIterationStepStatesType.WRONG
-            : TaskParticipantIterationStepStatesType.NEUTRAL,
+          state,
           {
             answer: result.answers,
           },
-          !this.hasAnswer() || result.isCorrect ? 10 : 0,
+          points,
           null,
           true,
           false,
@@ -750,13 +699,9 @@ export default class Participant extends Vue {
           {
             answer: result.answers,
           },
-          this.hasAnswer()
-            ? result.isCorrect
-              ? TaskParticipantIterationStepStatesType.CORRECT
-              : TaskParticipantIterationStepStatesType.WRONG
-            : TaskParticipantIterationStepStatesType.NEUTRAL,
+          state,
           null,
-          !this.hasAnswer() || result.isCorrect ? 10 : 0,
+          points,
           true,
           null,
           false,
@@ -784,78 +729,47 @@ export default class Participant extends Vue {
   }
 
   async submitAnswer(isSaved = false): Promise<void> {
-    let hasChanges = false;
     this.activeAnswer.isSaved = isSaved;
     if (isSaved) {
       this.showSavingState = true;
     }
-    if (
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-      QuestionResultStorage.CHILD_HIERARCHY
-    ) {
-      hasChanges = await this.saveChildHierarchy();
-    } else {
-      hasChanges = await this.saveVoting();
-    }
+    const hasChanges =
+      this.activeQuestionStorage === QuestionResultStorage.VALUE
+        ? await this.saveValue()
+        : await this.saveChosenAnswers();
     if (hasChanges) await this.trackState();
     if (isSaved) {
       this.showSavingState = false;
     }
   }
 
-  async saveChildHierarchy(): Promise<boolean> {
+  /**
+   * Save the free answer of the active question as value of the own choice.
+   */
+  async saveValue(): Promise<boolean> {
     let hasChanges = false;
-    const deleteAnswer = (answerId: string): void => {
-      if (answerId) {
-        quizService.deleteIdea(
-          answerId,
-          EndpointAuthorisationType.PARTICIPANT,
-          false
-        );
-      }
-    };
-    let answerValue: any = null;
-    let answerLink: string | null = null;
-    let answerImage: string | null = null;
+    let answerValue: string | number | null = null;
     if (this.activeQuestionType === QuestionType.TEXT)
       answerValue = this.activeAnswer.textValue;
-    if (
-      this.activeQuestionType === QuestionType.NUMBER ||
-      this.activeQuestionType === QuestionType.RATING ||
-      this.activeQuestionType === QuestionType.YESNO ||
-      this.activeQuestionType === QuestionType.SLIDER
-    )
+    if (isNumberQuestion(this.activeQuestionType))
       answerValue = this.activeAnswer.numValue;
     if (this.activeQuestionType === QuestionType.IMAGE) {
       answerValue = this.activeAnswer.textValue;
-      answerLink = this.activeAnswer.link;
-      answerImage = this.activeAnswer.image;
       if (!answerValue) answerValue = '...';
     }
-    const hasAnswer = answerValue !== null && answerValue.toString() !== '';
-    const answer = this.storedActiveAnswer;
-    if (answer && answer.id) {
-      if (hasAnswer) {
-        if (
-          answer.keywords !== answerValue?.toString() ||
-          answer.description !== answerValue?.toString() ||
-          answer.link !== answerLink ||
-          answer.image !== answerImage
-        ) {
-          answer.keywords = answerValue?.toString();
-          answer.description = answerValue?.toString();
-          answer.link = answerLink;
-          answer.image = answerImage;
-          await quizService.putHierarchy(
-            answer,
-            EndpointAuthorisationType.PARTICIPANT
-          );
-          quizService.refreshCash(this.taskId, this.activeQuestionId);
+    const value = answerValue !== null ? answerValue.toString() : '';
+    const choice = this.ownChoice;
+    if (choice) {
+      if (value !== '') {
+        if (choice.value !== value) {
+          this.ownChoice = await quizService.putChoice(this.taskId, choice, {
+            value: value,
+          });
           hasChanges = true;
         }
       } else {
-        deleteAnswer(answer.id);
-        answer.id = null;
+        await quizService.deleteChoice(this.taskId, choice);
+        this.ownChoice = null;
         this.activeAnswer.isSaved = false;
         this.activeAnswer.numValue = null;
         this.activeAnswer.textValue = null;
@@ -863,64 +777,50 @@ export default class Participant extends Vue {
         this.activeAnswer.image = null;
         hasChanges = true;
       }
-    } else if (hasAnswer) {
-      this.storedActiveAnswer = await quizService.postHierarchy(
+    } else if (value !== '') {
+      this.ownChoice = await quizService.postChoice(
         this.taskId,
-        {
-          parentId: this.activeQuestionId,
-          keywords: answerValue?.toString(),
-          description: answerValue?.toString(),
-          order: 0,
-        },
-        EndpointAuthorisationType.PARTICIPANT
+        this.activeQuestionId,
+        { value: value }
       );
-      quizService.refreshCash(this.taskId, this.activeQuestionId);
       hasChanges = true;
     }
-    this.ownAnswerList[this.activeQuestionId] = answerValue
-      ? answerValue.toString()
-      : '';
+    this.ownAnswerList[this.activeQuestionId] = value;
     return hasChanges;
   }
 
-  async saveVoting(): Promise<boolean> {
-    let hasChanges = false;
-    for (const vote of this.votes) {
-      if (!this.activeAnswer.selectionList.includes(vote.ideaId)) {
-        await quizService
-          .deleteVote(vote.id, EndpointAuthorisationType.PARTICIPANT)
-          .then((result) => {
-            if (result) {
-              const index = this.votes.findIndex(
-                (item) => item.ideaId === vote.ideaId
-              );
-              if (index > -1) this.votes.splice(index, 1);
-            }
-          });
-        hasChanges = true;
+  /**
+   * Save the selected answer options of the active question as answers of the own choice
+   * (order questions: rating = position, choice questions: rating = 1).
+   */
+  async saveChosenAnswers(): Promise<boolean> {
+    const isOrder = this.activeQuestionType === QuestionType.ORDER;
+    const answers: ChoiceAnswerInput[] = this.activeAnswer.selectionList.map(
+      (id, index) => {
+        return { id: id, rating: isOrder ? index : 1, detailRating: 1 };
       }
-    }
-    for (let i = 0; i < this.activeAnswer.selectionList.length; i++) {
-      const answerId = this.activeAnswer.selectionList[i];
-      const vote = this.votes.find((vote) => vote.ideaId === answerId);
-      const rating = this.activeQuestionType === QuestionType.ORDER ? i : 1;
-      if (vote) {
-        if (vote.rating !== rating) {
-          vote.rating = rating;
-          await quizService.putVote(this.taskId, vote);
-          hasChanges = true;
-        }
+    );
+    const choice = this.ownChoice;
+    const toKey = (list: { id: string; rating: number | null }[]): string =>
+      list.map((item) => `${item.id}|${item.rating}`).join(',');
+    let hasChanges = false;
+    if (!choice || toKey(choice.answers) !== toKey(answers)) {
+      hasChanges = true;
+      if (choice && answers.length === 0) {
+        await quizService.deleteChoice(this.taskId, choice);
+        this.ownChoice = null;
+      } else if (choice) {
+        this.ownChoice = await quizService.putChoice(this.taskId, choice, {
+          answers: answers,
+        });
+      } else if (answers.length > 0) {
+        this.ownChoice = await quizService.postChoice(
+          this.taskId,
+          this.activeQuestionId,
+          { answers: answers }
+        );
       } else {
-        await quizService
-          .postVote(this.taskId, {
-            ideaId: answerId,
-            rating: rating,
-            detailRating: 1,
-          })
-          .then((vote) => {
-            this.votes.push(vote);
-          });
-        hasChanges = true;
+        hasChanges = false;
       }
     }
     this.ownAnswerList[this.activeQuestionId] =
@@ -934,7 +834,7 @@ export default class Participant extends Vue {
   }
 
   async nextClick(event: PointerEvent | null): Promise<void> {
-    if (this.showResult && this.activeQuestion?.parameter.explanation) {
+    if (this.showResult && this.activeQuestion?.explanation) {
       this.showExplanation = true;
       await delay(5000);
     }
@@ -1033,11 +933,6 @@ export default class Participant extends Vue {
     return this.activeAnswer.selectionList.includes(answerId);
   }
 
-  isSavingList: string[] = [];
-  isSaving(answerId: string): boolean {
-    return this.isSavingList.includes(answerId);
-  }
-
   async changeVote(answerId: string): Promise<void> {
     if (this.activeQuestionType === QuestionType.SINGLECHOICE) {
       this.activeAnswer.selectionList = [answerId];
@@ -1090,7 +985,7 @@ export default class Participant extends Vue {
     }
   }
 
-  setActiveQuestion(question: Hierarchy | null): void {
+  setActiveQuestion(question: Question | null): void {
     if (this.activeQuestion?.id !== question?.id) {
       const activeQuestionIndex = this.questions.findIndex(
         (item) => question && item.id === question.id
@@ -1109,41 +1004,27 @@ export default class Participant extends Vue {
   activeQuestionLoaded = false;
   @Watch('activeQuestion', { immediate: true })
   async onActiveQuestionChanged(
-    newValue: Hierarchy | null,
-    oldValue: Hierarchy | null
+    newValue: Question | null,
+    oldValue: Question | null
   ): Promise<void> {
     if (!newValue) {
       this.activeQuestionLoaded = true;
       return;
     }
     this.activeQuestionLoaded = false;
-    const newQuestionResultStorage =
-      getQuestionResultStorageFromHierarchy(newValue);
-    const oldQuestionResultStorage =
-      getQuestionResultStorageFromHierarchy(oldValue);
     if (
-      newQuestionResultStorage !== oldQuestionResultStorage ||
+      getQuestionResultStorage(newValue) !==
+        getQuestionResultStorage(oldValue) ||
       newValue?.id !== oldValue?.id
     ) {
-      cashService.deregisterAllGet(this.updateAnswers);
-      cashService.deregisterAllGet(this.updateVotes);
+      cashService.deregisterAllGet(this.updateQuestionChoices);
       if (newValue?.id) {
-        if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          quizService.registerGetHierarchyVotes(
-            newValue?.id,
-            this.updateVotes,
-            EndpointAuthorisationType.PARTICIPANT,
-            60 * 60
-          );
-        } else {
-          quizService.registerGetList(
-            this.taskId,
-            newValue.id,
-            this.updateAnswers,
-            EndpointAuthorisationType.PARTICIPANT,
-            60 * 60
-          );
-        }
+        quizService.registerGetQuestionChoices(
+          newValue.id,
+          this.updateQuestionChoices,
+          EndpointAuthorisationType.PARTICIPANT,
+          60 * 60
+        );
       }
     }
   }
@@ -1172,7 +1053,7 @@ export default class Participant extends Vue {
           this.activeAnswer.selectionList.includes(item.answer.id)
       );
       if (votedAnswer) {
-        return votedAnswer.answer.parentId;
+        return votedAnswer.answer.questionId;
       }
     }
     return null;
@@ -1190,27 +1071,56 @@ export default class Participant extends Vue {
     );
   }
 
-  async updateVotes(votes: Vote[]): Promise<void> {
-    this.votes = votes;
-    this.activeAnswer.selectionList = votes
-      .sort((a, b) => a.rating - b.rating)
-      .map((item) => item.ideaId);
+  /**
+   * Own choice for the active question (participants only read their own choices).
+   */
+  async updateQuestionChoices(choices: Choice[]): Promise<void> {
+    if (choices.length > 0 && choices[0].questionId !== this.activeQuestionId)
+      return;
+    const choice = choices.length > 0 ? choices[0] : null;
+    if (this.activeQuestionStorage === QuestionResultStorage.ANSWERS)
+      await this.loadChosenAnswers(choice);
+    else await this.loadValue(choice);
+  }
+
+  async loadChosenAnswers(choice: Choice | null): Promise<void> {
+    this.ownChoice = choice;
+    this.activeAnswer.selectionList = quizService.getChosenAnswerIds(choice);
     this.activeAnswer.isSaved = false;
-    if (
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-      QuestionResultStorage.VOTING
-    ) {
-      await until(() => this.publicAnswerList.length > 0);
-    }
-    if (this.publicAnswerList.length === 0) await delay(500);
-    if (
-      this.votes.length === votes.length &&
-      (votes.length === 0 || votes[0].id === this.votes[0].id)
-    ) {
+    await until(() => this.publicAnswerList.length > 0);
+    if (this.ownChoice === choice) {
       if (this.hasVotesForActiveQuestion) this.loadSavedOrder();
       await this.skipAnswerQuestions();
       this.activeQuestionLoaded = true;
     }
+  }
+
+  async loadValue(choice: Choice | null): Promise<void> {
+    if (choice && this.ownChoice && choice.id === this.ownChoice.id) {
+      this.activeQuestionLoaded = true;
+      this.questionAnswered = this.getQuestionAnswered();
+      return;
+    }
+    this.ownChoice = choice;
+    this.activeAnswer.isSaved = false;
+    if (choice) {
+      if (
+        this.activeQuestionType === QuestionType.TEXT ||
+        this.activeQuestionType === QuestionType.IMAGE
+      ) {
+        this.activeAnswer.textValue = choice.value;
+      } else if (isNumberQuestion(this.activeQuestionType)) {
+        this.activeAnswer.numValue = parseNumber(choice.value);
+      }
+    } else {
+      this.activeAnswer.textValue = null;
+      this.activeAnswer.numValue = null;
+      this.activeAnswer.link = null;
+      this.activeAnswer.image = null;
+      this.activeAnswer.selectionList = [];
+    }
+    await this.skipAnswerQuestions();
+    this.activeQuestionLoaded = true;
   }
 
   async loadSavedOrder(): Promise<void> {
@@ -1272,7 +1182,7 @@ export default class Participant extends Vue {
         ...this.activeAnswer,
       };
     }
-    this.storedActiveAnswer = undefined;
+    this.ownChoice = null;
     this.activeAnswer.isSaved = false;
     this.activeAnswer.textValue = null;
     this.activeAnswer.numValue = null;
@@ -1281,7 +1191,6 @@ export default class Participant extends Vue {
     this.activeAnswer.selectionList = [];
     this.activeQuestionLoaded = false;
     this.questionAnswered = false;
-    this.votes = [];
   }
 
   reloadAnswers(): void {
@@ -1296,58 +1205,8 @@ export default class Participant extends Vue {
     }
   }
 
-  storedActiveAnswer: Hierarchy | undefined = undefined;
-  async updateAnswers(answers: Hierarchy[]): Promise<void> {
-    const answer = answers.find((item) => item.isOwn);
-    if (answers.length > 0 && answers[0].parentId !== this.activeQuestionId) {
-      return;
-    }
-    if (answer && !answer.image) answer.image = null;
-    if (
-      answer &&
-      this.storedActiveAnswer &&
-      answer.id === this.storedActiveAnswer.id
-    ) {
-      this.activeQuestionLoaded = true;
-      this.questionAnswered = this.getQuestionAnswered();
-      return;
-    }
-    this.storedActiveAnswer = answer;
-    if (answer) {
-      this.activeAnswer.isSaved = false;
-      if (this.activeQuestionType === QuestionType.TEXT) {
-        if (answer.description)
-          this.activeAnswer.textValue = answer.description;
-        else this.activeAnswer.textValue = answer.keywords;
-      } else if (
-        this.activeQuestionType === QuestionType.NUMBER ||
-        this.activeQuestionType === QuestionType.RATING ||
-        this.activeQuestionType === QuestionType.YESNO ||
-        this.activeQuestionType === QuestionType.SLIDER
-      ) {
-        if (answer.keywords) {
-          const numValue = parseInt(answer.keywords);
-          this.activeAnswer.numValue = !isNaN(numValue) ? numValue : null;
-        } else this.activeAnswer.numValue = null;
-      } else if (this.activeQuestionType === QuestionType.IMAGE) {
-        this.activeAnswer.textValue = answer.keywords;
-        this.activeAnswer.link = answer.link;
-        this.activeAnswer.image = answer.image;
-      }
-    } else {
-      this.activeAnswer.isSaved = false;
-      this.activeAnswer.textValue = null;
-      this.activeAnswer.numValue = null;
-      this.activeAnswer.link = null;
-      this.activeAnswer.image = null;
-      this.activeAnswer.selectionList = [];
-    }
-    await this.skipAnswerQuestions();
-    this.activeQuestionLoaded = true;
-  }
-
-  questions: Hierarchy[] = [];
-  updateQuestions(questions: Hierarchy[]): void {
+  questions: Question[] = [];
+  updateQuestions(questions: Question[]): void {
     this.questions = questions;
     this.loadProgress();
     this.questionCount = questions.length;
@@ -1356,15 +1215,10 @@ export default class Participant extends Vue {
 
   _setQuizQuestionCount(): void {
     switch (this.questionnaireType) {
-      /*case QuestionnaireType.TALK:
-        this.quizQuestionCount = this.questions.filter(
-          (item) => item.parameter.questionType !== QuestionType.INFO && item.parameter.hasAnswer
-        ).length;
-        break;*/
       case QuestionnaireType.TALK:
       case QuestionnaireType.QUIZ:
         this.quizQuestionCount = this.questions.filter(
-          (item) => item.parameter.questionType !== QuestionType.INFO
+          (item) => item.questionType !== QuestionType.INFO
         ).length;
         break;
       case QuestionnaireType.SURVEY:
@@ -1429,23 +1283,19 @@ export default class Participant extends Vue {
     if (state === QuestionState.RESULT_ANSWER) {
       await until(() => this.activeQuestion);
       this.animateNumResult =
-        this.activeAnswer.numValue ??
-        this.activeQuestion?.parameter.minValue ??
-        0;
+        this.activeAnswer.numValue ?? this.activeQuestion?.minValue ?? 0;
       this.textResult =
-        this.activeQuestion?.parameter.correctValue ??
-        this.activeAnswer.textValue;
+        this.activeQuestion?.correctAnswer ?? this.activeAnswer.textValue ?? '';
       clearInterval(this.interval);
       this.interval = setInterval(this.animateResult, this.intervalTime);
     }
   }
 
   animateResult(): void {
-    if (this.animateNumResult < this.activeQuestion?.parameter.correctValue) {
+    const correctValue = this.correctValue;
+    if (correctValue !== null && this.animateNumResult < correctValue) {
       this.animateNumResult++;
-    } else if (
-      this.animateNumResult > this.activeQuestion?.parameter.correctValue
-    ) {
+    } else if (correctValue !== null && this.animateNumResult > correctValue) {
       this.animateNumResult--;
     } else {
       clearInterval(this.interval);
@@ -1455,11 +1305,7 @@ export default class Participant extends Vue {
   questionAnswered = false;
   getQuestionAnswered(): boolean {
     if (this.activeQuestionType === QuestionType.INFO) return true;
-    //if (this.activeQuestionType === QuestionType.ORDER) return true;
-    if (
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-      QuestionResultStorage.VOTING
-    ) {
+    if (this.activeQuestionStorage === QuestionResultStorage.ANSWERS) {
       if (this.hasVotesForActiveQuestion) {
         return this.votesQuestionId === this.activeQuestionId;
       }
@@ -1499,8 +1345,8 @@ export default class Participant extends Vue {
 
   skipDependenceQuestions(): void {
     if (this.activeQuestion) {
-      const dependency = this.activeQuestion.parameter.dependency;
-      const dependenceValue = this.activeQuestion.parameter.dependenceValue;
+      const dependency = this.activeQuestion.dependenceQuestionId;
+      const dependenceValue = this.activeQuestion.dependenceAnswer;
       if (dependency) {
         if (this.ownAnswerList[dependency] !== dependenceValue) {
           if (this.goForward) this.goToNextQuestion(null, true);
@@ -1512,12 +1358,10 @@ export default class Participant extends Vue {
 
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateModule);
-    cashService.deregisterAllGet(this.updateAnswers);
     cashService.deregisterAllGet(this.updateTask);
-    cashService.deregisterAllGet(this.updateVotes);
+    cashService.deregisterAllGet(this.updateQuestionChoices);
     cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateHierarchy);
-    cashService.deregisterAllGet(this.updateOwnVoteAnswerList);
+    cashService.deregisterAllGet(this.updateOwnAnswerList);
   }
 
   unmounted(): void {

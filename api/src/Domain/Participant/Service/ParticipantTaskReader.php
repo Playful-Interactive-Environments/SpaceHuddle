@@ -5,7 +5,7 @@ namespace App\Domain\Participant\Service;
 use App\Domain\Base\Service\BaseUrlServiceTrait;
 
 /**
- * Service to read all open tasks for the active participant
+ * Service to read all open tasks for the active participant.
  */
 class ParticipantTaskReader
 {
@@ -20,7 +20,7 @@ class ParticipantTaskReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         return $this->repository->getTasks($data["participantId"]);
     }

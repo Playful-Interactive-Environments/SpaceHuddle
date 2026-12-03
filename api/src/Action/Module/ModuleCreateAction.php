@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Module;
 
 use App\Action\Base\ActionTrait;

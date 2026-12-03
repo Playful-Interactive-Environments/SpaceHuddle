@@ -138,8 +138,11 @@ export default class TaskInfo extends Vue {
   }
 
   get moduleInfo(): string[] {
-    if (this.modules.length > 0) return this.modules;
-    return this.mainModule;
+    const modules = this.modules.length > 0 ? this.modules : this.mainModule;
+    // old data may contain modules which no longer exist in the frontend
+    return modules.filter((module) =>
+      this.$te(`module.${this.taskType}.${module}.description.title`, 'en')
+    );
   }
 
   deregisterAll(): void {

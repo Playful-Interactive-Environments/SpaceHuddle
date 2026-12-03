@@ -5,13 +5,15 @@ namespace App\Domain\Module\Data;
 use Selective\ArrayReader\ArrayReader;
 
 /**
- * Class ModuleData
+ * Class ModuleData.
+ *
  * @OA\Schema(description="module description")
  */
 class ModuleData
 {
     /**
      * The module id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class ModuleData
 
     /**
      * The task id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -26,6 +29,7 @@ class ModuleData
 
     /**
      * The name of the module.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class ModuleData
 
     /**
      * Planned module order.
+     *
      * @var int|null
      * @OA\Property(example=1)
      */
@@ -40,6 +45,7 @@ class ModuleData
 
     /**
      * Control public screen and participant view synchronously.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class ModuleData
 
     /**
      * Module parameters.
+     *
      * @var object|null
      * @OA\Property()
      */
@@ -54,6 +61,7 @@ class ModuleData
 
     /**
      * Creates a new module.
+     *
      * @param array $data Module data.
      */
     public function __construct(array $data = [])

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action07Category;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Category\CategoryIdeaDeleteAction
  */
 class Category10DeleteIdeasActionTest extends TestCase
 {
@@ -80,8 +78,8 @@ class Category10DeleteIdeasActionTest extends TestCase
                     "details" => [
                         0 => [
                             "message" => "NotValid: Not all ideas are linked to the category.",
-                            "field" => "ideas"
-                        ]
+                            "field" => "ideas",
+                        ],
                     ],
                 ],
             ],

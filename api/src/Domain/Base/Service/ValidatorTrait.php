@@ -31,20 +31,22 @@ trait ValidatorTrait
     }
 
     /**
-     * get the repository
+     * get the repository.
+     *
      * @return RepositoryInterface repository
      */
-    protected function getRepository() : RepositoryInterface
+    protected function getRepository(): RepositoryInterface
     {
         return $this->repository;
     }
 
     /**
      * Validate if the entity exists.
+     *
      * @param string $id The entity id
      * @param string|null $errorMessage Custom error message
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateExists(string $id, ?string $errorMessage = null): void
     {
@@ -77,8 +79,8 @@ trait ValidatorTrait
      * @param string $id The entity id
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateUpdate(string $id, array $data): void
     {
@@ -88,6 +90,7 @@ trait ValidatorTrait
 
     /**
      * Validate Entity.
+     *
      * @param array<string, mixed> $data The data
      * @param Validator|null $validator Validation rules to be used
      * @param bool $newRecord Is it a create or update operation
@@ -96,8 +99,11 @@ trait ValidatorTrait
     protected function validateEntity(array $data, ?Validator $validator = null, bool $newRecord = true): void
     {
         if (is_null($validator)) {
-            if ($newRecord) $validator = $this->createValidator();
-            else $validator = $this->updateValidator();
+            if ($newRecord) {
+                $validator = $this->createValidator();
+            } else {
+                $validator = $this->updateValidator();
+            }
         }
 
         $validationResult = $this->validationFactory->createValidationResult(
@@ -131,6 +137,7 @@ trait ValidatorTrait
 
     /**
      * Does the value correspond to an enum entry (constant) of the specified type?
+     *
      * @param string|null $value Value to be checked
      * @param string $type Enum type
      * @return bool If true, enum entry (constant) exists
@@ -139,8 +146,10 @@ trait ValidatorTrait
     {
         if (isset($value)) {
             $value = strtoupper($value);
+
             return defined("$type::$value");
         }
+
         return true;
     }
 }

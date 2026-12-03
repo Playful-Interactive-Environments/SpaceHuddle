@@ -4,7 +4,6 @@ namespace App\Domain\Base\Service;
 
 /**
  * Description of the common update service functionality.
- * @package App\Domain\Base\Service
  */
 trait ServiceUpdateMessageTrait
 {
@@ -18,14 +17,15 @@ trait ServiceUpdateMessageTrait
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $result = $this->repository->update((object)$data);
 
         $entityName = $this->repository->getEntityName();
+
         return (object)[
             "state" => "Success",
-            "message" => "$entityName updated successfully: $result->id"
+            "message" => "$entityName updated successfully: $result->id",
         ];
     }
 }

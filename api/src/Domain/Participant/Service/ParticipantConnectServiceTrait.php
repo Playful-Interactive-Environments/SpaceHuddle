@@ -31,7 +31,7 @@ trait ParticipantConnectServiceTrait
         ParticipantValidator $validator,
         TransactionInterface $transaction,
         LoggerFactory $loggerFactory,
-        JwtAuth $jwtAuth
+        JwtAuth $jwtAuth,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;
@@ -39,9 +39,9 @@ trait ParticipantConnectServiceTrait
         $this->jwtAuth = $jwtAuth;
     }
 
-
     /**
-     * Create a participant token
+     * Create a participant token.
+     *
      * @param ParticipantData|null $participant Participant
      * @return ParticipantTokenData|null Result token
      */
@@ -55,7 +55,7 @@ trait ParticipantConnectServiceTrait
             [
                 "action" => "login",
                 "participantId" => $participant->id,
-                "browserKey" => $participant->browserKey
+                "browserKey" => $participant->browserKey,
             ]
         );
 

@@ -33,13 +33,13 @@ $settings["logger"] = [
     "name" => "app",
     "path" => $settings["root"] . "/logs",
     "filename" => "app.log",
-    "level" => \Monolog\Logger::DEBUG,
+    "level" => Monolog\Level::Debug,
     "file_permission" => 0775,
 ];
 
 // Database settings
 $settings["db"] = [
-    "driver" => \Cake\Database\Driver\Mysql::class,
+    "driver" => Cake\Database\Driver\Mysql::class,
     "host" => "localhost",
     "encoding" => "utf8mb4",
     "collation" => "utf8mb4_unicode_ci",
@@ -93,12 +93,12 @@ $settings["jwt"] = [
     // The issuer name
     "issuer" => "localhost",
     // Max lifetime in seconds
-    "lifetime" => 86400
+    "lifetime" => 86400,
 ];
 
 // Console commands
 $settings["commands"] = [
-    \App\Console\SchemaDumpCommand::class,
+    App\Console\SchemaDumpCommand::class,
 ];
 
 return $settings;

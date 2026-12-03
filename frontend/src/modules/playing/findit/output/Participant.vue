@@ -81,14 +81,23 @@ import ModuleInfo, {
 } from '@/components/participant/molecules/ModuleInfo.vue';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
-import { Idea } from '@/types/api/Idea';
+import { Level, LevelResult } from '@/types/api/Level';
 import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
 import CollectedState from '@/modules/playing/findit/organisms/CollectedState.vue';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import * as levelService from '@/services/level-service';
-import { Vote } from '@/types/api/Vote';
-import EndpointType from '@/types/enum/EndpointType';
+
+/**
+ * Highscore value of a result: collected items, plus the correct classified items if all were collected.
+ */
+const getHighScoreRating = (parameter: Partial<PlayStateResult>): number => {
+  const collected = parameter.collected ?? 0;
+  return (
+    collected +
+    (collected === parameter.total ? parameter.correctClassified ?? 0 : 0)
+  );
+};
 
 export enum GameStep {
   Select = 'select',
@@ -120,12 +129,12 @@ export default class Participant extends Vue {
   @Prop({ default: false }) readonly useFullSize!: boolean;
   @Prop({ default: '' }) readonly backgroundClass!: string;
   module: Module | null = null;
-  selectedLevel: Idea | null = null;
+  selectedLevel: Level | null = null;
   selectedLevelType: string | null = null;
   //spritesheet!: PIXI.Spritesheet;
   playStateResult: PlayStateResult | null = null;
-  highScore: Vote | null = null;
-  votes: Vote[] = [];
+  highScore: LevelResult | null = null;
+  results: LevelResult[] = [];
   levelDone = false;
   reloadTutorial = false;
 
@@ -153,7 +162,7 @@ export default class Participant extends Vue {
       },
       500
     );
-    levelService.registerGetVotes(
+    levelService.registerGetLevelResults(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -177,7 +186,7 @@ export default class Participant extends Vue {
     this.gameState = GameState.Game;
   }
 
-  levelSelected(levelType: string, level: Idea | null) {
+  levelSelected(levelType: string, level: Level | null) {
     this.selectedLevelType = levelType;
     this.selectedLevel = level;
     this.loadHighScore();
@@ -186,8 +195,8 @@ export default class Participant extends Vue {
 
     if (this.selectedLevel) {
       const levelId = this.selectedLevel.id;
-      const vote = this.votes.find((item) => item.ideaId === levelId);
-      if (vote) this.highScore = vote;
+      const result = this.results.find((item) => item.levelId === levelId);
+      if (result) this.highScore = result;
     }
 
     if (this.trackingManager) {
@@ -348,50 +357,48 @@ export default class Participant extends Vue {
     this.selectedLevel = null;
   }
 
-  updateHighScore(votes: Vote[]): void {
-    this.votes = votes;
+  updateHighScore(results: LevelResult[]): void {
+    this.results = results;
     this.loadHighScore();
   }
 
   loadHighScore(): void {
     if (this.selectedLevel) {
       const levelId = this.selectedLevel.id;
-      const vote = this.votes.find((item) => item.ideaId === levelId);
-      if (vote) this.highScore = vote;
+      const result = this.results.find((item) => item.levelId === levelId);
+      if (result) this.highScore = result;
       else this.highScore = null;
     } else this.highScore = null;
   }
 
   saveHighScore(): void {
     const parameter = this.playStateResult;
-    if (!parameter) return;
-    const isAllCollected = parameter && parameter.collected === parameter.total;
-    const detailRating =
-      parameter.collected + (isAllCollected ? parameter.correctClassified : 0);
+    if (!parameter || !this.selectedLevel) return;
+    const rating = getHighScoreRating(parameter);
     if (this.highScore) {
+      const highScoreRating = getHighScoreRating(this.highScore.parameter);
       if (
-        this.highScore.detailRating < detailRating ||
-        (this.highScore.detailRating === detailRating &&
+        highScoreRating < rating ||
+        (highScoreRating === rating &&
           this.highScore.parameter.time <= parameter.time)
       ) {
-        this.highScore.rating = parameter.stars;
-        this.highScore.detailRating = detailRating;
+        this.highScore.stars = parameter.stars;
         this.highScore.parameter = { ...parameter };
       }
-      levelService.putVote(this.taskId, this.highScore).then(() => {
-        levelService.refreshVotes(this.taskId);
+      levelService.putLevelResult(this.taskId, {
+        levelId: this.highScore.levelId,
+        stars: this.highScore.stars,
+        parameter: this.highScore.parameter,
       });
     } else {
       levelService
-        .postVote(this.taskId, {
-          ideaId: this.selectedLevel?.id,
-          rating: parameter.stars,
-          detailRating: detailRating,
+        .putLevelResult(this.taskId, {
+          levelId: this.selectedLevel.id,
+          stars: parameter.stars,
           parameter: parameter,
         })
-        .then((vote) => {
-          this.highScore = vote;
-          levelService.refreshVotes(this.taskId);
+        .then((result) => {
+          this.highScore = result;
         });
     }
   }

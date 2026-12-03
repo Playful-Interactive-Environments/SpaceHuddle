@@ -2,10 +2,10 @@
 
 // Define app routes
 
-use App\Action\Answer\AnswerReadAllAction;
-use App\Action\Answer\AnswerReadSingleAction;
 use App\Action\Answer\AnswerCreateAction;
 use App\Action\Answer\AnswerDeleteAction;
+use App\Action\Answer\AnswerReadAllAction;
+use App\Action\Answer\AnswerReadSingleAction;
 use App\Action\Answer\AnswerUpdateAction;
 use App\Action\Category\CategoryCloneAction;
 use App\Action\Category\CategoryCreateAction;
@@ -26,6 +26,7 @@ use App\Action\Choice\ChoiceCreateAction;
 use App\Action\Choice\ChoiceDeleteAction;
 use App\Action\Choice\ChoiceReadAllAction;
 use App\Action\Choice\ChoiceReadSingleAction;
+use App\Action\Choice\ChoiceTaskReadAllAction;
 use App\Action\Choice\ChoiceUpdateAction;
 use App\Action\Folder\FolderCreateAction;
 use App\Action\Folder\FolderDeleteAction;
@@ -40,9 +41,9 @@ use App\Action\Hierarchy\HierarchyReadSingleAction;
 use App\Action\Hierarchy\HierarchyUpdateAction;
 use App\Action\Home\HomeAction;
 use App\Action\Idea\IdeaCloneAction;
+use App\Action\Idea\IdeaCreateAction;
 use App\Action\Idea\IdeaDeleteAction;
 use App\Action\Idea\IdeaReadAllAction;
-use App\Action\Idea\IdeaCreateAction;
 use App\Action\Idea\IdeaReadSingleAction;
 use App\Action\Idea\IdeaUpdateAction;
 use App\Action\IdeaTag\IdeaTagCreateAction;
@@ -56,6 +57,8 @@ use App\Action\Level\LevelReadAllAction;
 use App\Action\Level\LevelReadSingleAction;
 use App\Action\Level\LevelUpdateAction;
 use App\Action\LevelResult\LevelResultReadAllAction;
+use App\Action\LevelResult\LevelResultTaskReadAllAction;
+use App\Action\LevelResult\LevelResultTaskUpdateAction;
 use App\Action\LevelResult\LevelResultUpdateAction;
 use App\Action\LevelTrace\LevelTraceCreateAction;
 use App\Action\LevelTrace\LevelTraceReadAllAction;
@@ -108,11 +111,15 @@ use App\Action\Selection\SelectionIdeaDeleteAction;
 use App\Action\Selection\SelectionIdeaReadAction;
 use App\Action\Session\PublicScreenReadAction;
 use App\Action\Session\PublicScreenUpdateAction;
+use App\Action\Session\SessionCloneAction;
+use App\Action\Session\SessionCreateAction;
 use App\Action\Session\SessionCreateFromTemplateAction;
 use App\Action\Session\SessionDeleteAction;
 use App\Action\Session\SessionExportAction;
 use App\Action\Session\SessionParticipantReadAction;
+use App\Action\Session\SessionReadAllAction;
 use App\Action\Session\SessionReadInfosAction;
+use App\Action\Session\SessionReadSingleAction;
 use App\Action\Session\SessionTagReadAction;
 use App\Action\Session\SessionTemplateReadAction;
 use App\Action\Session\SessionUpdateAction;
@@ -125,6 +132,7 @@ use App\Action\SessionRole\SessionRoleUpdateAction;
 use App\Action\Task\TaskCloneAction;
 use App\Action\Task\TaskCreateAction;
 use App\Action\Task\TaskDeleteAction;
+use App\Action\Task\TaskModeratorDataDeleteAction;
 use App\Action\Task\TaskReadAllAction;
 use App\Action\Task\TaskReadDependentAction;
 use App\Action\Task\TaskReadSingleAction;
@@ -135,9 +143,6 @@ use App\Action\TaskState\TaskStateReadAllFromTopicAction;
 use App\Action\TaskState\TaskStateUpdateAction;
 use App\Action\TaskState\TaskStateWinnerReadAllAction;
 use App\Action\TaskState\TaskStateWinnerUpdateAction;
-use App\Action\Choice\ChoiceTaskReadAllAction;
-use App\Action\LevelResult\LevelResultTaskReadAllAction;
-use App\Action\LevelResult\LevelResultTaskUpdateAction;
 use App\Action\TaskTrace\TaskTraceCreateAction;
 use App\Action\TaskTrace\TaskTraceRunReadAllAction;
 use App\Action\TaskTrace\TaskTraceStepReadAllAction;
@@ -146,6 +151,7 @@ use App\Action\TaskTrace\TaskTraceUpdateAction;
 use App\Action\Topic\TopicCloneAction;
 use App\Action\Topic\TopicCreateAction;
 use App\Action\Topic\TopicDeleteAction;
+use App\Action\Topic\TopicExportAction;
 use App\Action\Topic\TopicReadAllAction;
 use App\Action\Topic\TopicReadSingleAction;
 use App\Action\Topic\TopicUpdateAction;
@@ -161,10 +167,6 @@ use App\Action\User\UserForgetPasswordAction;
 use App\Action\User\UserLoginAction;
 use App\Action\User\UserReadAllAction;
 use App\Action\User\UserRegisterAction;
-use \App\Action\Session\SessionCreateAction;
-use \App\Action\Session\SessionCloneAction;
-use \App\Action\Session\SessionReadSingleAction;
-use \App\Action\Session\SessionReadAllAction;
 use App\Action\User\UserResetPasswordAction;
 use App\Action\User\UserSendConfirmAction;
 use App\Action\View\ViewReadAllAction;
@@ -179,7 +181,6 @@ use App\Action\Vote\VoteResultDetailReadAction;
 use App\Action\Vote\VoteResultParameterReadAction;
 use App\Action\Vote\VoteResultReadAction;
 use App\Action\Vote\VoteUpdateAction;
-use App\Action\Topic\TopicExportAction;
 use App\Middleware\JwtAuthMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
@@ -287,7 +288,7 @@ return function (App $app) {
         "/session",
         function (RouteCollectorProxy $app) {
             $app->put("/{sessionId}/public_screen/{taskId}[/]", PublicScreenUpdateAction::class);
-            //$app->get("/{sessionId}/public_screen[/]", PublicScreenReadAction::class);
+            // $app->get("/{sessionId}/public_screen[/]", PublicScreenReadAction::class);
 
             $app->post("/{sessionId}/topic[/]", TopicCreateAction::class);
             $app->get("/{sessionId}/topics[/]", TopicReadAllAction::class);
@@ -315,7 +316,7 @@ return function (App $app) {
             $app->post("/{templateId}/template[/]", SessionCreateFromTemplateAction::class);
 
             $app->post("[/]", SessionCreateAction::class);
-            //$app->get("/{id}[/]", SessionReadSingleAction::class);
+            // $app->get("/{id}[/]", SessionReadSingleAction::class);
             $app->put("[/]", SessionUpdateAction::class);
             $app->delete("/{id}[/]", SessionDeleteAction::class);
 
@@ -334,10 +335,10 @@ return function (App $app) {
     $app->group(
         "/topic",
         function (RouteCollectorProxy $app) {
-            //$app->get("/{topicId}/views[/]", ViewReadAllAction::class);
+            // $app->get("/{topicId}/views[/]", ViewReadAllAction::class);
 
             $app->post("/{topicId}/task[/]", TaskCreateAction::class);
-            //$app->get("/{topicId}/tasks[/]", TaskReadAllAction::class);
+            // $app->get("/{topicId}/tasks[/]", TaskReadAllAction::class);
 
             $app->get("/{topicId}/state[/]", TaskStateReadAllFromTopicAction::class);
 
@@ -391,6 +392,7 @@ return function (App $app) {
             $app->put("/{taskId}/state[/]", TaskStateUpdateAction::class);
             $app->get("/{taskId}/winners[/]", TaskStateWinnerReadAllAction::class);
             $app->put("/{taskId}/winner[/]", TaskStateWinnerUpdateAction::class);
+            $app->delete("/{taskId}/moderator_data[/]", TaskModeratorDataDeleteAction::class);
 
             $app->get("/{taskId}/choices[/]", ChoiceTaskReadAllAction::class);
             $app->get("/{taskId}/level_results[/]", LevelResultTaskReadAllAction::class);
@@ -404,7 +406,7 @@ return function (App $app) {
 
             $app->post("/{id}/clone[/]", TaskCloneAction::class);
 
-            //$app->get("/{id}[/]", TaskReadSingleAction::class);
+            // $app->get("/{id}[/]", TaskReadSingleAction::class);
             $app->get("/{id}/dependent[/]", TaskReadDependentAction::class);
             $app->put("[/]", TaskUpdateAction::class);
             $app->delete("/{id}[/]", TaskDeleteAction::class);
@@ -533,7 +535,6 @@ return function (App $app) {
     $app->group(
         "/hierarchy",
         function (RouteCollectorProxy $app) {
-
             $app->post("/{id}/clone[/]", HiearchyCloneAction::class);
 
             $app->get("/{id}[/]", HierarchyReadSingleAction::class);

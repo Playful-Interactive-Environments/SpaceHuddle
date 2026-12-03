@@ -4,7 +4,6 @@ namespace App\Domain\Tutorial\Service;
 
 use App\Database\TransactionInterface;
 use App\Domain\Tutorial\Repository\TutorialRepository;
-use App\Domain\View\Repository\ViewRepository;
 use App\Factory\LoggerFactory;
 
 trait TutorialServiceTrait
@@ -24,7 +23,7 @@ trait TutorialServiceTrait
         TutorialRepository $repository,
         TutorialValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

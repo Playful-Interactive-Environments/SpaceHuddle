@@ -2,7 +2,6 @@
 
 namespace App\Domain\SessionRole\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceUpdaterTrait;
 
 /**
@@ -15,6 +14,7 @@ class SessionRoleUpdater
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */

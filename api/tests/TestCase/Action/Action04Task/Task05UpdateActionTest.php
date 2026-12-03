@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action04Task;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Task\TaskUpdateAction
  */
 class Task05UpdateActionTest extends TestCase
 {
@@ -45,7 +43,7 @@ class Task05UpdateActionTest extends TestCase
             [
                 "id" => $this->taskId,
                 "description" => null,
-                "state" => "ACTIVE"
+                "state" => "ACTIVE",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -68,7 +66,7 @@ class Task05UpdateActionTest extends TestCase
             "/task/",
             [
                 "id" => "xxx",
-                "description" => null
+                "description" => null,
             ]
         );
         $request = $this->withJwtAuth($request);

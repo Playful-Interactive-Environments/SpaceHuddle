@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Choice;
 
 use App\Action\Base\AuthorisationActionTrait;

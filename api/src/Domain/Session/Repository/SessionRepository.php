@@ -11,9 +11,10 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Module\Repository\ModuleRepository;
 use App\Domain\Participant\Data\ParticipantInfoData;
 use App\Domain\Participant\Repository\ParticipantRepository;
-use App\Domain\Participant\Type\AvatarSymbol;
 use App\Domain\Room\Repository\RoomRepository;
+use App\Domain\Session\Data\SessionData;
 use App\Domain\Session\Data\SessionInfo;
+use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\Session\Type\SessionVisibilityType;
 use App\Domain\SessionRole\Repository\SessionRoleRepository;
 use App\Domain\Task\Data\TaskData;
@@ -22,13 +23,9 @@ use App\Domain\Topic\Data\ExportData;
 use App\Domain\Topic\Repository\TopicRepository;
 use App\Domain\Topic\Type\ExportType;
 use App\Domain\User\Repository\UserRepository;
-use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\User\Type\UserRoleType;
 use App\Factory\QueryFactory;
-use App\Domain\Session\Data\SessionData;
-use Cake\Database\Query;
-use DateTime;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Exception;
 use PhpOffice\PhpSpreadsheet\Writer\Ods;
@@ -37,7 +34,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Selective\ArrayReader\ArrayReader;
 
 /**
- * Repository
+ * Repository.
  */
 class SessionRepository implements RepositoryInterface
 {
@@ -66,13 +63,18 @@ class SessionRepository implements RepositoryInterface
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
-    {
+    public function getAuthorisationRole(
+        ?string $id,
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
+    ): ?string {
         $authorisation = $this->getAuthorisation();
         if (!is_null($authorisation->id)) {
             if ($detailEntity == 'template') {
@@ -81,7 +83,7 @@ class SessionRepository implements RepositoryInterface
             $conditions = [
                 "session_id" => $id,
                 "user_id" => $authorisation->id,
-                "user_type" => $authorisation->type
+                "user_type" => $authorisation->type,
             ];
             $role = $this->getAuthorisationRoleFromCondition(
                 $id,
@@ -92,7 +94,7 @@ class SessionRepository implements RepositoryInterface
 
             if ($authorisation->isParticipant() and $role == strtoupper(SessionRoleType::PARTICIPANT)) {
                 $result = $this->get([
-                    "session.id" => $id
+                    "session.id" => $id,
                 ]);
                 if (!is_object($result)) {
                     return strtoupper(SessionRoleType::EXPIRED);
@@ -100,25 +102,26 @@ class SessionRepository implements RepositoryInterface
             }
 
             return $role;
-        } else {
-            $query = $this->queryFactory->newSelect("session");
-            $query->select(["'anonymous' AS role"])
-                ->andWhere([
-                    "id" => $id,
-                    "allow_anonymous" => 1,
-                ]);
-            return $this->getAuthorisationRoleFromQuery($id, $query, false);
         }
+        $query = $this->queryFactory->newSelect("session");
+        $query->select(["'anonymous' AS role"])
+            ->andWhere([
+                "id" => $id,
+                "allow_anonymous" => 1,
+            ]);
+
+        return $this->getAuthorisationRoleFromQuery($id, $query, false);
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         if (count($sortConditions) == 0) {
             $sortConditions = ["creation_date"];
@@ -131,11 +134,11 @@ class SessionRepository implements RepositoryInterface
                     "session_permission.user_type" => $authorisation->type,
                     "session.visibility !=" => SessionVisibilityType::TEMPLATE],
                 ["session.visibility" => SessionVisibilityType::TEMPLATE,
-                    "session_permission.role" => SessionRoleType::OWNER]
+                    "session_permission.role" => SessionRoleType::OWNER],
             ]];
         } else {
             $authorisation_conditions = ["session_permission.user_id" => $authorisation->id,
-                    "session_permission.user_type" => $authorisation->type];
+                "session_permission.user_type" => $authorisation->type];
         }
 
         if ($authorisation->isParticipant()) {
@@ -156,13 +159,13 @@ class SessionRepository implements RepositoryInterface
             $query->select([
                 "session.*",
                 "'anonymous' AS role",
-                "tags" => $subQuery
+                "tags" => $subQuery,
             ]);
         } else {
             $query->select([
                 "session.*",
                 "session_permission.role",
-                "tags" => $subQuery
+                "tags" => $subQuery,
             ])
                 ->innerJoin("session_permission", "session_permission.session_id = session.id");
         }
@@ -178,22 +181,23 @@ class SessionRepository implements RepositoryInterface
         }
         $query->andWhere($authorisation_conditions)
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
-     * get all used session subjects
-     * @return array list of session subjects
+     * get all used session subjects.
+     *
      * @throws GenericException
+     * @return array list of session subjects
      */
     public function getTags(): array
     {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = [
             "session_permission.user_id" => $authorisation->id,
-            "session_permission.user_type" => $authorisation->type
+            "session_permission.user_type" => $authorisation->type,
         ];
 
         $query = $this->queryFactory->newSelect('session_tag');
@@ -203,17 +207,19 @@ class SessionRepository implements RepositoryInterface
             ->distinct(["session_tag.name"]);
 
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             return array_column($rows, "tag");
         }
+
         return [];
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function hasChangesByConditions(array $conditions = []): ModificationData
     {
@@ -221,7 +227,7 @@ class SessionRepository implements RepositoryInterface
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = [
             "session_permission.user_id" => $authorisation->id,
-            "session_permission.user_type" => $authorisation->type
+            "session_permission.user_type" => $authorisation->type,
         ];
         if (is_null($authorisation->id)) {
             $authorisation_conditions = [
@@ -235,16 +241,17 @@ class SessionRepository implements RepositoryInterface
         if (sizeof($conditions) > 0) {
             $query->andWhere($conditions);
         }
-        $query->order(["timestamp" => "DESC"]);
+        $query->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Has changes for the parent ID
+     * Has changes for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByParentId(string $parentId): ModificationData
     {
@@ -252,7 +259,8 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Get session infos
+     * Get session infos.
+     *
      * @param SessionData $data Session data
      */
     protected function addResultProperties(SessionData $data): void
@@ -261,7 +269,7 @@ class SessionRepository implements RepositoryInterface
         $query->select(["COUNT(DISTINCT(topic.id)) AS TOPIC_COUNT", "COUNT(task.id) AS TASK_COUNT"])
             ->leftJoin("task", "task.topic_id = topic.id")
             ->andWhere([
-                "topic.session_id" => $data->id
+                "topic.session_id" => $data->id,
             ]);
         $rows = $query->execute()->fetch();
         $reader = new ArrayReader($rows);
@@ -270,56 +278,30 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Get session infos modification
-     * @param int $sessionId Session data
-     * @return ModificationData Modification Data
-     */
-    private function getInfosModification(int $sessionId): ModificationData
-    {
-        $query = $this->queryFactory->newSelect("topic");
-        $query->select(["timestamp"])
-            ->andWhere([
-                "topic.session_id" => $sessionId
-            ])
-            ->order(["timestamp" => "DESC"]);
-        $topicTimestamp = $this->getLastModificationTimestamp($query);
-        $query = $this->queryFactory->newSelect("topic");
-        $query->select(["task.timestamp"])
-            ->leftJoin("task", "task.topic_id = topic.id")
-            ->andWhere([
-                "topic.session_id" => $sessionId
-            ])
-            ->order(["timestamp" => "DESC"]);
-        $taskTimestamp = $this->getLastModificationTimestamp($query);
-        return new ModificationData([
-            "lastModification" => max($topicTimestamp->lastModification, $taskTimestamp->lastModification),
-            "callTimestamp" => min($topicTimestamp->callTimestamp, $taskTimestamp->callTimestamp),
-            "rowCount" => $topicTimestamp->rowCount + $taskTimestamp->rowCount
-        ]);
-    }
-
-    /**
      * Get entity by ID.
+     *
      * @param string $id The entity ID.
-     * @return SessionData|null The result entity.
      * @throws GenericException
+     * @return SessionData|null The result entity.
      */
     public function getById(string $id): ?SessionData
     {
         $result = $this->get([
-            "session.id" => $id
+            "session.id" => $id,
         ]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return array<SessionData> The result entity list.
      * @throws GenericException
+     * @return array<SessionData> The result entity list.
      */
     public function getAll(string $parentId): array
     {
@@ -328,29 +310,31 @@ class SessionRepository implements RepositoryInterface
 
     /**
      * Get list all public template sessions.
+     *
      * @param bool $findTemplates If true: find templates, if false: find public sessions.
-     * @return array<SessionData> The result entity list.
      * @throws GenericException
+     * @return array<SessionData> The result entity list.
      */
     public function getPublicSessions(bool $findTemplates = true): array
     {
         $sortConditions = ["title"];
         $authorisation_conditions = [
-            "visibility" => $findTemplates ? SessionVisibilityType::TEMPLATE : SessionVisibilityType::PUBLIC
+            "visibility" => $findTemplates ? SessionVisibilityType::TEMPLATE : SessionVisibilityType::PUBLIC,
         ];
 
         $query = $this->queryFactory->newSelect($this->getEntityName())->select(["*"])
             ->andWhere($authorisation_conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $this->fetchList($query);
     }
 
     /**
      * Get list of entities for the connection keys.
+     *
      * @param array $keys The entity connection keys.
-     * @return array<SessionData> The result entity list.
      * @throws GenericException
+     * @return array<SessionInfo> The result entity list.
      */
     public function getListByKeys(array $keys): array
     {
@@ -360,21 +344,24 @@ class SessionRepository implements RepositoryInterface
             ->whereInList("connection_key", $keys);
 
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             $result = [];
             foreach ($rows as $resultItem) {
                 array_push($result, new SessionInfo($resultItem));
             }
+
             return $result;
         }
+
         return [];
     }
 
     /**
      * Get last modification date of entities for the connection keys.
+     *
      * @param array $keys The entity connection keys.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function getListByKeysModification(array $keys): ModificationData
     {
@@ -382,13 +369,14 @@ class SessionRepository implements RepositoryInterface
         $query->select(["timestamp"])
             ->andWhere(["expiration_date >= current_timestamp()"])
             ->whereInList("connection_key", $keys)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Get list of participants for the session ID.
+     *
      * @param string $sessionId The session ID.
      * @return array<ParticipantInfoData> The result entity list.
      */
@@ -398,12 +386,12 @@ class SessionRepository implements RepositoryInterface
             ->select(["idea.participant_id", "COUNT(idea.id) AS idea_count"])
             ->innerJoin("participant", "idea.participant_id = participant.id")
             ->andWhere(["participant.session_id" => $sessionId])
-            ->group(["idea.participant_id"]);
+            ->groupBy(["idea.participant_id"]);
         $subQueryCountVotes = $this->queryFactory->newSelect("vote")
             ->select(["vote.participant_id", "COUNT(vote.id) AS vote_count"])
             ->innerJoin("participant", "vote.participant_id = participant.id")
             ->andWhere(["participant.session_id" => $sessionId])
-            ->group(["vote.participant_id"]);
+            ->groupBy(["vote.participant_id"]);
 
         $query = $this->queryFactory->newSelect("participant");
         $query->select(["participant.*", "idea_count", "vote_count"])
@@ -413,8 +401,8 @@ class SessionRepository implements RepositoryInterface
                     "type" => "LEFT",
                     "conditions" => [
                         "idea.participant_id = participant.id",
-                    ]
-                ]
+                    ],
+                ],
             ])
             ->join([
                 "vote" => [
@@ -422,29 +410,22 @@ class SessionRepository implements RepositoryInterface
                     "type" => "LEFT",
                     "conditions" => [
                         "vote.participant_id = participant.id",
-                    ]
-                ]
+                    ],
+                ],
             ])
             ->andWhere([
                 "participant.session_id" => $sessionId,
+                // moderator participants (authors of moderator content) are not listed as participants
+                "participant.is_moderator" => 0,
             ])
-            // moderator participants (authors of moderator content) are not listed as participants
-            ->andWhere(function ($exp) {
-                return $exp->notExists(
-                    $this->queryFactory->newSelect("session_role")
-                        ->select(["session_role.participant_id"])
-                        ->where(function ($inner) {
-                            return $inner->equalFields("session_role.participant_id", "participant.id");
-                        })
-                );
-            })
-            ->order(["participant.timestamp" => "DESC"]);
+            ->orderBy(["participant.timestamp" => "DESC"]);
 
         return $this->fetchList($query, ParticipantInfoData::class);
     }
 
     /**
      * Get last modification date of participants for the session ID.
+     *
      * @param string $sessionId The session ID.
      * @return ModificationData Modification Data
      */
@@ -455,13 +436,14 @@ class SessionRepository implements RepositoryInterface
             ->andWhere([
                 "session_id" => $sessionId,
             ])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Insert session row.
+     *
      * @param object $data The session data
      * @param bool $insertDependencies If false, ignore insertDependencies function
      * @return object|null The new session
@@ -472,14 +454,16 @@ class SessionRepository implements RepositoryInterface
             $data->connectionKey = $this->generateNewConnectionKey("connection_key");
         }
         $data->creationDate = date("Y-m-d");
+
         return $this->genericInsert($data, $insertDependencies);
     }
 
     /**
      * Update entity row.
+     *
      * @param object|array $data The entity to change.
-     * @return object|null The result entity.
      * @throws GenericException
+     * @return object|null The result entity.
      */
     public function update(object|array $data): ?object
     {
@@ -487,11 +471,13 @@ class SessionRepository implements RepositoryInterface
         if ($authorisation->role != UserRoleType::ADMIN) {
             unset($data->visibility);
         }
+
         return $this->genericUpdate($data);
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -505,7 +491,7 @@ class SessionRepository implements RepositoryInterface
             foreach ($tags as $tag) {
                 $this->queryFactory->newInsert("session_tag", [
                     "session_id" => $id,
-                    "name" => $tag
+                    "name" => $tag,
                 ])->execute();
             }
 
@@ -518,13 +504,21 @@ class SessionRepository implements RepositoryInterface
                 if ($existCount === 1) {
                     $this->queryFactory->newInsert("folder_session", [
                         "folder_id" => $parameter->folderId,
-                        "session_id" => $id
+                        "session_id" => $id,
                     ])->execute();
                 }
             }
         }
     }
 
+    /**
+     * Register the user as owner of the session.
+     *
+     * @param string $sessionId The session ID
+     * @param string $userId The user ID
+     *
+     * @return void
+     */
     private function insertOwnerRole(string $sessionId, string $userId): void
     {
         $participantRepository = new ParticipantRepository($this->queryFactory);
@@ -536,12 +530,13 @@ class SessionRepository implements RepositoryInterface
             "session_id" => $sessionId,
             "user_id" => $userId,
             "participant_id" => $participant->id,
-            "role" => strtoupper(SessionRoleType::OWNER)
+            "role" => strtoupper(SessionRoleType::OWNER),
         ])->execute();
     }
 
     /**
      * Update dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -571,7 +566,7 @@ class SessionRepository implements RepositoryInterface
             foreach ($newTags as $tag) {
                 $this->queryFactory->newInsert("session_tag", [
                     "session_id" => $id,
-                    "name" => $tag
+                    "name" => $tag,
                 ])->execute();
             }
         }
@@ -597,7 +592,7 @@ class SessionRepository implements RepositoryInterface
             if ($existCount === 1) {
                 $this->queryFactory->newInsert("folder_session", [
                     "folder_id" => $parameter->folderId,
-                    "session_id" => $id
+                    "session_id" => $id,
                 ])->execute();
             }
         } elseif (property_exists($parameter, "folderId")) {
@@ -610,6 +605,7 @@ class SessionRepository implements RepositoryInterface
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -620,12 +616,10 @@ class SessionRepository implements RepositoryInterface
         $query->andWhere(["session_id" => $id]);
 
         $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $participant = new ParticipantRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $participantId = $resultItem["id"];
-                $participant->deleteById($participantId);
-            }
+        $participant = new ParticipantRepository($this->queryFactory);
+        foreach ($result as $resultItem) {
+            $participantId = $resultItem["id"];
+            $participant->deleteById($participantId);
         }
 
         $query = $this->queryFactory->newSelect("topic");
@@ -633,12 +627,10 @@ class SessionRepository implements RepositoryInterface
         $query->andWhere(["session_id" => $id]);
 
         $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $topic = new TopicRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $topicId = $resultItem["id"];
-                $topic->deleteById($topicId);
-            }
+        $topic = new TopicRepository($this->queryFactory);
+        foreach ($result as $resultItem) {
+            $topicId = $resultItem["id"];
+            $topic->deleteById($topicId);
         }
 
         $this->queryFactory->newDelete("room")
@@ -659,13 +651,14 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Export all session data as spread sheet
+     * Export all session data as spread sheet.
+     *
      * @param string $id Id of the session to be exported
      * @param string $exportType Export output format
-     * @return ExportData | null string converted export data
      * @throws Exception|\PhpOffice\PhpSpreadsheet\Exception
+     * @return ExportData|null string converted export data
      */
-    public function export(string $id, string $exportType): ExportData | null
+    public function export(string $id, string $exportType): ?ExportData
     {
         $path = "export";
         if (!is_dir($path)) {
@@ -685,13 +678,13 @@ class SessionRepository implements RepositoryInterface
         $spreadsheet = new Spreadsheet();
         $spreadsheet->removeSheetByIndex(0);
 
-        //get topics
+        // get topics
         $query = $this->queryFactory->newSelect("topic");
         $query->select(["id"])
             ->andWhere(["session_id" => $id])
-            ->order("order");
+            ->orderBy("order");
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             $topic = new TopicRepository($this->queryFactory);
             $topic->setAuthorisation($this->getAuthorisation());
             $topicList = array_column($rows, "id");
@@ -725,7 +718,8 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Check if there is something to export
+     * Check if there is something to export.
+     *
      * @param string $id Id of the topic to be exported
      * @return bool If true, export is valid
      */
@@ -734,11 +728,13 @@ class SessionRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("topic");
         $query->select(["*"])
             ->andWhere(["session_id" => $id]);
-        return $query->execute()->count() > 0;
+
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -776,22 +772,25 @@ class SessionRepository implements RepositoryInterface
 
     /**
      * Sets the active session task displayed on the public screen.
+     *
      * @param string $sessionId The session id to be updated.
      * @param string|null $taskId The active task id on the public screen.
-     * @return object|null The updated session.
      * @throws GenericException
+     * @return object|null The updated session.
      */
-    public function setPublicScreen(string $sessionId, ?string $taskId): object|null
+    public function setPublicScreen(string $sessionId, ?string $taskId): ?object
     {
         $row = [
             "id" => $sessionId,
-            "public_screen_task_id" => $taskId
+            "public_screen_task_id" => $taskId,
         ];
+
         return $this->update($row);
     }
 
     /**
      * Evaluates whether there is a valid module for the task to be set.
+     *
      * @param string $sessionId The session id to be updated.
      * @param string $taskId The active task id on the public screen.
      * @return bool true if the task is valid
@@ -803,15 +802,16 @@ class SessionRepository implements RepositoryInterface
             ->innerJoin("topic", "topic.id = task.topic_id")
             ->andWhere([
                 "task.id" => $taskId,
-                "topic.session_id" => $sessionId
+                "topic.session_id" => $sessionId,
             ]);
 
-        return $query->execute()->count() > 0;
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Check custom connection key.
-     * @param string $connectionKey custom connection key
+     *
+     * @param string $connectionKey Custom connection key
      * @return bool key is usable
      */
     public function isConnectionKeyFree(string $connectionKey): bool
@@ -821,11 +821,13 @@ class SessionRepository implements RepositoryInterface
         if ($query->execute()->fetch("assoc")) {
             return false;
         }
+
         return true;
     }
 
     /**
      * Get the active session task displayed on the public screen.
+     *
      * @param string $sessionId The session id.
      * @return object|null The result entity.
      */
@@ -836,7 +838,7 @@ class SessionRepository implements RepositoryInterface
             ->innerJoin("session", "task.id = session.public_screen_task_id")
             ->innerJoin("topic", "topic.id = task.topic_id")
             ->andWhere([
-                "session.id" => $sessionId
+                "session.id" => $sessionId,
             ]);
 
         $result = $this->fetchData($query, TaskData::class);
@@ -852,11 +854,13 @@ class SessionRepository implements RepositoryInterface
         if (is_object($result)) {
             $this->addModuleData($result);
         }
+
         return $result;
     }
 
     /**
      * Get the active session task displayed on the public screen.
+     *
      * @param string $sessionId The session id.
      * @return ModificationData Modification Data
      */
@@ -866,15 +870,16 @@ class SessionRepository implements RepositoryInterface
         $query->select(["task.timestamp"])
             ->innerJoin("session", "task.id = session.public_screen_task_id")
             ->andWhere([
-                "session.id" => $sessionId
+                "session.id" => $sessionId,
             ])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
-     * Get list of connected modules
+     * Get list of connected modules.
+     *
      * @param TaskData $data Task data
      */
     private function addModuleData(TaskData $data): void
@@ -885,6 +890,7 @@ class SessionRepository implements RepositoryInterface
 
     /**
      * create session from Template.
+     *
      * @param object $data The session data
      * @return object|null The new session
      */
@@ -915,39 +921,41 @@ class SessionRepository implements RepositoryInterface
                     'batch_id' => $batchId,
                     'target_id' => $data->id,
                     'source_id' => $templateId,
-                    'table_name' => $this->getEntityName()
+                    'table_name' => $this->getEntityName(),
                 ]
             )->execute();
             $this->cloneDependencies($templateId, $data->id, $batchId, false);
 
             return $this->getById($data->id);
         }
+
         return (object)[];
     }
 
     /**
      * Clone entity row.
+     *
      * @param string $oldId Old table primary key
-     * @param string | null $newParentId New parent key value to be inserted
+     * @param string|null $newParentId New parent key value to be inserted
      * @param bool $cloneDependencies If false, ignore cloneDependencies function
-     * @param string | null $batchId The batch id the clone belongs to
+     * @param string|null $batchId The batch id the clone belongs to
      * @param bool $fromTemplate If true, clone from template. If false, clone from own session.
-     * @return string | null The new created entity id
+     * @return string|null The new created entity id
      */
     public function clone(
         string $oldId,
         ?string $newParentId = null,
         bool $cloneDependencies = true,
         ?string &$batchId = null,
-        bool $fromTemplate = false
+        bool $fromTemplate = false,
     ): ?string {
         $connectionKey = $this->generateNewConnectionKey("connection_key");
         $parentIdColumn = ["connection_key", "expiration_date", "creation_date", "visibility"];
         $newParentId = [
             $connectionKey,
-            (new DateTime())->modify('+1 month')->format("Y-m-d"),
+            (new \DateTime())->modify('+1 month')->format("Y-m-d"),
             date("Y-m-d"),
-            "private"
+            "private",
         ];
         $newId = $this->queryFactory->newClone(
             $this->getEntityName(),
@@ -965,7 +973,7 @@ class SessionRepository implements RepositoryInterface
                     'batch_id' => $batchId,
                     'target_id' => $newId,
                     'source_id' => $oldId,
-                    'table_name' => $this->getEntityName()
+                    'table_name' => $this->getEntityName(),
                 ]
             )->execute();
 
@@ -973,11 +981,13 @@ class SessionRepository implements RepositoryInterface
                 $this->cloneDependencies($oldId, $newId, $batchId, !$fromTemplate);
             }
         }
+
         return $newId;
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
      * @param string $batchId The batch id the clone belongs to
@@ -1011,7 +1021,7 @@ class SessionRepository implements RepositoryInterface
         $topics = array_column(
             $this->queryFactory->newSelect("topic")
                 ->select([
-                    "id"
+                    "id",
                 ])
                 ->andWhere([
                     "session_id" => $oldId,
@@ -1031,7 +1041,7 @@ class SessionRepository implements RepositoryInterface
         $rooms = array_column(
             $this->queryFactory->newSelect("room")
                 ->select([
-                    "id"
+                    "id",
                 ])
                 ->andWhere([
                     "session_id" => $oldId,
@@ -1073,7 +1083,8 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -1087,7 +1098,7 @@ class SessionRepository implements RepositoryInterface
             "allow_anonymous",
             "calculate_points",
             "start_points",
-            "allow_participant_customization"
+            "allow_participant_customization",
         ];
     }
 }

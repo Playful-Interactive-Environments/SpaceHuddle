@@ -55,7 +55,11 @@ by the separate migration `V2DropLegacy`.
 | `selection` + `selection_idea` | `idea_selection(task_id, idea_id, order)` | `task_id` = the SELECTION task whose `parameter.selectionId` points to the selection. `selection.name` → task `name` if the task has none. A selection without a task gets a new SELECTION task in its topic (keeps the data) ✅ |
 
 **Moderator participants** (new): one `participant` per (`session_id`, `user_id`) from `session_role`:
-new UUID, `browser_key` = new UUID, `ip_hash` NULL, default color/symbol. `session_role.participant_id` points to it. ✅
+new UUID, `browser_key` = new UUID, `ip_hash` NULL, default color/symbol, `is_moderator` = 1. `session_role.participant_id` points to it. ✅
+
+Data of moderator participants are test data: results and statistics (views `vote_counted`, `vote_result`, `task_info`,
+task state statistics) only count them if `task.include_moderator` = 1 (default 0, new column). Lists of single rows return
+`avatar.isModerator`; `DELETE /task/{taskId}/moderator_data/` deletes the test data of a task.
 
 ## task
 
@@ -102,7 +106,7 @@ logged and stored in leftover ✅
 
 | v1 rows | v2 target |
 |---|---|
-| votes on ideas (VOTING tasks, missionmap) | `vote` · `timestamp` → `creation_date` · `detail_rating`, `parameter` kept ✅ |
+| votes on ideas (VOTING tasks, missionmap) | `vote` · `timestamp` → `creation_date` · `detail_rating` kept · missionmap `parameter.points` → `points` · rest (`explanation`, `explanationIndex`) stays in `parameter` ✅ |
 | votes on answers of the quiz family | `choice_question` (one per participant & question) + `choice_answer(answer_id, rating, detail_rating)` ✅ |
 | votes on coolit/findit levels (highscores) | `level_result(level_id, participant_id)`: `rating` → `stars`, `detail_rating` → `playtime`, `parameter` (rate, normalisedTime, …) ✅ |
 
@@ -112,7 +116,7 @@ logged and stored in leftover ✅
 |---|---|
 | `task_participant_state` | `task_state`: `count` → `call_count`, `state` (`finished`) → `is_finished`, `parameter.gameplayResult.stars/points` → `stars`/`points`, rest (`score`, `answeredQuestionCount`, `resultTypes`, …) → `parameter` ✅ |
 | `task_participant_iteration` | `level_trace` with `step` NULL (one run): `iteration` → `run`, `state` 1:1 (`win`/`loos`/`participated`/`in_progress`), `has_won` = win 1 / loos 0, `parameter.gameplayResult.stars/points` → `stars`/`points`, `parameter` 1:1 (id kept) ✅ D |
-| `task_participant_iteration_step` | `level_trace` with `step`: `state` 1:1 (`correct`/`wrong`/`neutral`), `idea_id` → `level_id` (coolit/findit), `idea_id` (missionmap project) or `question_id` (quiz family: answer history), `parameter.stars`, `time`/`playTime` → `playtime`, `parameter` 1:1 (id kept) ✅ D |
+| `task_participant_iteration_step` | `level_trace` with `step`: `state` 1:1 (`correct`/`wrong`/`neutral`), `idea_id` → `level_id` (coolit/findit), `idea_id` (missionmap project) or `question_id` (quiz family: answer history), `parameter.stars`, `time`/`playTime` → `playtime`, `parameter` 1:1 (id kept); old coolit steps (2023) without `idea_id` get their level from `parameter.level` and therefore count in the level statistics (decision 2026-12-03) ✅ D |
 
 **Current answers of the quiz family** (`choice_question` / `choice_answer`). The test data shows that steps are an
 attempt log (up to 9 per participant and question), while votes and free answers are the current answer:
@@ -123,7 +127,7 @@ attempt log (up to 9 per participant and question), while votes and free answers
 | votes on a question itself | own choice, `value` = rating |
 | free answers (child ideas with participant) | own choice (id = idea id), `value` = keywords |
 | only tracking steps, no vote / free answer | choice from the latest step (new id), `parameter.answer[]` → `choice_answer`, scalar answer → `value` |
-| all choices | `is_correct` and `points` from the latest step of the participant & question (correct 1 / wrong 0 / neutral NULL) |
+| all choices | `is_correct` and `points` from the latest step of the participant & question (correct 1 / wrong 0 / neutral NULL); free answers take `is_correct` from their own `parameter.isCorrect` if set |
 | — | `level_result` is filled from the traces (count, best stars/points, playtime) and the highscore votes ✅ |
 
 **Which level does a trace belong to?** (decision D, 2026-12-01: `level_trace` with generated levels that describe the tracking)
@@ -138,6 +142,14 @@ attempt log (up to 9 per participant and question), while votes and free answers
 | missionmap and all other modules | generated level `type 'run'` per task; the step keeps the project in `idea_id` |
 
 Generated levels: `name` = module name resp. vehicle, `is_active` = 1, `participant_id` NULL, `parameter.generated` = `"v1-migration"`.
+
+**Moveit and shopit highscores:** v1 stored them as `vote` rows without `idea_id`. In moveit, the vehicle is in `parameter.vehicle`.
+- The newest vote per (task, participant, vehicle) becomes a `level_result` row, via the helper table `mig_vehicle_vote`.
+  - moveit: on the generated vehicle level;
+  - shopit: on the generated `run` level of the task, where the backend also saves new highscores.
+  - `stars` = `rating`; the vote JSON and `v1VoteId`/`v1VoteTimestamp`/`v1DetailRating` go into `parameter`.
+- Older duplicates go to `migration_leftover`.
+- Vehicle levels are also generated for vehicles that only appear in votes.
 
 ## Parameter keys found in the test data
 

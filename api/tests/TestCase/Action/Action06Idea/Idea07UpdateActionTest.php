@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action06Idea;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\ParticipantTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Idea\IdeaUpdateAction
  */
 class Idea07UpdateActionTest extends TestCase
 {
@@ -44,7 +42,7 @@ class Idea07UpdateActionTest extends TestCase
             "/idea/",
             [
                 "id" => $this->ideaId,
-                "description" => "test"
+                "description" => "test",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -67,7 +65,7 @@ class Idea07UpdateActionTest extends TestCase
             "/idea/",
             [
                 "id" => "xxx",
-                "description" => null
+                "description" => null,
             ]
         );
         $request = $this->withJwtAuth($request);

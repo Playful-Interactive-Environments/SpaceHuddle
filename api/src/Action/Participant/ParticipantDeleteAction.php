@@ -17,6 +17,16 @@ use Fig\Http\Message\StatusCodeInterface;
  *   @OA\Response(response="404", description="Not Found"),
  *   security={{"api_key": {}}, {"bearerAuth": {}}}
  * )
+ *
+ * @OA\Delete(
+ *   path="/participant/{id}/",
+ *   summary="Delete a participant of a session (moderators of the session).",
+ *   tags={"Participant"},
+ *   @OA\Parameter(in="path", name="id", description="ID of the participant to delete", required=true),
+ *   @OA\Response(response="202", description="Success"),
+ *   @OA\Response(response="404", description="Not Found"),
+ *   security={{"api_key": {}}, {"bearerAuth": {}}}
+ * )
  */
 class ParticipantDeleteAction
 {

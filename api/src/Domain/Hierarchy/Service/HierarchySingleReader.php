@@ -5,7 +5,7 @@ namespace App\Domain\Hierarchy\Service;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific topic service
+ * Read specific topic service.
  */
 class HierarchySingleReader
 {

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Domain\Idea\Service;
 
 use App\Domain\Base\Service\ServiceUpdaterTrait;

@@ -12,6 +12,7 @@ trait TaskLevelResolverTrait
 {
     /**
      * Resolve an idea id of the frontend to level / idea / question.
+     *
      * @param string $taskId Task id
      * @param string|null $ideaId Referenced id
      * @return array{0: string|null, 1: string|null, 2: string|null} level id, idea id, question id
@@ -28,17 +29,23 @@ trait TaskLevelResolverTrait
         if ($levelId) {
             return [$levelId, null, null];
         }
-        if ($this->queryFactory->newSelect("idea")->select(["id"])->andWhere(["id" => $ideaId])->execute()->rowCount()) {
+        $isIdea = $this->queryFactory->newSelect("idea")->select(["id"])
+            ->andWhere(["id" => $ideaId])->execute()->rowCount();
+        if ($isIdea) {
             return [null, $ideaId, null];
         }
-        if ($this->queryFactory->newSelect("question")->select(["id"])->andWhere(["id" => $ideaId])->execute()->rowCount()) {
+        $isQuestion = $this->queryFactory->newSelect("question")->select(["id"])
+            ->andWhere(["id" => $ideaId])->execute()->rowCount();
+        if ($isQuestion) {
             return [null, null, $ideaId];
         }
+
         return [null, null, null];
     }
 
     /**
      * A level of the task.
+     *
      * @param string $taskId Task id
      * @param mixed $levelId Level id
      * @return string|null Level id if it belongs to the task
@@ -48,6 +55,7 @@ trait TaskLevelResolverTrait
         if (!is_string($levelId) || !$levelId) {
             return null;
         }
+
         return $this->queryFactory->newSelect("level")->select(["id"])
             ->andWhere(["id" => $levelId, "task_id" => $taskId])
             ->execute()->fetchColumn(0) ?: null;
@@ -55,8 +63,9 @@ trait TaskLevelResolverTrait
 
     /**
      * Generated level for a vehicle type (moveit); created if it does not exist.
+     *
      * @param string $taskId Task id
-     * @param object $vehicle {category, type}
+     * @param object $vehicle Vehicle data {category, type}
      * @return string|null Level id
      */
     protected function getVehicleLevel(string $taskId, object $vehicle): ?string
@@ -65,14 +74,16 @@ trait TaskLevelResolverTrait
         if ($name === "") {
             return null;
         }
+
         return $this->getGeneratedLevel($taskId, "vehicle", $name, [
             "generated" => "tracking",
-            "vehicle" => ["category" => $vehicle->category ?? null, "type" => $vehicle->type ?? null]
+            "vehicle" => ["category" => $vehicle->category ?? null, "type" => $vehicle->type ?? null],
         ]);
     }
 
     /**
      * Generated level for all runs of a task without own level; created if it does not exist.
+     *
      * @param string $taskId Task id
      * @return string Level id
      */
@@ -80,20 +91,22 @@ trait TaskLevelResolverTrait
     {
         $existing = $this->queryFactory->newSelect("level")->select(["id"])
             ->andWhere(["task_id" => $taskId, "type" => "run"])
-            ->order(["creation_date"])
+            ->orderBy(["creation_date"])
             ->execute()->fetchColumn(0);
         if ($existing) {
             return $existing;
         }
         $moduleName = $this->queryFactory->newSelect("module")->select(["name"])
             ->andWhere(["task_id" => $taskId])
-            ->order(["is_main" => "DESC", "order" => "ASC"])
+            ->orderBy(["is_main" => "DESC", "order" => "ASC"])
             ->execute()->fetchColumn(0);
+
         return (string)$this->getGeneratedLevel($taskId, "run", $moduleName ?: "run", ["generated" => "tracking"]);
     }
 
     /**
      * Find or create a generated level.
+     *
      * @param string $taskId Task id
      * @param string $type Level type
      * @param string $name Level name
@@ -117,6 +130,7 @@ trait TaskLevelResolverTrait
             "is_active" => 1,
             "parameter" => json_encode($parameter),
         ])->execute();
+
         return $id;
     }
 }

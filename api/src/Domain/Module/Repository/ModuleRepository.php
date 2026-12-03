@@ -9,7 +9,7 @@ use App\Domain\Task\Repository\TaskRepository;
 use App\Factory\QueryFactory;
 
 /**
- * Repository
+ * Repository.
  */
 class ModuleRepository implements RepositoryInterface
 {
@@ -33,6 +33,7 @@ class ModuleRepository implements RepositoryInterface
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
      * @return array<object> The result entity list.
      */
@@ -43,6 +44,7 @@ class ModuleRepository implements RepositoryInterface
 
     /**
      * Get list of used modules from the user for the task type.
+     *
      * @param string $taskType The module task type.
      * @return array<object> The result entity list.
      */
@@ -57,18 +59,20 @@ class ModuleRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("user_module");
         $query->select(["name"])
             ->andWhere($conditions)
-            ->order("name")
+            ->orderBy("name")
             ->distinct("name");
 
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             return array_column($rows, "name");
         }
+
         return [];
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -79,16 +83,16 @@ class ModuleRepository implements RepositoryInterface
             "task_id" => $data->taskId ?? null,
             "name" => $data->name ?? null,
             "order" => $data->order ?? null,
-            "sync_public_participant" =>
-                isset($data->syncPublicParticipant)
+            "sync_public_participant" => isset($data->syncPublicParticipant)
                     ? $this->convertBoolToTinyInt($data->syncPublicParticipant)
                     : null,
-            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
+            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null,
         ];
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -98,7 +102,7 @@ class ModuleRepository implements RepositoryInterface
             "order",
             "is_main",
             "sync_public_participant",
-            "parameter"
+            "parameter",
         ];
     }
 }

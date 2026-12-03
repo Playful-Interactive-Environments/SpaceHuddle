@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action06Idea;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\ParticipantTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Idea\IdeaReadAllAction
  */
 class Idea03GetAllFromTaskActionTest extends TestCase
 {

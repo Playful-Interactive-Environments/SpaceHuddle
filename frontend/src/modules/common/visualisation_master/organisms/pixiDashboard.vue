@@ -287,6 +287,7 @@
 
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
+import { filterCounted } from '@/utils/moderatorData';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
@@ -587,7 +588,11 @@ export default class AnalyticsDashboard extends Vue {
       taskParticipantService.registerGetIterationStepList(
         task.id,
         (steps: TaskParticipantIterationStep[]) => {
-          this.updateIterationSteps(task.modules[0].name, steps);
+          // moderator test data only counts if the task includes it
+          this.updateIterationSteps(
+            task.modules[0].name,
+            filterCounted(steps, task)
+          );
         },
         EndpointAuthorisationType.MODERATOR,
         15

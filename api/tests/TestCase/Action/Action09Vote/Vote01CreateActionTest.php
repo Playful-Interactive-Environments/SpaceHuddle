@@ -4,14 +4,11 @@ namespace App\Test\TestCase\Action\Action09Vote;
 
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\ParticipantTestTrait;
-use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Vote\VoteCreateAction
  */
 class Vote01CreateActionTest extends TestCase
 {
@@ -49,7 +46,7 @@ class Vote01CreateActionTest extends TestCase
             [
                 "ideaId" => $this->ideaId,
                 "rating" => "2",
-                "detailRating" => "2"
+                "detailRating" => "2",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -60,7 +57,7 @@ class Vote01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "vote");
+        $this->assertTableRowCount($tableRowCount + 1, "vote");
     }
 
     /**
@@ -76,7 +73,7 @@ class Vote01CreateActionTest extends TestCase
             [
                 "ideaId" => "xxx",
                 "rating" => "2",
-                "detailRating" => "2"
+                "detailRating" => "2",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -92,10 +89,10 @@ class Vote01CreateActionTest extends TestCase
                     "code" => 422,
                     "details" => [
                         0 => [
-                            "message" =>
-                                "NotValid: IdeaId is not a valid idea keys or do not belong to the same session as the task.",
+                            "message" => "NotValid: IdeaId is not a valid idea keys "
+                                . "or do not belong to the same session as the task.",
                             "field" => "ideaId",
-                        ]
+                        ],
                     ],
                 ],
             ],

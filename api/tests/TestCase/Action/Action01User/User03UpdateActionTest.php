@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserChangePasswordAction
  */
 class User03UpdateActionTest extends TestCase
 {
@@ -28,7 +26,7 @@ class User03UpdateActionTest extends TestCase
             [
                 "oldPassword" => "Secret123!",
                 "password" => "String1234!",
-                "passwordConfirmation" => "String1234!"
+                "passwordConfirmation" => "String1234!",
             ]
         );
         $request = $this->withJwtAuth($request, $this->getAccessToken("admin@fhooe.at", "Secret123!", false));
@@ -53,7 +51,7 @@ class User03UpdateActionTest extends TestCase
             [
                 "oldPassword" => "Secret123!",
                 "password" => "Secret1233!",
-                "passwordConfirmation" => "Secret123"
+                "passwordConfirmation" => "Secret123",
             ]
         );
         $request = $this->withJwtAuth($request, $this->getAccessToken("admin@fhooe.at", "String1234!", false));

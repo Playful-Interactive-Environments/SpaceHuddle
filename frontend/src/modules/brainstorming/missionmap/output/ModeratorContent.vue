@@ -391,26 +391,25 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   getPointListForIdea(ideaId: string): number[] {
     return this.votes
-      .filter((vote) => vote.ideaId === ideaId && vote.parameter.points)
-      .map((vote) => vote.parameter.points)
+      .filter((vote) => vote.ideaId === ideaId && vote.points)
+      .map((vote) => vote.points ?? 0)
       .sort();
   }
 
   getPointsForIdea(ideaId: string): number {
     const ideaVotes = this.votes.filter(
-      (vote) => vote.ideaId === ideaId && vote.parameter.points
+      (vote) => vote.ideaId === ideaId && vote.points
     );
     let points = 0;
     for (const vote of ideaVotes) {
-      points += vote.parameter.points;
+      points += vote.points ?? 0;
     }
     return points;
   }
 
   getPointCountForIdea(ideaId: string): number {
-    return this.votes.filter(
-      (vote) => vote.ideaId === ideaId && vote.parameter.points
-    ).length;
+    return this.votes.filter((vote) => vote.ideaId === ideaId && vote.points)
+      .length;
   }
 
   get orderIsChangeable(): boolean {
@@ -436,7 +435,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       this.filter.orderType,
       EndpointAuthorisationType.MODERATOR,
       true,
-      'points'
+      true
     );
     this.inputManager.callbackUpdateIdeas = this.updateIdeas;
     this.inputManager.callbackUpdateVotes = this.updateVotes;

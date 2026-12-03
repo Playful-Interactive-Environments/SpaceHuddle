@@ -15,6 +15,7 @@ class RoomMemberUpdater
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -29,16 +30,17 @@ class RoomMemberUpdater
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $this->repository->update((object)$data);
+
         return (object)[
             "state" => "Success",
-            "message" => "Ideas were successfully removed."
+            "message" => "Ideas were successfully removed.",
         ];
     }
 }

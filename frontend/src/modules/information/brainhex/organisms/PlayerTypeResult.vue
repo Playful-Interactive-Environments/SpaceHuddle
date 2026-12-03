@@ -114,7 +114,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { delay } from '@/utils/wait';
 import * as themeColors from '@/utils/themeColors';
 import * as cashService from '@/services/cash-service';
-import * as taskParticipantService from '@/services/task-participant-service';
+import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import { PlayerType } from '@/modules/information/brainhex/types/PlayerType';
@@ -171,7 +171,7 @@ export default class PlayerTypeResult extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     cashService.deregisterAllGet(this.updateState);
-    taskParticipantService.registerGetList(
+    quizService.registerGetCountedTaskStates(
       this.taskId,
       this.updateState,
       EndpointAuthorisationType.MODERATOR,

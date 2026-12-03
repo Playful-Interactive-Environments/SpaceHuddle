@@ -23,7 +23,7 @@ trait IdeaTagServiceTrait
         IdeaTagRepository $repository,
         IdeaTagValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

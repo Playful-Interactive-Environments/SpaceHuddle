@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes the input data for tasks.
+ *
  * @OA\Schema(description="Input data for tasks",)
  */
 class InputData
 {
     /**
      * Input id.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class InputData
 
     /**
      * Input task id.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class InputData
 
     /**
      * Input idea id.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class InputData
 
     /**
      * The maximum number of ideas.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class InputData
 
     /**
      * Ideas status filter list.
+     *
      * @var array<string>
      * @OA\Property(
      *         type="array",
@@ -52,6 +58,7 @@ class InputData
 
     /**
      * The order of the ideas.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -59,8 +66,9 @@ class InputData
 
     /**
      * Type of the input: TASK, VOTE, SELECTION or HIERARCHY.
+     *
      * @var string
-     * @OAProperty()
+     * @OA\Property()
      */
     public string $type = "TASK";
 

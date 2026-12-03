@@ -38,6 +38,11 @@
         <type>warning</type>
     </rule>
 
+    <!-- MailTrait contains the HTML mail template as a string; its lines are HTML, not PHP code. -->
+    <rule ref="Generic.Files.LineLength">
+        <exclude-pattern>*/src/Domain/Base/Service/MailTrait.php</exclude-pattern>
+    </rule>
+
     <rule ref="Generic.Metrics.CyclomaticComplexity">
         <properties>
             <property name="absoluteComplexity" value="50"/>

@@ -46,12 +46,51 @@ class TaskValidator
                 "rule" => function ($value) {
                     return self::isTypeOption($value, TaskType::class);
                 },
-                "message" => "Type: Wrong task type."
+                "message" => "Type: Wrong task type.",
+            ])
+            ->add("input", "ideaInput", [
+                "rule" => function ($value, $context) {
+                    return $this->isValidInput($value, $context["data"] ?? []);
+                },
+                "message" => "Input: Only tasks containing ideas can be used as input.",
             ]);
     }
 
     /**
+     * Only tasks which contain ideas can be used as input. Quiz and game tasks store their data in
+     * question, answer, choice and level. Exception: modules like raffle use the participants of the input task.
+     *
+     * @param mixed $value The input list of the request
+     * @param array $data The request data
+     * @return bool True if all inputs are allowed
+     */
+    private function isValidInput(mixed $value, array $data): bool
+    {
+        if (!is_array($value) && !is_object($value)) {
+            return false;
+        }
+        $repository = $this->repository;
+        if (!$repository instanceof TaskRepository) {
+            return true;
+        }
+        $modules = isset($data["modules"]) ? (array)$data["modules"] : null;
+        if ($repository->acceptsParticipantInput($data["id"] ?? null, $modules)) {
+            return true;
+        }
+        foreach ((array)$value as $input) {
+            $input = (array)$input;
+            $inputTaskId = $input["taskId"] ?? null;
+            if ($inputTaskId && !$repository->providesIdeas($inputTaskId)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * State update validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */

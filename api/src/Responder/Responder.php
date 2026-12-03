@@ -6,9 +6,6 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Views\PhpRenderer;
-use function http_build_query;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * A generic responder.
@@ -21,7 +18,7 @@ final class Responder
 
     private ResponseFactoryInterface $responseFactory;
 
-    //private LoggerInterface $errorLogger;
+    // private LoggerInterface $errorLogger;
 
     /**
      * The constructor.
@@ -29,13 +26,11 @@ final class Responder
      * @param PhpRenderer $phpRenderer The template engine
      * @param RouteParserInterface $routeParser The route parser
      * @param ResponseFactoryInterface $responseFactory The response factory
-     * @param LoggerFactory $loggerFactory The response factory
      */
     public function __construct(
         PhpRenderer $phpRenderer,
         RouteParserInterface $routeParser,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
     ) {
         $this->phpRenderer = $phpRenderer;
         $this->responseFactory = $responseFactory;
@@ -52,9 +47,9 @@ final class Responder
      */
     public function createResponse(): ResponseInterface
     {
-        //$this->errorLogger && $this->errorLogger->info("createResponse");
+        // $this->errorLogger && $this->errorLogger->info("createResponse");
         return $this->responseFactory->createResponse()
-            //->withHeader('Access-Control-Allow-Origin', '*')
+            // ->withHeader('Access-Control-Allow-Origin', '*')
             ->withHeader("Content-Type", "text/html; charset=utf-8");
     }
 
@@ -87,10 +82,10 @@ final class Responder
     public function withRedirect(
         ResponseInterface $response,
         string $destination,
-        array $queryParams = []
+        array $queryParams = [],
     ): ResponseInterface {
         if ($queryParams) {
-            $destination = sprintf("%s?%s", $destination, http_build_query($queryParams));
+            $destination = sprintf("%s?%s", $destination, \http_build_query($queryParams));
         }
 
         return $response->withStatus(302)->withHeader("Location", $destination);
@@ -113,7 +108,7 @@ final class Responder
         ResponseInterface $response,
         string $routeName,
         array $data = [],
-        array $queryParams = []
+        array $queryParams = [],
     ): ResponseInterface {
         return $this->withRedirect($response, $this->routeParser->urlFor($routeName, $data, $queryParams));
     }
@@ -133,7 +128,7 @@ final class Responder
     public function withJson(
         ResponseInterface $response,
         $data = null,
-        int $options = 0
+        int $options = 0,
     ): ResponseInterface {
         $response = $response->withHeader("Content-Type", "application/json");
         $response->getBody()->write((string)json_encode($data, $options));

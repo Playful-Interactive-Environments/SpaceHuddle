@@ -9,6 +9,7 @@ use Fig\Http\Message\StatusCodeInterface;
 
 /**
  * Action for deleting a session.
+ *
  * @OA\Delete(
  *   path="/session/{id}/",
  *   summary="Delete a session.",

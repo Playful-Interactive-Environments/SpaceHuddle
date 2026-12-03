@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action04Task;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Session\PublicScreenUpdateAction
  */
 class Task07PublicScreenUpdateActionTest extends TestCase
 {
@@ -60,7 +58,6 @@ class Task07PublicScreenUpdateActionTest extends TestCase
      */
     public function testUpdatePublicScreenInvalidId(): void
     {
-
         $request = $this->createJsonRequest(
             "PUT",
             "/session/xxx/public_screen/$this->taskId/"

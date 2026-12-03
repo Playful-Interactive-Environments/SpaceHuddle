@@ -14,6 +14,7 @@ class LevelTraceUpdater
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */

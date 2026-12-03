@@ -20,10 +20,10 @@ trait TaskStateTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        TaskStateRepository  $repository,
-        TaskStateValidator   $validator,
+        TaskStateRepository $repository,
+        TaskStateValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

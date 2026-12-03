@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Participant\ParticipantUpdateAction
  */
 class Participant06UpdateActionTest extends TestCase
 {
@@ -19,7 +17,8 @@ class Participant06UpdateActionTest extends TestCase
     }
 
     /**
-     * Test: the logged-in participant changes nickname and language (v2: PUT /participant instead of /participant/state).
+     * Test: the logged-in participant changes nickname and language
+     * (v2: PUT /participant instead of /participant/state).
      *
      * @return void
      */
@@ -30,7 +29,7 @@ class Participant06UpdateActionTest extends TestCase
             "/participant/",
             [
                 "nickname" => "php unit test participant",
-                "language" => "de"
+                "language" => "de",
             ]
         );
 
@@ -66,7 +65,7 @@ class Participant06UpdateActionTest extends TestCase
             "PUT",
             "/participant/",
             [
-                "nickname" => "php unit test participant 2"
+                "nickname" => "php unit test participant 2",
             ]
         );
 

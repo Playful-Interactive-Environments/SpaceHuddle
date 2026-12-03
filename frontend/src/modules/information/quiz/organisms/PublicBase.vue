@@ -4,10 +4,7 @@
     :active="publicQuestionIndex"
     finish-status="success"
   >
-    <el-step
-      v-for="question in questions"
-      :key="question.question.id"
-    ></el-step>
+    <el-step v-for="question in questions" :key="question.id"></el-step>
   </el-steps>
   <div
     v-if="showQuestion && showData && !showExplanation && !showStatistics"
@@ -16,46 +13,38 @@
     <el-space
       direction="vertical"
       class="fill"
-      v-if="
-        publicQuestion &&
-        publicQuestion.question &&
-        (statePointer >= 0 || !isActive)
-      "
+      v-if="publicQuestion && (statePointer >= 0 || !isActive)"
     >
       <MediaViewer
-        v-if="hasPublicImage"
+        v-if="publicImage"
         :src="publicImage"
         css-class="question-image"
       />
       <div class="question">
-        {{ publicQuestion.question.order + 1 }}.
-        {{ publicQuestion.question.keywords }}
+        {{ publicQuestion.order + 1 }}.
+        {{ publicQuestion.title }}
       </div>
-      <el-space v-if="publicQuestion.question.description" class="questionInfo">
-        <markdown-render :source="publicQuestion.question.description" />
+      <el-space v-if="publicQuestion.description" class="questionInfo">
+        <markdown-render :source="publicQuestion.description" />
       </el-space>
       <slot name="answers"></slot>
     </el-space>
   </div>
   <div v-if="(showExplanation || showStatistics) && publicQuestion">
     <div class="explanation result question">
-      {{ publicQuestion.question.order + 1 }}.
-      {{ publicQuestion.question.keywords }}
+      {{ publicQuestion.order + 1 }}.
+      {{ publicQuestion.title }}
     </div>
   </div>
   <el-space
-    v-if="
-      publicQuestion &&
-      publicQuestion.question &&
-      (showExplanation || showStatistics)
-    "
+    v-if="publicQuestion && (showExplanation || showStatistics)"
     class="explanation questionInfo"
   >
-    <markdown-render :source="publicQuestion.question.parameter.explanation" />
+    <markdown-render :source="publicQuestion.explanation" />
   </el-space>
   <div v-if="showStatistics && publicQuestion">
     <QuizResult
-      :voteResult="voteResult"
+      :results="questionResult"
       :change="false"
       :questionnaireType="questionnaireType"
       :questionType="activeQuestionType"
@@ -68,11 +57,11 @@
     "
   >
     <QuizResult
-      :voteResult="detailVotingResult"
+      :results="detailVotingResult"
       resultColumn="countParticipant"
       :change="false"
       :questionnaireType="
-        trackingResult.length > 0 && showQuestionWinStatistic
+        countedTrackingResult.length > 0 && showQuestionWinStatistic
           ? questionnaireType
           : QuestionnaireType.SURVEY
       "
@@ -85,7 +74,7 @@
       showStatistics && !publicQuestion && activeArea === TimelineArea.right
     "
   >
-    <Highscore :tracking-result="trackingResult" />
+    <Highscore :tracking-result="countedTrackingResult" />
   </div>
 </template>
 
@@ -95,20 +84,20 @@ import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Task } from '@/types/api/Task';
 import {
-  getQuestionResultStorageFromHierarchy,
+  Answer,
+  Choice,
   getQuestionResultStorageFromQuestionType,
   Question,
+  QuestionResult,
   QuestionResultStorage,
   QuestionType,
 } from '@/modules/information/quiz/types/Question';
-import { VoteResult, VoteResultDetail } from '@/types/api/Vote';
 import {
   QuestionPhase,
   QuestionState,
   QuizStateProperty,
 } from '@/modules/information/quiz/types/QuestionState';
 import * as timerService from '@/services/timer-service';
-import { Hierarchy } from '@/types/api/Hierarchy';
 import * as taskService from '@/services/task-service';
 import * as quizService from '@/services/quiz-service';
 import QuizResult from '@/modules/information/quiz/organisms/QuizResult.vue';
@@ -117,17 +106,17 @@ import {
   QuestionnaireType,
 } from '@/modules/information/quiz/types/QuestionnaireType';
 import { until } from '@/utils/wait';
+import { filterCounted } from '@/utils/moderatorData';
 import * as cashService from '@/services/cash-service';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import Highscore from '@/modules/information/quiz/organisms/Highscore.vue';
 import { TimelineArea } from '@/components/moderator/organisms/Timeline/ProcessTimeline.vue';
 import MediaViewer from '@/components/moderator/molecules/MediaViewer.vue';
 import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
 
 export interface PublicAnswerData {
-  answer: Hierarchy;
+  answer: Answer;
   isHighlighted: boolean;
   isHighlightedTemporarily: boolean;
   isFinished: boolean;
@@ -142,8 +131,6 @@ export interface PublicAnswerData {
   },
   emits: ['changePublicAnswers', 'changePublicQuestion', 'changeQuizState'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class PublicBase extends Vue {
   //#region Veriables
   @Prop() readonly taskId!: string;
@@ -159,11 +146,12 @@ export default class PublicBase extends Vue {
   @Prop({ default: false }) readonly showQuestionWinStatistic!: boolean;
   @Prop({ default: false }) readonly showResult!: boolean;
   readonly intervalTime = 1000;
-  interval!: any;
+  interval = -1;
   task: Task | null = null;
   questions: Question[] = [];
   publicQuestion: Question | null = null;
-  voteResult: VoteResult[] = [];
+  choices: Choice[] = [];
+  trackingResult: TaskParticipantIterationStep[] = [];
   moduleQuestionnaireType: QuestionnaireType = QuestionnaireType.QUIZ;
   moderatedQuestionFlow = false;
 
@@ -174,11 +162,8 @@ export default class PublicBase extends Vue {
   //#endregion properties
 
   //#region get / set
-  get hasPublicImage(): boolean {
-    return (
-      !!this.publicQuestion?.question.imageTimestamp ||
-      !!this.publicQuestion?.question.link
-    );
+  get publicImage(): string | null {
+    return this.publicQuestion?.image || this.publicQuestion?.link || null;
   }
 
   get isActive(): boolean {
@@ -190,8 +175,35 @@ export default class PublicBase extends Vue {
     return false;
   }
 
+  /**
+   * The participant view shows the own answers (also of a moderator testing the task), all other views
+   * only the answers which count in results (see utils/moderatorData).
+   */
+  get isOwnView(): boolean {
+    return this.authHeaderTyp === EndpointAuthorisationType.PARTICIPANT;
+  }
+
+  get countedChoices(): Choice[] {
+    if (this.isOwnView) return this.choices;
+    return filterCounted(this.choices, this.task);
+  }
+
+  get countedTrackingResult(): TaskParticipantIterationStep[] {
+    if (this.isOwnView) return this.trackingResult;
+    return filterCounted(this.trackingResult, this.task);
+  }
+
+  get questionResult(): QuestionResult[] {
+    if (this.activeQuestion?.id)
+      return quizService.getQuestionResult(
+        this.activeQuestion,
+        this.countedChoices
+      );
+    return quizService.getQuestionsResult(this.questions, this.countedChoices);
+  }
+
   get hasVotes(): boolean {
-    return !!this.voteResult.find((vote) => vote.ratingSum > 0);
+    return !!this.questionResult.find((result) => result.ratingSum > 0);
   }
 
   get showQuestion(): boolean {
@@ -221,13 +233,19 @@ export default class PublicBase extends Vue {
     return QuizStateProperty[QuestionState.ACTIVE_WAIT_FOR_VOTE].time;
   }
 
+  /**
+   * Is the active question defined by the task (moderated flow / public screen) or by the
+   * activeQuestionIndex of the participant?
+   */
+  get usesTaskQuestion(): boolean {
+    return (
+      !!this.task && (this.moderatedQuestionFlow || this.usePublicQuestion)
+    );
+  }
+
   get activeQuestionId(): string | null {
-    if (
-      this.task &&
-      this.task.parameter &&
-      (this.moderatedQuestionFlow || this.usePublicQuestion)
-    ) {
-      const id = this.task.parameter.activeQuestion;
+    if (this.usesTaskQuestion) {
+      const id = this.task?.activeQuestionId;
       if (id) return id;
     } else {
       const activeQuestion = this.activeQuestion;
@@ -237,44 +255,32 @@ export default class PublicBase extends Vue {
   }
 
   get activeQuestionType(): QuestionType {
-    if (this.activeQuestion && this.activeQuestion.parameter.questionType) {
-      return this.activeQuestion.parameter.questionType;
-    }
-    return QuestionType.MULTIPLECHOICE;
+    return this.activeQuestion?.questionType ?? QuestionType.MULTIPLECHOICE;
   }
 
-  get activeQuestion(): Hierarchy | null {
-    if (
-      this.task &&
-      this.task.parameter &&
-      (this.moderatedQuestionFlow || this.usePublicQuestion)
-    ) {
-      const activeQuestionId = this.task.parameter.activeQuestion;
+  get activeQuestion(): Question | null {
+    if (this.usesTaskQuestion) {
       const question = this.questions.find(
-        (item) => item.question.id === activeQuestionId
+        (item) => item.id === this.task?.activeQuestionId
       );
-      if (question) return question.question;
+      if (question) return question;
     } else if (
       this.questions.length > this.activeQuestionIndex &&
       this.activeQuestionIndex >= 0
     ) {
-      return this.questions[this.activeQuestionIndex].question;
+      return this.questions[this.activeQuestionIndex];
     }
     return null;
   }
 
   get activeArea(): TimelineArea {
-    if (
-      this.task &&
-      this.task.parameter &&
-      (this.moderatedQuestionFlow || this.usePublicQuestion)
-    ) {
-      return this.task.parameter.activeArea;
+    if (this.task && this.usesTaskQuestion) {
+      return this.task.parameter?.activeArea;
     }
     return TimelineArea.content;
   }
 
-  get publicAnswers(): Hierarchy[] {
+  get publicAnswers(): Answer[] {
     if (this.publicQuestion) {
       if (this.questionState === QuestionState.ACTIVE_CREATE_QUESTION)
         if (this.statePointer > 0) {
@@ -288,17 +294,13 @@ export default class PublicBase extends Vue {
   get publicQuestionIndex(): number {
     if (this.publicQuestion)
       return this.questions.findIndex(
-        (question) => question.question.id === this.publicQuestion?.question.id
+        (question) => question.id === this.publicQuestion?.id
       );
     return -1;
   }
 
   get hasAnswer(): boolean {
-    if (
-      this.activeQuestion &&
-      Object.hasOwn(this.activeQuestion.parameter, 'hasAnswer')
-    )
-      return this.activeQuestion.parameter.hasAnswer;
+    if (this.activeQuestion) return this.activeQuestion.hasCorrectAnswer;
     return this.moduleQuestionnaireType !== QuestionnaireType.SURVEY;
   }
 
@@ -306,9 +308,24 @@ export default class PublicBase extends Vue {
     if (this.hasAnswer) return QuestionnaireType.QUIZ;
     return QuestionnaireType.SURVEY;
   }
+
+  get detailVotingResult(): QuestionResult[] {
+    if (
+      this.showQuestionWinStatistic &&
+      this.countedTrackingResult.length > 0 &&
+      this.questions.length > 0
+    ) {
+      return quizService.getCorrectnessResults(
+        this.questions,
+        this.countedTrackingResult
+      );
+    }
+    return this.questionResult;
+  }
   //#endregion get / set
 
   taskCash!: cashService.SimplifiedCashEntry<Task>;
+  choiceCash: cashService.SimplifiedCashEntry<Choice[]> | null = null;
   @Watch('taskId', { immediate: true })
   async onTaskIdChanged(): Promise<void> {
     this.deregisterAll();
@@ -325,186 +342,48 @@ export default class PublicBase extends Vue {
       this.authHeaderTyp,
       20
     );
+    this.choiceCash = quizService.registerGetTaskChoices(
+      this.taskId,
+      this.updateChoices,
+      this.authHeaderTyp,
+      20
+    );
   }
 
-  publicImage: string | null = null;
-  @Watch('publicQuestion.question.image', { immediate: true })
-  @Watch('publicQuestion.question.link', { immediate: true })
-  publicImageChanged(): void {
-    if (this.publicQuestion?.question.imageTimestamp) {
-      until(() => !!this.publicQuestion?.question.image).then(() => {
-        if (this.publicQuestion?.question.image)
-          this.publicImage = this.publicQuestion.question.image;
-      });
-    } else if (this.publicQuestion?.question.link)
-      this.publicImage = this.publicQuestion?.question.link;
-    else this.publicImage = null;
+  finishedAnswer(): boolean {
+    return (
+      !!this.publicQuestion &&
+      this.questionnaireType === QuestionnaireType.QUIZ &&
+      this.questionState === QuestionState.RESULT_ANSWER
+    );
   }
 
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
-  finishedAnswer(answer: Hierarchy): boolean {
+  highlightAnswer(answer: Answer): boolean {
+    return this.finishedAnswer() && answer.isCorrect;
+  }
+
+  highlightAnswerTemporarily(answer: Answer): boolean {
     if (
       this.publicQuestion &&
-      this.questionnaireType === QuestionnaireType.QUIZ
+      this.questionnaireType === QuestionnaireType.QUIZ &&
+      this.questionState === QuestionState.ACTIVE_LAST_CHANGE
     ) {
-      if (this.questionState === QuestionState.RESULT_ANSWER) {
-        return true;
-      }
+      const index = this.publicQuestion.answers.indexOf(answer);
+      return index === this.statePointer;
     }
     return false;
   }
 
-  highlightAnswer(answer: Hierarchy): boolean {
-    if (
-      this.publicQuestion &&
-      this.questionnaireType === QuestionnaireType.QUIZ
-    ) {
-      if (this.questionState === QuestionState.RESULT_ANSWER) {
-        return answer.parameter.isCorrect;
-      }
-    }
-    return false;
+  updateChoices(choices: Choice[]): void {
+    this.choices = choices;
   }
 
-  highlightAnswerTemporarily(answer: Hierarchy): boolean {
-    if (
-      this.publicQuestion &&
-      this.questionnaireType === QuestionnaireType.QUIZ
-    ) {
-      if (this.questionState === QuestionState.ACTIVE_LAST_CHANGE) {
-        const index = this.publicQuestion.answers.indexOf(answer);
-        return index === this.statePointer;
-      }
-    }
-    return false;
-  }
-
-  resultCash: cashService.SimplifiedCashEntry<VoteResultDetail[]> | null = null;
-  resultParentCash: cashService.SimplifiedCashEntry<VoteResult[]> | null = null;
-  resultHierarchyCash: cashService.SimplifiedCashEntry<Hierarchy[]> | null =
-    null;
-  @Watch('activeQuestion', { immediate: true })
-  async onActiveQuestionChanged(
-    newValue: Hierarchy | null,
-    oldValue: Hierarchy | null
-  ): Promise<void> {
-    const newQuestionResultStorage =
-      getQuestionResultStorageFromHierarchy(newValue);
-    const oldQuestionResultStorage =
-      getQuestionResultStorageFromHierarchy(oldValue);
-    if (
-      newQuestionResultStorage !== oldQuestionResultStorage ||
-      newValue?.id !== oldValue?.id ||
-      (newValue === null && oldValue === undefined)
-    ) {
-      cashService.deregisterAllGet(this.updateParentVotes);
-      cashService.deregisterAllGet(this.updateVotes);
-      cashService.deregisterAllGet(this.updateHierarchyResult);
-      this.resultParentCash = null;
-      this.resultCash = null;
-      this.resultHierarchyCash = null;
-      if (!newValue?.id) {
-        this.resultParentCash = quizService.registerGetParentResult(
-          this.taskId,
-          this.updateParentVotes,
-          this.authHeaderTyp,
-          20
-        );
-      } else {
-        if (newQuestionResultStorage === QuestionResultStorage.VOTING) {
-          this.resultCash = quizService.registerGetHierarchyResultDetail(
-            newValue?.id,
-            this.updateVotes,
-            this.authHeaderTyp,
-            20
-          );
-        } else {
-          this.resultHierarchyCash = quizService.registerGetList(
-            this.taskId,
-            newValue?.id,
-            this.updateHierarchyResult,
-            this.authHeaderTyp,
-            20
-          );
-        }
-      }
-    }
-  }
-
-  updateVotes(votes: VoteResult[]): void {
-    if (
-      this.activeQuestionId &&
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-        QuestionResultStorage.VOTING
-    ) {
-      this.voteResult = votes;
-    }
-  }
-
-  updateParentVotes(votes: VoteResult[]): void {
-    if (!this.activeQuestionId) {
-      this.voteResult = quizService.getParentResult(
-        votes,
-        this.questionHierarchy
-      );
-    }
-  }
-
-  trackingResult: TaskParticipantIterationStep[] = [];
   updateFinalResult(result: TaskParticipantIterationStep[]): void {
     this.trackingResult = result;
   }
 
-  get detailVotingResult(): VoteResult[] {
-    if (
-      this.showQuestionWinStatistic &&
-      this.trackingResult.length > 0 &&
-      this.questions.length > 0
-    ) {
-      const result: VoteResult[] = [];
-      for (const step of this.trackingResult) {
-        const question = this.questions.find(
-          (q) => q.question.id === step.ideaId
-        );
-        if (question) {
-          const idea = { ...question.question };
-          idea.parameter = { ...idea.parameter };
-          idea.parameter.isCorrect =
-            step.state === TaskParticipantIterationStepStatesType.CORRECT;
-          const exists = result.find(
-            (exist) =>
-              exist.idea.id === idea.id &&
-              exist.idea.parameter.isCorrect === idea.parameter.isCorrect
-          );
-          if (exists) exists.countParticipant++;
-          else {
-            result.push({
-              idea: idea,
-              ratingSum: 1,
-              detailRatingSum: 1,
-              countParticipant: 1,
-              avatarList: [],
-            });
-          }
-        }
-      }
-      return result;
-    }
-    return this.voteResult;
-  }
-
-  questionHierarchy: Hierarchy[] = [];
-  updateQuestions(questions: Hierarchy[]): void {
-    this.questionHierarchy = questions;
-    if (!this.activeQuestion?.id) {
-      this.voteResult = [
-        ...quizService.getParentResult(
-          this.voteResult,
-          this.questionHierarchy
-        ),
-      ];
-    }
-    this.questions = quizService.convertToQuestions(questions);
+  updateQuestions(questions: Question[]): void {
+    this.questions = questions;
     this.updatePublicQuestion();
   }
 
@@ -513,7 +392,7 @@ export default class PublicBase extends Vue {
     const activeQuestionId = this.activeQuestionId;
     if (this.moderatedQuestionFlow || this.usePublicQuestion) {
       const publicQuestion: Question | undefined = this.questions.find(
-        (question) => question.question.id === activeQuestionId
+        (question) => question.id === activeQuestionId
       );
       newPublicQuestion = publicQuestion ? publicQuestion : null;
     } else if (
@@ -522,82 +401,23 @@ export default class PublicBase extends Vue {
     ) {
       newPublicQuestion = this.questions[this.activeQuestionIndex];
     }
-    const hasNewQuestion =
-      newPublicQuestion?.question.id !== this.publicQuestion?.question.id;
+    const hasNewQuestion = newPublicQuestion?.id !== this.publicQuestion?.id;
+    const answersChanged =
+      newPublicQuestion?.answers.length !== this.publicQuestion?.answers.length;
+    // always take the reloaded question (changed texts, answer options or media)
+    this.publicQuestion = newPublicQuestion;
     if (hasNewQuestion) {
-      if (this.publicQuestion?.question.id) {
-        this.deregisterGetAnswers([this.publicQuestion?.question.id]);
-      }
-      this.voteResult = [];
-      this.publicQuestion = newPublicQuestion;
-      if (newPublicQuestion?.question.id) {
-        quizService.registerGetList(
-          this.taskId,
-          newPublicQuestion?.question.id,
-          this.updateAnswers,
-          this.authHeaderTyp,
-          60
-        );
-      }
       setTimeout(() => {
         this.initQuestionState();
       }, 5 * 1000);
     }
     this.$emit('changePublicQuestion', this.activeQuestion);
-    this.emitPublicAnswers();
-  }
-
-  deregisterGetAnswers(questions: string[] | null = null): void {
-    if (!questions)
-      questions = this.questions
-        .filter((q) => q.question.id)
-        .map((q) => q.question.id as string);
-    questions.forEach(async (question) => {
-      quizService.deregisterGetList(
-        this.taskId,
-        question,
-        this.updateAnswers
-      );
-    });
-  }
-
-  updateAnswers(answers: Hierarchy[]): void {
-    if (answers.length > 0) {
-      const question = this.questions.find(
-        (question) => question.question.id === answers[0].parentId
-      );
-      if (question) {
-        const questionResultStorage: QuestionResultStorage =
-          getQuestionResultStorageFromQuestionType(question.questionType);
-        if (questionResultStorage === QuestionResultStorage.VOTING) {
-          const hasChanged = question.answers.length !== answers.length;
-          question.answers = answers;
-          if (hasChanged) {
-            this.emitPublicAnswers();
-          }
-        }
-      }
-    }
-  }
-
-  updateHierarchyResult(answers: Hierarchy[]): void {
-    if (
-      this.activeQuestionId &&
-      getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-        QuestionResultStorage.CHILD_HIERARCHY
-    ) {
-      this.voteResult = quizService.getHierarchyResult(
-        answers,
-        this.activeQuestion?.parameter.correctValue
-      );
-    }
+    this.emitPublicAnswers(hasNewQuestion || !answersChanged);
   }
 
   updateTask(task: Task): void {
     const init = !this.task;
-    if (
-      this.task?.parameter?.activeQuestion !== task?.parameter?.activeQuestion
-    ) {
+    if (this.task?.activeQuestionId !== task?.activeQuestionId) {
       const oldQuizState = this.questionState;
       this.questionState = this.moderatedQuestionFlow
         ? QuestionState.ACTIVE_CREATE_QUESTION
@@ -679,7 +499,6 @@ export default class PublicBase extends Vue {
       staticUpdate ||
       this.oldIsActive !== newIsActive ||
       oldQuestionId !== this.activeQuestionId
-      //|| this.showStatistics
     ) {
       this.statePointer = -1;
       this.initQuestionState();
@@ -731,8 +550,7 @@ export default class PublicBase extends Vue {
           QuizStateProperty[QuestionState.RESULT_ANSWER].time
         ) {
           this.statePointer = 0;
-          this.questionState = this.publicQuestion?.question.parameter
-            .explanation
+          this.questionState = this.publicQuestion?.explanation
             ? QuestionState.RESULT_EXPLANATION
             : QuestionState.RESULT_STATISTICS;
         }
@@ -748,10 +566,8 @@ export default class PublicBase extends Vue {
         }
         break;
       case QuestionState.RESULT_STATISTICS:
-        if (this.statePointer === 0) {
-          if (this.resultCash) this.resultCash.refreshData();
-          if (this.resultHierarchyCash) this.resultHierarchyCash.refreshData();
-          if (this.resultParentCash) this.resultParentCash.refreshData();
+        if (this.statePointer === 0 && this.choiceCash) {
+          this.choiceCash.refreshData();
         }
         this.statePointer++;
         break;
@@ -769,28 +585,26 @@ export default class PublicBase extends Vue {
   }
 
   emitPublicAnswers(checkOnlyIfNewId = true): void {
-    const isVotingQuestion =
+    const isAnswerQuestion =
       getQuestionResultStorageFromQuestionType(this.activeQuestionType) ===
-      QuestionResultStorage.VOTING;
+      QuestionResultStorage.ANSWERS;
     if (
       this.publicQuestion &&
-      (!isVotingQuestion || this.publicAnswers.length > 0) &&
-      (this.emitedPublicQuestionId !== this.publicQuestion.question.id ||
+      (!isAnswerQuestion || this.publicAnswers.length > 0) &&
+      (this.emitedPublicQuestionId !== this.publicQuestion.id ||
         !checkOnlyIfNewId)
     ) {
-      this.emitedPublicQuestionId = this.publicQuestion.question.id;
-      if (isVotingQuestion) {
-        this.$emit(
-          'changePublicAnswers',
-          this.publicAnswers.map((answer) => {
-            return {
-              answer: answer,
-              isHighlightedTemporarily: this.highlightAnswerTemporarily(answer),
-              isHighlighted: this.highlightAnswer(answer),
-              isFinished: this.finishedAnswer(answer),
-            };
-          })
-        );
+      this.emitedPublicQuestionId = this.publicQuestion.id;
+      if (isAnswerQuestion) {
+        const answers: PublicAnswerData[] = this.publicAnswers.map((answer) => {
+          return {
+            answer: answer,
+            isHighlightedTemporarily: this.highlightAnswerTemporarily(answer),
+            isHighlighted: this.highlightAnswer(answer),
+            isFinished: this.finishedAnswer(),
+          };
+        });
+        this.$emit('changePublicAnswers', answers);
       } else {
         this.$emit('changePublicAnswers', []);
       }
@@ -806,13 +620,10 @@ export default class PublicBase extends Vue {
   }
 
   deregisterAll(): void {
-    cashService.deregisterAllGet(this.updateVotes);
-    cashService.deregisterAllGet(this.updateHierarchyResult);
-    cashService.deregisterAllGet(this.updateParentVotes);
+    cashService.deregisterAllGet(this.updateChoices);
     cashService.deregisterAllGet(this.updateFinalResult);
     cashService.deregisterAllGet(this.updateTask);
     cashService.deregisterAllGet(this.updateQuestions);
-    cashService.deregisterAllGet(this.updateAnswers);
   }
 
   unmounted(): void {

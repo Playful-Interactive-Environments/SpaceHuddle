@@ -10,11 +10,9 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Interfaces\ErrorHandlerInterface;
-use Throwable;
 
 /**
- * Implement PDOException error handling for middleware
- * @package App\Domain\Base
+ * Implement PDOException error handling for middleware.
  */
 class PDOErrorHandling implements ErrorHandlerInterface
 {
@@ -38,7 +36,7 @@ class PDOErrorHandling implements ErrorHandlerInterface
         Responder $responder,
         ResponseFactoryInterface $responseFactory,
         LoggerFactory $loggerFactory,
-        TransactionInterface $transaction
+        TransactionInterface $transaction,
     ) {
         $this->setUp($responder, $responseFactory, $loggerFactory);
         $this->initErrorLog($loggerFactory);
@@ -49,7 +47,7 @@ class PDOErrorHandling implements ErrorHandlerInterface
      * Invoke.
      *
      * @param ServerRequestInterface $request The request
-     * @param Throwable $exception The exception
+     * @param \Throwable $exception The exception
      * @param bool $displayErrorDetails Show error details
      * @param bool $logErrors Log errors
      * @param bool $logErrorDetails Log error details
@@ -58,16 +56,16 @@ class PDOErrorHandling implements ErrorHandlerInterface
      */
     public function __invoke(
         ServerRequestInterface $request,
-        Throwable $exception,
+        \Throwable $exception,
         bool $displayErrorDetails,
         bool $logErrors,
-        bool $logErrorDetails
+        bool $logErrorDetails,
     ): ResponseInterface {
         $this->transaction->rollback();
         $statusCode = StatusCodeInterface::STATUS_FAILED_DEPENDENCY;
 
         // Error message
-        $errorMessage = "Database exception: ".$exception->getMessage();
+        $errorMessage = "Database exception: " . $exception->getMessage();
 
         if ($displayErrorDetails) {
             $fileInfo = $this->getFirstNotComposerFile($exception);

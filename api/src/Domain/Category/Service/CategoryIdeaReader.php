@@ -20,13 +20,15 @@ class CategoryIdeaReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         if (array_key_exists("categoryId", $data)) {
             $categoryId = $data["categoryId"];
+
             // Fetch data from the database
             return $this->repository->getIdeas($categoryId);
         }
+
         return null;
     }
 }

@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Levels, level traces (runs and steps) and level results.
- *
- * @coversDefaultClass \App\Action\LevelTrace\LevelTraceCreateAction
  */
 class Tracking02LevelTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Tracking02LevelTest extends TestCase
 
     /**
      * Create a level as moderator.
+     *
      * @param string $taskId Task id
      * @param array<string, mixed> $data Additional data
      * @return object The level
@@ -33,11 +32,13 @@ class Tracking02LevelTest extends TestCase
             $this->moderatorToken()
         );
         $this->assertSame(201, $status, json_encode($json));
+
         return $json;
     }
 
     /**
      * Level CRUD with the v2 columns type and partial update.
+     *
      * @return void
      */
     public function testLevel(): void
@@ -65,6 +66,7 @@ class Tracking02LevelTest extends TestCase
 
     /**
      * Runs and steps of a participant and the aggregated level result.
+     *
      * @return void
      */
     public function testTraceAndResult(): void
@@ -104,7 +106,12 @@ class Tracking02LevelTest extends TestCase
         $this->assertSame(2, $json->stars);
 
         // run 2
-        [$status, $run2] = $this->api("POST", "/level/$level->id/trace/", ["stars" => 3, "points" => 50, "playtime" => 20], $token);
+        [$status, $run2] = $this->api(
+            "POST",
+            "/level/$level->id/trace/",
+            ["stars" => 3, "points" => 50, "playtime" => 20],
+            $token
+        );
         $this->assertSame(2, $run2->run);
 
         // another participant
@@ -136,6 +143,7 @@ class Tracking02LevelTest extends TestCase
 
     /**
      * Participants build own levels; game instances (shopit) can be changed by every participant.
+     *
      * @return void
      */
     public function testParticipantLevels(): void
@@ -172,6 +180,7 @@ class Tracking02LevelTest extends TestCase
 
     /**
      * Deleting a level removes traces and results (foreign keys).
+     *
      * @return void
      */
     public function testDeleteLevel(): void

@@ -7,35 +7,34 @@ import {
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
-import { Hierarchy } from '@/types/api/Hierarchy';
-import { Idea } from '@/types/api/Idea';
-import { Vote, VoteResult, VoteResultDetail } from '@/types/api/Vote';
-import { Avatar } from '@/types/api/Participant';
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
+import { convertState } from '@/services/task-participant-service';
+import { Task } from '@/types/api/Task';
+import { TaskParticipantState } from '@/types/api/TaskParticipantState';
+import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
+import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
+import { filterCounted } from '@/utils/moderatorData';
+import {
+  Answer,
+  Choice,
+  ChoiceInput,
+  getQuestionResultStorageFromQuestionType,
+  Question,
+  QuestionResult,
+  QuestionResultStorage,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 
 /*
- * Questions, answers and participant answers of the quiz family (quiz, survey, talk, brainhex,
- * personalityTest) – API v2.
- *
- * In v1 questions were ideas, answer options child ideas (hierarchy), chosen answers votes on the answer
- * options and free answers child ideas of the participants. In v2 they are stored in question, answer,
- * choice_question and choice_answer.
- * This service offers the functions and data shapes of hierarchy-service / voting-service that the quiz
- * modules use, so the modules only have to call this service instead.
+ * Questions, answer options and answers of the participants of the quiz family (quiz, survey, talk,
+ * brainhex, personalityTest):
+ * - question: /task/{taskId}/questions, /question (incl. its answer options)
+ * - answer option: /question/{questionId}/answers, /answer
+ * - answer of a participant (choice_question + choice_answer): /task/{taskId}/choices,
+ *   /question/{questionId}/choices, /choice (participants only read their own choices)
+ * - image / link of a question or answer option: media (question.mediaId, answer.mediaId)
  */
 
-// pure helpers on Hierarchy objects can still be used
-export {
-  convertToQuestions,
-  getHierarchyResult,
-  getParentResult,
-} from '@/services/hierarchy-service';
-
-export const ROOT_PARENT = '{parentHierarchyId}';
-export const ALL_CHILDREN = 'all';
-
-/** modules whose content is stored as question / answer / choice (in v1 as ideas) */
+/** modules whose content is stored as question / answer / choice */
 export const QUIZ_MODULES = [
   'quiz',
   'survey',
@@ -45,839 +44,819 @@ export const QUIZ_MODULES = [
 ];
 
 /** true if the task contains a module of the quiz family */
-export const isQuizTask = (task: any): boolean =>
+export const isQuizTask = (task: Task | null | undefined): boolean =>
   !!task &&
   Array.isArray(task.modules) &&
-  task.modules.some((module: any) => QUIZ_MODULES.includes(module?.name));
-
-type ItemKind = 'question' | 'answer' | 'choice';
-/** kind of the ids that were read (hierarchy objects can be questions, answers or free answers) */
-const itemKind: { [id: string]: ItemKind } = {};
-/** question of an answer option */
-const answerQuestion: { [answerId: string]: string } = {};
+  task.modules.some((module) => QUIZ_MODULES.includes(module?.name));
 
 /* ------------------------------------------------------------------------ */
-/* conversion                                                                */
+/* api data                                                                  */
 /* ------------------------------------------------------------------------ */
 
-const media = async (
-  mediaId: string | null,
-  authHeaderType: EndpointAuthorisationType
-): Promise<any> => {
-  if (!mediaId) return null;
-  try {
-    return await apiExecuteGetHandled<any>(
-      `/${EndpointType.MEDIA}/${mediaId}/`,
-      null,
-      authHeaderType
-    );
-  } catch {
-    return null;
-  }
+/** answer option as delivered by the API */
+type ApiAnswer = Omit<Answer, 'image' | 'link'>;
+
+/** question as delivered by the API (questionType is called answerType) */
+type ApiQuestion = Omit<
+  Question,
+  'questionType' | 'image' | 'link' | 'answers'
+> & {
+  answerType: QuestionType;
+  answers: ApiAnswer[];
 };
 
-export const convertQuestionToHierarchy = (question: any): Hierarchy => {
-  itemKind[question.id] = 'question';
-  for (const answer of question.answers ?? []) {
-    itemKind[answer.id] = 'answer';
-    answerQuestion[answer.id] = question.id;
-  }
-  const parameter = { ...(question.parameter ?? {}) };
-  parameter.questionType = question.answerType;
-  parameter.hasAnswer = question.hasCorrectAnswer;
-  if (question.correctAnswer !== null && question.correctAnswer !== undefined)
-    parameter.correctValue = isNaN(Number(question.correctAnswer))
-      ? question.correctAnswer
-      : Number(question.correctAnswer);
-  if (question.minValue !== null) parameter.minValue = question.minValue;
-  if (question.maxValue !== null) parameter.maxValue = question.maxValue;
-  if (question.explanation) parameter.explanation = question.explanation;
-  if (question.dependenceQuestionId)
-    parameter.dependency = question.dependenceQuestionId;
-  if (
-    question.dependenceAnswer !== null &&
-    question.dependenceAnswer !== undefined
-  )
-    parameter.dependenceValue = question.dependenceAnswer;
-  if (question.points !== null && question.points !== undefined)
-    parameter.points = question.points;
-  return {
-    id: question.id,
-    parentId: null,
-    timestamp: question.timestamp ?? null,
-    description: question.description,
-    keywords: question.title,
-    parameter: parameter,
-    imageTimestamp: null,
-    image: null,
-    link: null,
-    order: question.order ?? 0,
-    isOwn: false,
-    childCount: question.childCount ?? (question.answers ?? []).length,
-    avatar: null,
-    mediaId: question.mediaId,
-  } as Hierarchy;
-};
+type ApiAnswerRequest = Partial<Omit<ApiAnswer, 'mediaId'>>;
+type ApiQuestionRequest = Partial<
+  Omit<ApiQuestion, 'mediaId' | 'answers'> & { answers: ApiAnswerRequest[] }
+>;
 
-export const convertAnswerToHierarchy = (
-  answer: any,
-  questionId: string
-): Hierarchy => {
-  itemKind[answer.id] = 'answer';
-  answerQuestion[answer.id] = questionId;
+interface ApiMedia {
+  id: string;
+  type: string;
+  data: string | null;
+  url: string | null;
+}
+
+/** item with a media (question or answer option) */
+interface MediaItem {
+  id: string | null;
+  mediaId: string | null;
+  image: string | null;
+  link: string | null;
+}
+
+const questionsUrl = (taskId: string): string =>
+  `/${EndpointType.TASK}/${taskId}/${EndpointType.QUESTIONS}/`;
+const choicesUrl = (questionId: string): string =>
+  `/${EndpointType.QUESTION}/${questionId}/${EndpointType.CHOICES}/`;
+const taskChoicesUrl = (taskId: string): string =>
+  `/${EndpointType.TASK}/${taskId}/${EndpointType.CHOICES}/`;
+const taskStatesUrl = (taskId: string): string =>
+  `/${EndpointType.TASK}/${taskId}/${EndpointType.STATE}`;
+const COUNTED_STATES_PREFIX = 'counted::';
+
+const convertAnswer = (answer: ApiAnswer): Answer => {
   return {
     id: answer.id,
-    parentId: questionId,
-    timestamp: answer.timestamp ?? null,
-    description: answer.parameter?.v1Description ?? null,
-    keywords: answer.title,
-    parameter: { ...(answer.parameter ?? {}), isCorrect: answer.isCorrect },
-    imageTimestamp: null,
-    image: null,
-    link: null,
+    questionId: answer.questionId,
+    title: answer.title ?? '',
+    isCorrect: !!answer.isCorrect,
     order: answer.order ?? 0,
-    isOwn: false,
-    childCount: 0,
-    avatar: null,
-    mediaId: answer.mediaId,
-  } as Hierarchy;
-};
-
-/** a free answer (choice with value) in the shape of a child hierarchy of the question */
-export const convertChoiceToHierarchy = (choice: any): Hierarchy => {
-  itemKind[choice.id] = 'choice';
-  return {
-    id: choice.id,
-    parentId: choice.questionId,
-    timestamp: choice.timestamp ?? null,
-    description: null,
-    keywords: choice.value ?? '',
-    parameter: {},
-    imageTimestamp: null,
+    mediaId: answer.mediaId ?? null,
     image: null,
     link: null,
-    order: 0,
-    isOwn: true,
-    childCount: 0,
-    avatar: choice.avatar ?? null,
-  } as Hierarchy;
+    parameter: answer.parameter ?? {},
+  };
 };
 
-const addMedia = async (
-  items: Hierarchy[],
+const convertQuestion = (question: ApiQuestion): Question => {
+  return {
+    id: question.id,
+    taskId: question.taskId,
+    title: question.title ?? '',
+    description: question.description ?? null,
+    hint: question.hint ?? null,
+    explanation: question.explanation ?? null,
+    questionType: question.answerType ?? QuestionType.MULTIPLECHOICE,
+    hasCorrectAnswer: !!question.hasCorrectAnswer,
+    correctAnswer: question.correctAnswer ?? null,
+    dependenceQuestionId: question.dependenceQuestionId ?? null,
+    dependenceAnswer: question.dependenceAnswer ?? null,
+    minValue: question.minValue ?? null,
+    maxValue: question.maxValue ?? null,
+    points: question.points ?? null,
+    order: question.order ?? 0,
+    mediaId: question.mediaId ?? null,
+    image: null,
+    link: null,
+    parameter: question.parameter ?? {},
+    answers: (question.answers ?? [])
+      .map(convertAnswer)
+      .sort((a, b) => a.order - b.order),
+  };
+};
+
+/** load image / link of the media of the items */
+const loadMedia = async <T extends MediaItem>(
+  items: T[],
   authHeaderType: EndpointAuthorisationType
-): Promise<Hierarchy[]> => {
+): Promise<T[]> => {
   await Promise.all(
     items
-      .filter((item: any) => item.mediaId)
-      .map(async (item: any) => {
-        const data = await media(item.mediaId, authHeaderType);
-        if (data) {
-          item.image = data.data ?? null;
-          item.link = data.url ?? null;
-          item.imageTimestamp = data.timestamp ?? null;
-        }
+      .filter((item) => item.mediaId)
+      .map(async (item) => {
+        const media = await apiExecuteGetHandled<ApiMedia | null>(
+          `/${EndpointType.MEDIA}/${item.mediaId}/`,
+          null,
+          authHeaderType
+        );
+        item.image = media?.data ?? null;
+        item.link = media?.url ?? null;
       })
   );
   return items;
 };
 
-/** chosen answers of choices in the vote shape (ideaId = answer option) */
-export const convertChoicesToVotes = (choices: any[]): Vote[] => {
-  const votes: Vote[] = [];
-  for (const choice of choices ?? []) {
-    for (const answer of choice.answers ?? []) {
-      answerQuestion[answer.id] = choice.questionId;
-      votes.push({
-        id: `${choice.id}|${answer.id}`,
-        ideaId: answer.id,
-        rating: answer.rating ?? 1,
-        detailRating: answer.detailRating ?? answer.rating ?? 1,
-        parameter: {},
-        timestamp: choice.timestamp,
-        avatar: choice.avatar,
-        participantId: choice.participantId,
-        choiceId: choice.id,
-      } as Vote);
-    }
-  }
-  return votes;
-};
-
-/* ------------------------------------------------------------------------ */
-/* questions / answers in the hierarchy shape                                */
-/* ------------------------------------------------------------------------ */
-
-const questionsUrl = (taskId: string): string =>
-  `/${EndpointType.TASK}/${taskId}/${EndpointType.QUESTIONS}/`;
-const answersUrl = (questionId: string): string =>
-  `/${EndpointType.QUESTION}/${questionId}/${EndpointType.ANSWERS}/`;
-const choicesUrl = (questionId: string): string =>
-  `/${EndpointType.QUESTION}/${questionId}/${EndpointType.CHOICES}/`;
-const taskChoicesUrl = (taskId: string): string =>
-  `/${EndpointType.TASK}/${taskId}/${EndpointType.CHOICES}/`;
-
-const listUrl = (taskId: string, parentId: string | null): string => {
-  if (!parentId || parentId === ROOT_PARENT) return questionsUrl(taskId);
-  if (parentId === ALL_CHILDREN) return `all::${questionsUrl(taskId)}`;
-  return answersUrl(parentId);
-};
-
-const getChildren = async (
-  questionId: string,
-  answers: any[],
+const convertQuestionList = async (
+  questions: ApiQuestion[],
   authHeaderType: EndpointAuthorisationType
-): Promise<Hierarchy[]> => {
-  const children = (answers ?? []).map((answer) =>
-    convertAnswerToHierarchy(answer, questionId)
-  );
-  const choices = await apiExecuteGetHandled<any[]>(
-    choicesUrl(questionId),
-    [],
+): Promise<Question[]> => {
+  const result = (questions ?? []).map(convertQuestion);
+  await loadMedia(result, authHeaderType);
+  await loadMedia(
+    result.flatMap((question) => question.answers),
     authHeaderType
   );
-  for (const choice of choices ?? []) {
-    if (choice.value !== null && choice.value !== undefined)
-      children.push(convertChoiceToHierarchy(choice));
-  }
-  return await addMedia(children, authHeaderType);
+  return result;
 };
+
+const mediaType = (url: string): string =>
+  /youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|ogv)([?#]|$)/i.test(url)
+    ? 'video'
+    : 'image';
+
+/** create, replace or delete the media (image or link) of a question or answer option */
+const saveMedia = async (
+  type: EndpointType.QUESTION | EndpointType.ANSWER,
+  item: MediaItem,
+  authHeaderType: EndpointAuthorisationType
+): Promise<void> => {
+  if (!item.id) return;
+  const url = `/${type}/${item.id}/${EndpointType.MEDIA}/`;
+  if (item.image) {
+    await apiExecutePost<ApiMedia>(
+      url,
+      { type: 'image', data: item.image, url: null },
+      authHeaderType
+    );
+  } else if (item.link) {
+    await apiExecutePost<ApiMedia>(
+      url,
+      { type: mediaType(item.link), data: null, url: item.link },
+      authHeaderType
+    );
+  } else if (item.mediaId) {
+    await apiExecuteDelete<boolean>(
+      `/${EndpointType.MEDIA}/${item.mediaId}/`,
+      null,
+      authHeaderType,
+      false
+    );
+  }
+};
+
+const answerRequest = (data: Partial<Answer>): ApiAnswerRequest => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { image, link, mediaId, ...request } = data;
+  return request;
+};
+
+const questionRequest = (data: QuestionInput): ApiQuestionRequest => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { questionType, image, link, mediaId, answers, ...request } = data;
+  const result: ApiQuestionRequest = request;
+  if (questionType !== undefined) result.answerType = questionType;
+  return result;
+};
+
+/* ------------------------------------------------------------------------ */
+/* questions and answer options                                              */
+/* ------------------------------------------------------------------------ */
+
+/** data for creating a question incl. its answer options */
+export type QuestionInput = Partial<Omit<Question, 'answers'>> & {
+  answers?: Partial<Answer>[];
+};
+
+/** cash entry of the questions of a task (see registerGetQuestions) */
+export type QuestionsCashEntry = cashService.CashEntry<
+  ApiQuestion[],
+  Question[]
+>;
 
 /**
- * Questions (parentId null / ROOT_PARENT), all answers of the task (ALL_CHILDREN) or the answers of a
- * question incl. the free answers of the participants.
+ * Questions of the task (ordered) with their answer options and the content of their media.
  */
-export const registerGetList = (
-  taskId: string,
-  parentHierarchyId: string | null,
-  callback: (result: any, parentID: string | null) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Hierarchy[]> => {
-  if (!parentHierarchyId || parentHierarchyId === ROOT_PARENT) {
-    return cashService.registerSimplifiedGet<Hierarchy[]>(
-      questionsUrl(taskId),
-      callback,
-      [],
-      authHeaderType,
-      maxDelaySeconds,
-      async (questions: any[]) =>
-        addMedia(
-          (questions ?? []).map(convertQuestionToHierarchy),
-          authHeaderType
-        ),
-      [parentHierarchyId]
-    );
-  }
-  if (parentHierarchyId === ALL_CHILDREN) {
-    return cashService.registerSimplifiedGet<Hierarchy[]>(
-      questionsUrl(taskId),
-      callback,
-      [],
-      authHeaderType,
-      maxDelaySeconds,
-      async (questions: any[]) => {
-        const result: Hierarchy[] = [];
-        for (const question of questions ?? []) {
-          itemKind[question.id] = 'question';
-          result.push(
-            ...(await getChildren(
-              question.id,
-              question.answers,
-              authHeaderType
-            ))
-          );
-        }
-        return result;
-      },
-      [parentHierarchyId],
-      'all::'
-    );
-  }
-  return cashService.registerSimplifiedGet<Hierarchy[]>(
-    answersUrl(parentHierarchyId),
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (answers: any[]) =>
-      getChildren(parentHierarchyId, answers, authHeaderType),
-    [parentHierarchyId]
-  );
-};
-
-export const deregisterGetList = (
-  taskId: string,
-  parentHierarchyId: string | null,
-  callback: (result: any, parentID: string | null) => void
-): void => {
-  cashService.deregisterGet(listUrl(taskId, parentHierarchyId), callback);
-};
-
-export const refreshCash = (
-  taskId: string,
-  parentHierarchyId: string | null
-): void => {
-  cashService.refreshCash(listUrl(taskId, parentHierarchyId));
-};
-
 export const registerGetQuestions = (
   taskId: string,
-  callback: (result: any) => void,
+  callback: (questions: Question[]) => void,
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Hierarchy[]> => {
-  return registerGetList(
-    taskId,
-    ROOT_PARENT,
-    callback,
-    authHeaderType,
-    maxDelaySeconds
-  );
-};
-
-export const deregisterGetQuestions = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  deregisterGetList(taskId, ROOT_PARENT, callback);
-};
-
-/** questions and answer options of the task in the idea shape (statistics) */
-export const registerGetIdeasForTask = (
-  taskId: string,
-  orderType: string | null = null,
-  refId: string | null = null,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Idea[]> => {
-  return cashService.registerSimplifiedGet<Idea[]>(
+): QuestionsCashEntry => {
+  return cashService.registerGet<ApiQuestion[], Question[]>(
     questionsUrl(taskId),
     callback,
     [],
     authHeaderType,
     maxDelaySeconds,
-    async (questions: any[]) => {
-      const ideas: any[] = [];
-      for (const question of questions ?? []) {
-        ideas.push(convertQuestionToHierarchy(question));
-        for (const answer of question.answers ?? [])
-          ideas.push(convertAnswerToHierarchy(answer, question.id));
-      }
-      return ideas.map((item) => {
-        return { ...item, state: 'NEW', avatar: [], count: 1 } as Idea;
-      });
-    },
-    null,
-    'ideas::'
+    async (questions: ApiQuestion[]) =>
+      convertQuestionList(questions, authHeaderType)
   );
 };
 
-const questionRequest = (data: Partial<Hierarchy>): any => {
-  const parameter = { ...(data.parameter ?? {}) };
-  const request: any = {};
-  if (data.keywords !== undefined) request.title = data.keywords;
-  if (data.description !== undefined) request.description = data.description;
-  if (data.order !== undefined) request.order = data.order;
-  if (data.parameter !== undefined) {
-    if ('questionType' in parameter)
-      request.answerType = parameter.questionType;
-    if ('hasAnswer' in parameter)
-      request.hasCorrectAnswer = !!parameter.hasAnswer;
-    if ('correctValue' in parameter)
-      request.correctAnswer =
-        parameter.correctValue === null || parameter.correctValue === undefined
-          ? null
-          : `${parameter.correctValue}`;
-    if ('minValue' in parameter) request.minValue = parameter.minValue;
-    if ('maxValue' in parameter) request.maxValue = parameter.maxValue;
-    if ('explanation' in parameter) request.explanation = parameter.explanation;
-    if ('dependency' in parameter)
-      request.dependenceQuestionId = parameter.dependency || null;
-    if ('dependenceValue' in parameter)
-      request.dependenceAnswer =
-        parameter.dependenceValue === null ||
-        parameter.dependenceValue === undefined
-          ? null
-          : `${parameter.dependenceValue}`;
-    for (const key of [
-      'questionType',
-      'hasAnswer',
-      'correctValue',
-      'minValue',
-      'maxValue',
-      'explanation',
-      'dependency',
-      'dependenceValue',
-    ])
-      delete parameter[key];
-    request.parameter = parameter;
-  }
-  return request;
+export const deregisterGetQuestions = (
+  taskId: string,
+  callback: (questions: Question[]) => void
+): void => {
+  cashService.deregisterGet(questionsUrl(taskId), callback);
 };
 
-const answerRequest = (data: Partial<Hierarchy>): any => {
-  const request: any = {};
-  if (data.keywords !== undefined) request.title = data.keywords;
-  if (data.order !== undefined) request.order = data.order;
-  if (data.parameter !== undefined) {
-    const parameter = { ...(data.parameter ?? {}) };
-    if ('isCorrect' in parameter) request.isCorrect = !!parameter.isCorrect;
-    delete parameter.isCorrect;
-    request.parameter = parameter;
-  }
-  return request;
-};
-
-const saveImage = async (
-  kind: ItemKind,
-  id: string,
-  image: string | null | undefined,
-  authHeaderType: EndpointAuthorisationType
-): Promise<void> => {
-  if (image && kind !== 'choice') {
-    await apiExecutePost<any>(
-      `/${kind}/${id}/${EndpointType.MEDIA}/`,
-      { type: 'image', data: image },
-      authHeaderType
-    );
-  }
+export const refreshQuestions = (taskId: string): void => {
+  cashService.refreshCash(questionsUrl(taskId));
 };
 
 /**
- * Create a question (no parentId), an answer option (moderator) or a free answer (participant).
+ * Create a question. Answer options in data.answers are created together with the question
+ * (incl. their image / link).
  */
-export const postHierarchy = async (
+export const postQuestion = async (
   taskId: string,
-  data: Partial<Hierarchy>,
+  data: QuestionInput,
   authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<Hierarchy> => {
-  if (!data.parentId) {
-    const question = await apiExecutePost<any>(
+): Promise<Question> => {
+  const request = questionRequest(data);
+  if (data.answers) request.answers = data.answers.map(answerRequest);
+  const question = convertQuestion(
+    await apiExecutePost<ApiQuestion>(
       `/${EndpointType.TASK}/${taskId}/${EndpointType.QUESTION}/`,
+      request,
+      authHeaderType
+    )
+  );
+  question.image = data.image ?? null;
+  question.link = data.link ?? null;
+  await saveMedia(EndpointType.QUESTION, question, authHeaderType);
+  if (data.answers) {
+    for (let index = 0; index < question.answers.length; index++) {
+      const answer = question.answers[index];
+      const source = data.answers.find((item) => item.order === answer.order);
+      answer.image = source?.image ?? null;
+      answer.link = source?.link ?? null;
+      await saveMedia(EndpointType.ANSWER, answer, authHeaderType);
+    }
+  }
+  return question;
+};
+
+/**
+ * Change a question (without its answer options). If image or link are part of data, the media is
+ * replaced (or deleted if both are empty).
+ */
+export const putQuestion = async (
+  data: Partial<Question> & { id: string },
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<Question> => {
+  const question = convertQuestion(
+    await apiExecutePut<ApiQuestion>(
+      `/${EndpointType.QUESTION}/`,
       questionRequest(data),
       authHeaderType
-    );
-    await saveImage('question', question.id, data.image, authHeaderType);
-    return {
-      ...convertQuestionToHierarchy(question),
-      image: data.image ?? null,
-    };
-  }
-  if (authHeaderType === EndpointAuthorisationType.PARTICIPANT) {
-    const choice = await apiExecutePost<any>(
-      `/${EndpointType.QUESTION}/${data.parentId}/${EndpointType.CHOICE}/`,
-      { value: data.keywords ?? '' },
-      authHeaderType
-    );
-    return convertChoiceToHierarchy(choice);
-  }
-  const answer = await apiExecutePost<any>(
-    `/${EndpointType.QUESTION}/${data.parentId}/${EndpointType.ANSWER}/`,
-    answerRequest(data),
-    authHeaderType
+    )
   );
-  await saveImage('answer', answer.id, data.image, authHeaderType);
-  return {
-    ...convertAnswerToHierarchy(answer, data.parentId),
-    image: data.image ?? null,
-  };
-};
-
-const kindOf = (
-  data: Partial<Hierarchy>,
-  authHeaderType: EndpointAuthorisationType
-): ItemKind => {
-  if (data.id && itemKind[data.id]) return itemKind[data.id];
-  if (!data.parentId) return 'question';
-  return authHeaderType === EndpointAuthorisationType.PARTICIPANT
-    ? 'choice'
-    : 'answer';
-};
-
-export const putHierarchy = async (
-  data: Partial<Hierarchy>,
-  authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<Hierarchy> => {
-  const kind = kindOf(data, authHeaderType);
-  if (kind === 'choice') {
-    const choice = await apiExecutePut<any>(
-      `/${EndpointType.CHOICE}/`,
-      { id: data.id, value: data.keywords },
+  if (data.image !== undefined || data.link !== undefined) {
+    await saveMedia(
+      EndpointType.QUESTION,
+      {
+        id: data.id,
+        mediaId: question.mediaId,
+        image: data.image ?? null,
+        link: data.link ?? null,
+      },
       authHeaderType
     );
-    return convertChoiceToHierarchy(choice);
   }
-  const request =
-    kind === 'question' ? questionRequest(data) : answerRequest(data);
-  request.id = data.id;
-  const result = await apiExecutePut<any>(`/${kind}/`, request, authHeaderType);
-  if (data.image !== undefined && data.id)
-    await saveImage(kind, data.id, data.image, authHeaderType);
-  const hierarchy =
-    kind === 'question'
-      ? convertQuestionToHierarchy(result)
-      : convertAnswerToHierarchy(
-          result,
-          data.parentId ?? answerQuestion[result.id]
-        );
-  hierarchy.image = data.image ?? null;
-  return hierarchy;
+  question.image = data.image ?? null;
+  question.link = data.link ?? null;
+  return question;
 };
 
-export const deleteHierarchy = async (
+/** delete a question incl. its answer options and the choices of the participants */
+export const deleteQuestion = async (
   id: string,
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   confirmCheck = true
 ): Promise<boolean> => {
-  const kind =
-    itemKind[id] ??
-    (authHeaderType === EndpointAuthorisationType.PARTICIPANT
-      ? 'choice'
-      : 'question');
-  return await apiExecuteDelete<any>(
-    `/${kind}/${id}/`,
+  return await apiExecuteDelete<boolean>(
+    `/${EndpointType.QUESTION}/${id}/`,
     null,
     authHeaderType,
     confirmCheck
   );
 };
 
-/** free answers of participants were ideas in v1 */
-export const deleteIdea = deleteHierarchy;
-
-/** copy a question with its answer options */
-export const clone = async (
+/** copy a question with its answer options (without media) behind the original question */
+export const cloneQuestion = async (
   id: string,
   authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<Hierarchy> => {
-  const question = await apiExecuteGetHandled<any>(
+): Promise<Question | null> => {
+  const original = await apiExecuteGetHandled<ApiQuestion | null>(
     `/${EndpointType.QUESTION}/${id}/`,
     null,
     authHeaderType
   );
-  const copy = await apiExecutePost<any>(
-    `/${EndpointType.TASK}/${question.taskId ?? question.task_id}/${
-      EndpointType.QUESTION
-    }/`,
+  if (!original?.taskId) return null;
+  const question = convertQuestion(original);
+  return await postQuestion(
+    original.taskId,
     {
-      title: question.title,
-      description: question.description,
-      hint: question.hint,
-      explanation: question.explanation,
-      answerType: question.answerType,
-      hasCorrectAnswer: question.hasCorrectAnswer,
-      correctAnswer: question.correctAnswer,
-      minValue: question.minValue,
-      maxValue: question.maxValue,
-      points: question.points,
-      order: (question.order ?? 0) + 1,
-      parameter: question.parameter,
-      answers: (question.answers ?? []).map((answer: any) => {
-        return {
-          title: answer.title,
-          isCorrect: answer.isCorrect,
-          order: answer.order,
-          parameter: answer.parameter,
-        };
+      ...question,
+      id: null,
+      order: question.order + 1,
+      answers: question.answers.map((answer) => {
+        return { ...answer, id: null, questionId: null };
       }),
     },
     authHeaderType
   );
-  return convertQuestionToHierarchy(copy);
+};
+
+/** create an answer option incl. its image / link */
+export const postAnswer = async (
+  questionId: string,
+  data: Partial<Answer>,
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<Answer> => {
+  const answer = convertAnswer(
+    await apiExecutePost<ApiAnswer>(
+      `/${EndpointType.QUESTION}/${questionId}/${EndpointType.ANSWER}/`,
+      answerRequest(data),
+      authHeaderType
+    )
+  );
+  answer.image = data.image ?? null;
+  answer.link = data.link ?? null;
+  await saveMedia(EndpointType.ANSWER, answer, authHeaderType);
+  return answer;
+};
+
+/**
+ * Change an answer option. If image or link are part of data, the media is replaced (or deleted if
+ * both are empty).
+ */
+export const putAnswer = async (
+  data: Partial<Answer> & { id: string },
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<Answer> => {
+  const answer = convertAnswer(
+    await apiExecutePut<ApiAnswer>(
+      `/${EndpointType.ANSWER}/`,
+      answerRequest(data),
+      authHeaderType
+    )
+  );
+  if (data.image !== undefined || data.link !== undefined) {
+    await saveMedia(
+      EndpointType.ANSWER,
+      {
+        id: data.id,
+        mediaId: answer.mediaId,
+        image: data.image ?? null,
+        link: data.link ?? null,
+      },
+      authHeaderType
+    );
+  }
+  answer.image = data.image ?? null;
+  answer.link = data.link ?? null;
+  return answer;
+};
+
+/** delete an answer option incl. the choices of it */
+export const deleteAnswer = async (
+  id: string,
+  authHeaderType = EndpointAuthorisationType.MODERATOR,
+  confirmCheck = true
+): Promise<boolean> => {
+  return await apiExecuteDelete<boolean>(
+    `/${EndpointType.ANSWER}/${id}/`,
+    null,
+    authHeaderType,
+    confirmCheck
+  );
 };
 
 /* ------------------------------------------------------------------------ */
-/* chosen answers in the vote shape                                          */
+/* answers of the participants (choices)                                     */
 /* ------------------------------------------------------------------------ */
 
-/** chosen answers of the participant (or all for moderators) in the task */
-export const registerGetVotes = (
+const sortChoices = async (choices: Choice[]): Promise<Choice[]> =>
+  (choices ?? []).map((choice) => {
+    choice.answers = (choice.answers ?? []).sort(
+      (a, b) => (a.rating ?? 0) - (b.rating ?? 0)
+    );
+    return choice;
+  });
+
+/**
+ * Choices of all questions of the task (participants: only their own choices).
+ * The chosen answer options of a choice are sorted by rating.
+ */
+export const registerGetTaskChoices = (
   taskId: string,
-  callback: (result: any) => void,
+  callback: (choices: Choice[]) => void,
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Vote[]> => {
-  return cashService.registerSimplifiedGet<Vote[]>(
+): cashService.SimplifiedCashEntry<Choice[]> => {
+  return cashService.registerSimplifiedGet<Choice[]>(
     taskChoicesUrl(taskId),
     callback,
     [],
     authHeaderType,
     maxDelaySeconds,
-    async (choices: any[]) => convertChoicesToVotes(choices)
+    sortChoices
   );
 };
 
-export const deregisterGetVotes = (
+export const deregisterGetTaskChoices = (
   taskId: string,
-  callback: (result: any) => void
+  callback: (choices: Choice[]) => void
 ): void => {
   cashService.deregisterGet(taskChoicesUrl(taskId), callback);
 };
 
-/** chosen answers for the answer options of a question */
-export const registerGetHierarchyVotes = (
+export const refreshTaskChoices = (taskId: string): void => {
+  cashService.refreshCash(taskChoicesUrl(taskId));
+};
+
+/**
+ * Choices of a question (participants: only their own choice).
+ * The chosen answer options of a choice are sorted by rating.
+ */
+export const registerGetQuestionChoices = (
   questionId: string,
-  callback: (result: any) => void,
+  callback: (choices: Choice[]) => void,
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Vote[]> => {
-  return cashService.registerSimplifiedGet<Vote[]>(
+): cashService.SimplifiedCashEntry<Choice[]> => {
+  return cashService.registerSimplifiedGet<Choice[]>(
     choicesUrl(questionId),
     callback,
     [],
     authHeaderType,
     maxDelaySeconds,
-    async (choices: any[]) => convertChoicesToVotes(choices),
-    null,
-    'votes::'
+    sortChoices
   );
 };
 
-export const deregisterGetHierarchyVotes = (
+export const deregisterGetQuestionChoices = (
   questionId: string,
-  callback: (result: any) => void
+  callback: (choices: Choice[]) => void
 ): void => {
-  cashService.deregisterGet(`votes::${choicesUrl(questionId)}`, callback);
+  cashService.deregisterGet(choicesUrl(questionId), callback);
 };
 
-const questionOfAnswer = async (
-  answerId: string,
-  authHeaderType: EndpointAuthorisationType
-): Promise<string> => {
-  if (!answerQuestion[answerId]) {
-    const answer = await apiExecuteGetHandled<any>(
-      `/${EndpointType.ANSWER}/${answerId}/`,
-      null,
-      authHeaderType
-    );
-    if (answer?.questionId) answerQuestion[answerId] = answer.questionId;
-  }
-  return answerQuestion[answerId];
+export const refreshQuestionChoices = (questionId: string): void => {
+  cashService.refreshCash(choicesUrl(questionId));
+};
+
+const refreshChoices = (taskId: string | null, questionId: string): void => {
+  refreshQuestionChoices(questionId);
+  if (taskId) refreshTaskChoices(taskId);
 };
 
 /**
- * Choose an answer option (former vote on the answer option). The answer is added to the choice of the
- * participant for the question (one choice per participant and question); rating / detailRating are kept.
+ * Create the choice of the acting participant for a question (one choice per participant and question).
+ * The task choices are refreshed if taskId is given.
  */
-export const postVote = async (
-  taskId: string,
-  data: Partial<Vote>,
+export const postChoice = async (
+  taskId: string | null,
+  questionId: string,
+  data: ChoiceInput,
   authHeaderType = EndpointAuthorisationType.PARTICIPANT
-): Promise<Vote> => {
-  const answerId = data.ideaId as string;
-  const questionId = await questionOfAnswer(answerId, authHeaderType);
-  const choices = await apiExecuteGetHandled<any[]>(
-    choicesUrl(questionId),
-    [],
+): Promise<Choice> => {
+  const choice = await apiExecutePost<Choice>(
+    `/${EndpointType.QUESTION}/${questionId}/${EndpointType.CHOICE}/`,
+    data,
     authHeaderType
   );
-  const own = (choices ?? []).find((choice) => choice.answers);
-  const answer = {
-    id: answerId,
-    rating: data.rating ?? 1,
-    detailRating: data.detailRating ?? data.rating ?? 1,
-  };
-  let choice: any;
-  if (own) {
-    const answers = (own.answers ?? [])
-      .filter((item: any) => item.id !== answerId)
-      .map((item: any) => {
-        return {
-          id: item.id,
-          rating: item.rating,
-          detailRating: item.detailRating,
-        };
-      });
-    answers.push(answer);
-    choice = await apiExecutePut<any>(
-      `/${EndpointType.CHOICE}/`,
-      { id: own.id, answers: answers },
-      authHeaderType
-    );
-  } else {
-    choice = await apiExecutePost<any>(
-      `/${EndpointType.QUESTION}/${questionId}/${EndpointType.CHOICE}/`,
-      { answers: [answer] },
-      authHeaderType
-    );
-  }
-  cashService.refreshCash(taskChoicesUrl(taskId));
-  return (
-    convertChoicesToVotes([choice]).find((vote) => vote.ideaId === answerId) ??
-    (data as Vote)
+  refreshChoices(taskId, questionId);
+  return choice;
+};
+
+/**
+ * Change a choice (only the given fields; answers replaces the chosen answer options).
+ * The task choices are refreshed if taskId is given.
+ */
+export const putChoice = async (
+  taskId: string | null,
+  choice: Choice,
+  data: ChoiceInput,
+  authHeaderType = EndpointAuthorisationType.PARTICIPANT
+): Promise<Choice> => {
+  const result = await apiExecutePut<Choice>(
+    `/${EndpointType.CHOICE}/`,
+    { ...data, id: choice.id },
+    authHeaderType
+  );
+  refreshChoices(taskId, choice.questionId);
+  return result;
+};
+
+/**
+ * Delete a choice. The task choices are refreshed if taskId is given.
+ */
+export const deleteChoice = async (
+  taskId: string | null,
+  choice: Choice,
+  authHeaderType = EndpointAuthorisationType.PARTICIPANT,
+  confirmCheck = false
+): Promise<boolean> => {
+  const result = await apiExecuteDelete<boolean>(
+    `/${EndpointType.CHOICE}/${choice.id}/`,
+    null,
+    authHeaderType,
+    confirmCheck
+  );
+  refreshChoices(taskId, choice.questionId);
+  return result;
+};
+
+/** ids of the chosen answer options of a choice (sorted by rating) */
+export const getChosenAnswerIds = (
+  choice: Choice | null | undefined
+): string[] => (choice?.answers ?? []).map((answer) => answer.id);
+
+/* ------------------------------------------------------------------------ */
+/* progress of the participants                                              */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Task states (task_state) of the participants which count in results and statistics: data of
+ * moderators (tests) only if task.includeModerator is set (see utils/moderatorData).
+ */
+export const registerGetCountedTaskStates = (
+  taskId: string,
+  callback: (states: TaskParticipantState[]) => void,
+  authHeaderType = EndpointAuthorisationType.MODERATOR,
+  maxDelaySeconds = 60 * 5
+): cashService.SimplifiedCashEntry<TaskParticipantState[]> => {
+  return cashService.registerSimplifiedGet<TaskParticipantState[]>(
+    taskStatesUrl(taskId),
+    callback,
+    [],
+    authHeaderType,
+    maxDelaySeconds,
+    async (states: Parameters<typeof convertState>[0][]) => {
+      const task = await apiExecuteGetHandled<Task | null>(
+        `/${EndpointType.TASK}/${taskId}/`,
+        null,
+        authHeaderType
+      );
+      return filterCounted((states ?? []).map(convertState), task);
+    },
+    null,
+    COUNTED_STATES_PREFIX
   );
 };
 
-/** change the rating of a chosen answer */
-export const putVote = async (
+export const deregisterGetCountedTaskStates = (
   taskId: string,
-  data: Partial<Vote>,
-  authHeaderType = EndpointAuthorisationType.PARTICIPANT
-): Promise<Vote> => postVote(taskId, data, authHeaderType);
-
-/** remove a chosen answer (vote id = "choiceId|answerId") */
-export const deleteVote = async (
-  id: string,
-  authHeaderType = EndpointAuthorisationType.PARTICIPANT
-): Promise<boolean> => {
-  const [choiceId, answerId] = id.split('|');
-  const choice = await apiExecuteGetHandled<any>(
-    `/${EndpointType.CHOICE}/${choiceId}/`,
-    null,
-    authHeaderType
+  callback: (states: TaskParticipantState[]) => void
+): void => {
+  cashService.deregisterGet(
+    `${COUNTED_STATES_PREFIX}${taskStatesUrl(taskId)}`,
+    callback
   );
-  if (!choice) return false;
-  const answers = (choice.answers ?? [])
-    .filter((item: any) => item.id !== answerId)
-    .map((item: any) => {
-      return {
-        id: item.id,
-        rating: item.rating,
-        detailRating: item.detailRating,
-      };
-    });
-  await apiExecutePut<any>(
-    `/${EndpointType.CHOICE}/`,
-    { id: choiceId, answers: answers },
-    authHeaderType
-  );
-  return true;
 };
 
 /* ------------------------------------------------------------------------ */
 /* results                                                                   */
 /* ------------------------------------------------------------------------ */
 
-/** per question: sum of the ratings of the chosen answers and number of participants */
-export const registerGetParentResult = (
-  taskId: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<VoteResult[]> => {
-  return cashService.registerSimplifiedGet<VoteResult[]>(
-    taskChoicesUrl(taskId),
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (choices: any[]) => {
-      const questions = await apiExecuteGetHandled<any[]>(
-        questionsUrl(taskId),
-        [],
-        authHeaderType
-      );
-      return (questions ?? []).map((question) => {
-        const questionChoices = (choices ?? []).filter(
-          (choice) =>
-            choice.questionId === question.id &&
-            (choice.answers ?? []).length > 0
-        );
-        const answers = questionChoices.flatMap(
-          (choice) => choice.answers ?? []
-        );
-        const participants = new Set(
-          questionChoices.map((choice) => choice.participantId)
-        );
-        return {
-          idea: convertQuestionToHierarchy(question),
-          ratingSum: answers.reduce(
-            (sum, answer) => sum + (answer.rating ?? 1),
-            0
-          ),
-          detailRatingSum: answers.reduce(
-            (sum, answer) => sum + (answer.detailRating ?? answer.rating ?? 1),
-            0
-          ),
-          countParticipant: participants.size,
-          avatarList: questionChoices
-            .filter((choice) => choice.avatar)
-            .map((choice) => choice.avatar as Avatar),
-        } as VoteResult;
-      });
-    },
-    null,
-    'parent::'
-  );
+const emptyResult = (
+  id: string,
+  title: string,
+  order: number,
+  hasCorrectAnswer: boolean
+): QuestionResult => {
+  return {
+    id: id,
+    title: title,
+    description: null,
+    order: order,
+    hasCorrectAnswer: hasCorrectAnswer,
+    isCorrect: false,
+    rating: 0,
+    ratingSum: 0,
+    detailRatingSum: 0,
+    countParticipant: 0,
+    avatarList: [],
+    timestamp: null,
+  };
 };
 
-export const deregisterGetParentResult = (
-  taskId: string,
-  callback: (result: any) => void
+const addChoice = (
+  result: QuestionResult,
+  choice: Choice,
+  rating = 1,
+  detailRating = rating
 ): void => {
-  cashService.deregisterGet(`parent::${taskChoicesUrl(taskId)}`, callback);
+  result.countParticipant++;
+  result.ratingSum += rating;
+  result.detailRatingSum += detailRating;
+  if (choice.avatar) result.avatarList.push(choice.avatar);
+  if (
+    choice.timestamp &&
+    (!result.timestamp || choice.timestamp < result.timestamp)
+  )
+    result.timestamp = choice.timestamp;
 };
 
-/** per answer option and rating: number of participants (former vote_result_hierarchy_detail) */
-export const registerGetHierarchyResultDetail = (
-  questionId: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<VoteResultDetail[]> => {
-  return cashService.registerSimplifiedGet<VoteResultDetail[]>(
-    choicesUrl(questionId),
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (choices: any[]) => {
-      const answers = await apiExecuteGetHandled<any[]>(
-        answersUrl(questionId),
-        [],
-        authHeaderType
-      );
-      const result: VoteResultDetail[] = [];
-      for (const answer of answers ?? []) {
-        const idea = convertAnswerToHierarchy(answer, questionId);
-        const groups: { [key: string]: VoteResultDetail } = {};
-        for (const choice of choices ?? []) {
-          for (const chosen of choice.answers ?? []) {
-            if (chosen.id !== answer.id) continue;
-            const rating = chosen.rating ?? 1;
-            const detailRating = chosen.detailRating ?? rating;
-            const key = `${rating}|${detailRating}`;
-            if (!groups[key])
-              groups[key] = {
-                idea: idea,
-                rating: rating,
-                detailRating: detailRating,
-                ratingSum: 0,
-                detailRatingSum: 0,
-                countParticipant: 0,
-                avatarList: [],
-              };
-            groups[key].countParticipant++;
-            groups[key].ratingSum += rating;
-            groups[key].detailRatingSum += detailRating;
-            if (choice.avatar) groups[key].avatarList.push(choice.avatar);
-          }
+/**
+ * Result of a question with answer options: one entry per answer option and rating
+ * (order questions: rating = chosen position) with the number of participants.
+ * Answer options nobody chose are contained with countParticipant 0.
+ */
+export const getAnswerResults = (
+  question: Question,
+  choices: Choice[]
+): QuestionResult[] => {
+  const result: QuestionResult[] = [];
+  const questionChoices = choices.filter(
+    (choice) => choice.questionId === question.id
+  );
+  for (const answer of question.answers) {
+    if (!answer.id) continue;
+    const groups: { [key: string]: QuestionResult } = {};
+    for (const choice of questionChoices) {
+      for (const chosen of choice.answers) {
+        if (chosen.id !== answer.id) continue;
+        const rating = chosen.rating ?? 1;
+        const detailRating = chosen.detailRating ?? rating;
+        const key = `${rating}|${detailRating}`;
+        if (!groups[key]) {
+          groups[key] = emptyResult(
+            answer.id,
+            answer.title,
+            answer.order,
+            question.hasCorrectAnswer
+          );
+          groups[key].isCorrect = answer.isCorrect;
+          groups[key].rating = rating;
         }
-        const items = Object.values(groups);
-        if (items.length === 0)
-          items.push({
-            idea: idea,
-            rating: 0,
-            detailRating: 0,
-            ratingSum: 0,
-            detailRatingSum: 0,
-            countParticipant: 0,
-            avatarList: [],
-          });
-        result.push(...items);
+        addChoice(groups[key], choice, rating, detailRating);
       }
-      return result;
-    },
-    null,
-    'detail::'
-  );
+    }
+    const items = Object.values(groups);
+    if (items.length === 0) {
+      const item = emptyResult(
+        answer.id,
+        answer.title,
+        answer.order,
+        question.hasCorrectAnswer
+      );
+      item.isCorrect = answer.isCorrect;
+      items.push(item);
+    }
+    result.push(...items);
+  }
+  return result;
 };
 
-export const deregisterGetHierarchyResultDetail = (
-  questionId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`detail::${choicesUrl(questionId)}`, callback);
+/**
+ * Result of a question with free answers (choice.value): one entry per distinct value (sorted
+ * alphabetically) with the number of participants. isCorrect is set if the question has a correct answer.
+ */
+export const getValueResults = (
+  question: Question,
+  choices: Choice[]
+): QuestionResult[] => {
+  const groups: { [value: string]: QuestionResult } = {};
+  for (const choice of choices) {
+    if (
+      choice.questionId !== question.id ||
+      choice.value === null ||
+      choice.value === undefined
+    )
+      continue;
+    const value = choice.value;
+    if (!groups[value]) {
+      groups[value] = emptyResult(value, value, 0, question.hasCorrectAnswer);
+      groups[value].isCorrect =
+        question.correctAnswer !== null && value === question.correctAnswer;
+    }
+    addChoice(groups[value], choice);
+  }
+  return Object.values(groups)
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map((item, index) => {
+      item.order = index;
+      return item;
+    });
+};
+
+/**
+ * Result of a question (answer options or free answers depending on the question type).
+ */
+export const getQuestionResult = (
+  question: Question,
+  choices: Choice[]
+): QuestionResult[] => {
+  if (
+    getQuestionResultStorageFromQuestionType(question.questionType) ===
+    QuestionResultStorage.ANSWERS
+  )
+    return getAnswerResults(question, choices);
+  return getValueResults(question, choices);
+};
+
+/**
+ * Result per question: number of participants who answered the question (ratingSum / detailRatingSum:
+ * sum of the ratings of the chosen answer options, number of answers for free answers).
+ */
+export const getQuestionsResult = (
+  questions: Question[],
+  choices: Choice[]
+): QuestionResult[] => {
+  return questions
+    .filter((question) => question.id)
+    .map((question) => {
+      const item = emptyResult(
+        question.id as string,
+        question.title,
+        question.order,
+        question.hasCorrectAnswer
+      );
+      item.description = question.description;
+      const isAnswerQuestion =
+        getQuestionResultStorageFromQuestionType(question.questionType) ===
+        QuestionResultStorage.ANSWERS;
+      const participants = new Set<string>();
+      for (const choice of choices) {
+        if (choice.questionId !== question.id) continue;
+        if (isAnswerQuestion) {
+          if (choice.answers.length === 0) continue;
+          for (const chosen of choice.answers) {
+            item.ratingSum += chosen.rating ?? 1;
+            item.detailRatingSum += chosen.detailRating ?? chosen.rating ?? 1;
+          }
+          participants.add(choice.participantId);
+          if (choice.avatar) item.avatarList.push(choice.avatar);
+        } else if (choice.value !== null && choice.value !== undefined) {
+          addChoice(item, choice);
+        }
+      }
+      if (isAnswerQuestion) item.countParticipant = participants.size;
+      return item;
+    });
+};
+
+const questionResult = (question: Question): QuestionResult => {
+  const item = emptyResult(
+    question.id as string,
+    question.title,
+    question.order,
+    question.hasCorrectAnswer
+  );
+  item.description = question.description;
+  return item;
+};
+
+/**
+ * Result per question and correctness from the final tracking steps of the participants
+ * (step.ideaId = question id): one entry for the correct and one for the wrong answers of a question.
+ */
+export const getCorrectnessResults = (
+  questions: Question[],
+  steps: TaskParticipantIterationStep[]
+): QuestionResult[] => {
+  const result: QuestionResult[] = [];
+  for (const step of steps) {
+    const question = questions.find((item) => item.id === step.ideaId);
+    if (!question) continue;
+    const isCorrect =
+      step.state === TaskParticipantIterationStepStatesType.CORRECT;
+    let item = result.find(
+      (exist) => exist.id === question.id && exist.isCorrect === isCorrect
+    );
+    if (!item) {
+      item = questionResult(question);
+      item.isCorrect = isCorrect;
+      result.push(item);
+    }
+    item.ratingSum++;
+    item.detailRatingSum++;
+    item.countParticipant++;
+  }
+  return result;
+};
+
+/**
+ * Number of participants per question from the final tracking steps of the participants
+ * (step.ideaId = question id).
+ */
+export const getParticipationResults = (
+  questions: Question[],
+  steps: TaskParticipantIterationStep[]
+): QuestionResult[] => {
+  return questions
+    .filter((question) => question.id)
+    .map((question) => {
+      const item = questionResult(question);
+      const count = steps.filter((step) => step.ideaId === question.id).length;
+      item.ratingSum = count;
+      item.detailRatingSum = count;
+      item.countParticipant = count;
+      return item;
+    });
 };

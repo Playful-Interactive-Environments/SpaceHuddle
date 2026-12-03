@@ -16,6 +16,7 @@ class TaskTraceValidator
 
     /**
      * The constructor.
+     *
      * @param TaskTraceRepository $repository The repository
      * @param ValidationFactory $validationFactory The validation factory
      */
@@ -26,6 +27,7 @@ class TaskTraceValidator
 
     /**
      * Create validator.
+     *
      * @return Validator The validator
      */
     protected function createValidator(): Validator
@@ -38,6 +40,7 @@ class TaskTraceValidator
 
     /**
      * Validate update (the trace is checked by the repository).
+     *
      * @param array<string, mixed> $data The data
      * @return void
      */

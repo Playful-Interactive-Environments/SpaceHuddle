@@ -280,7 +280,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { ObjectSpaceType } from '@/types/enum/ObjectSpaceType';
 import DrawerBottomOverlay from '@/components/participant/molecules/DrawerBottomOverlay.vue';
 import * as themeColors from '@/utils/themeColors';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import { until } from '@/utils/wait';
 import * as configParameter from '@/utils/game/configParameter';
 import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
@@ -302,7 +302,7 @@ export interface BuildStateResult {
 }
 
 export function getLevelType(
-  level: Idea,
+  level: Level,
   gameConfig: placeable.PlaceableConfig
 ): string {
   return level.parameter.type
@@ -336,7 +336,7 @@ export default class LevelBuilder extends Vue {
   @Prop() readonly levelType!: string;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
   authHeaderTyp!: EndpointAuthorisationType;
-  @Prop({ default: null }) readonly level!: Idea | null;
+  @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop({ default: true }) readonly canRotate!: boolean;
   @Prop({ default: true }) readonly canScale!: boolean;
@@ -689,7 +689,7 @@ export default class LevelBuilder extends Vue {
   }
 
   loadedLevelType = '';
-  loadedLevel: Idea | null = null;
+  loadedLevel: Level | null = null;
   @Watch('level', { immediate: true })
   async onLevelChanged(): Promise<void> {
     this.showToolbox = false;
@@ -746,23 +746,23 @@ export default class LevelBuilder extends Vue {
       }
       return saveObj;
     });
-    const idea = await this.saveLevel(this.level, this.levelType, items, name);
-    this.$emit('editFinished', idea.id, this.buildResult);
+    const level = await this.saveLevel(this.level, this.levelType, items, name);
+    this.$emit('editFinished', level.id, this.buildResult);
     this.savedItems = items;
     this.isSaving = false;
   }
 
   async saveLevel(
-    level: Idea | null,
+    level: Level | null,
     levelType: string,
     items: placeable.PlaceableBase[],
     name = 'temp'
-  ): Promise<Idea> {
+  ): Promise<Level> {
     if (!level) {
-      return await levelService.postIdea(
+      return await levelService.postLevel(
         this.taskId,
         {
-          keywords: name,
+          name: name,
           parameter: {
             state: LevelWorkflowType.created,
             type: levelType,
@@ -777,7 +777,7 @@ export default class LevelBuilder extends Vue {
         level.parameter.state = LevelWorkflowType.created;
       level.parameter.type = levelType;
       level.parameter.items = items;
-      return await levelService.putIdea(level, this.authHeaderTyp);
+      return await levelService.putLevel(level, this.authHeaderTyp);
     }
   }
 
@@ -791,7 +791,7 @@ export default class LevelBuilder extends Vue {
           return placeable.convertToBase(obj);
         }),
       };
-      levelService.putIdea(this.level, this.authHeaderTyp);
+      levelService.putLevel(this.level, this.authHeaderTyp);
       this.$emit('approved');
       this.isSaving = false;
     }

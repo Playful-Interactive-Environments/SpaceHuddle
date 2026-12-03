@@ -15,7 +15,14 @@ export interface Idea {
   orderGroup: string;
   orderText: string;
   avatar: Avatar[];
-  category: { id: string; name: string; parameter: any };
+  category: {
+    id: string;
+    name: string;
+    color?: string | null;
+    parameter: any;
+  };
+  // API v2: column idea.color (v1: parameter.color)
+  color?: string | null;
   parameter: any;
   participantId: string | null;
   isOwn: boolean;

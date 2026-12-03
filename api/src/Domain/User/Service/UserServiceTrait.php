@@ -23,7 +23,7 @@ trait UserServiceTrait
         UserRepository $repository,
         UserValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

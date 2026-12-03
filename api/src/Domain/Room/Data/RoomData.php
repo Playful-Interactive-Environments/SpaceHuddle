@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a room.
+ *
  * @OA\Schema(description="room description")
  */
 class RoomData
 {
     /**
      * The room ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class RoomData
 
     /**
      * Name of the room.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class RoomData
 
     /**
      * Description of the room.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class RoomData
 
     /**
      * Is the room public?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class RoomData
 
     /**
      * Is the room public?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class RoomData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -54,6 +61,7 @@ class RoomData
 
     /**
      * The tasks in the room.
+     *
      * @var array
      * @OA\Property(type="array", @OA\Items(ref="#/components/schemas/TaskData"))
      */
@@ -61,6 +69,7 @@ class RoomData
 
     /**
      * Creates a new vote.
+     *
      * @param array $data Vote data.
      */
     public function __construct(array $data = [])

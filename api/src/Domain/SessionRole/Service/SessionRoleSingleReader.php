@@ -6,7 +6,7 @@ use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific session role service
+ * Read specific session role service.
  */
 class SessionRoleSingleReader
 {
@@ -18,11 +18,11 @@ class SessionRoleSingleReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $sessionId = $data["sessionId"];
 

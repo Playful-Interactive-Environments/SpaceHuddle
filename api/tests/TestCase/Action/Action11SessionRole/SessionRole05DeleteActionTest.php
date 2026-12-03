@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action11SessionRole;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\SessionRole\SessionRoleDeleteAction
  */
 class SessionRole05DeleteActionTest extends TestCase
 {
@@ -26,7 +24,8 @@ class SessionRole05DeleteActionTest extends TestCase
      *
      * @return void
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         $this->setUpAppTrait();
         $this->sessionId = $this->getFirstSessionId();
     }
@@ -72,7 +71,7 @@ class SessionRole05DeleteActionTest extends TestCase
                         0 => [
                             "message" => "NotExist: Username not exists.",
                             "field" => "username",
-                        ]
+                        ],
                     ],
                 ],
             ],
@@ -80,4 +79,3 @@ class SessionRole05DeleteActionTest extends TestCase
         );
     }
 }
-

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action07Category;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Category\CategoryIdeaAddAction
  */
 class Category08AddIdeasActionTest extends TestCase
 {
@@ -46,7 +44,7 @@ class Category08AddIdeasActionTest extends TestCase
             "POST",
             "/category/$this->categoryId/ideas/",
             [
-                $this->ideaId
+                $this->ideaId,
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -57,7 +55,7 @@ class Category08AddIdeasActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "hierarchy");
+        $this->assertTableRowCount($tableRowCount + 1, "hierarchy");
     }
 
     /**
@@ -69,7 +67,8 @@ class Category08AddIdeasActionTest extends TestCase
     {
         $request = $this->createJsonRequest(
             "POST",
-            "/category/$this->categoryId/ideas/", []
+            "/category/$this->categoryId/ideas/",
+            []
         );
         $request = $this->withJwtAuth($request);
         $response = $this->app->handle($request);
@@ -85,8 +84,8 @@ class Category08AddIdeasActionTest extends TestCase
                     "details" => [
                         0 => [
                             "message" => "Empty: This field cannot be left empty",
-                            "field" => "ideas"
-                        ]
+                            "field" => "ideas",
+                        ],
                     ],
                 ],
             ],

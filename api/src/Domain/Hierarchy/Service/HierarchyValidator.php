@@ -6,8 +6,6 @@ use App\Domain\Base\Service\ValidatorTrait;
 use App\Domain\Hierarchy\Repository\HierarchyRepository;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
-use Selective\Validation\Exception\ValidationException;
-use Selective\Validation\ValidationResult;
 
 /**
  * Hierarchy validation service.
@@ -56,7 +54,7 @@ class HierarchyValidator
             $data
         );
 
-        if (array_key_exists("taskId", $data)){
+        if (array_key_exists("taskId", $data)) {
             $taskId = $data["taskId"];
         }
     }

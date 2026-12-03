@@ -73,8 +73,7 @@
           class="waiting"
         >
           {{
-            $t('module.playing.shopit.participant.waiting.joinID') +
-            game.keywords
+            $t('module.playing.shopit.participant.waiting.joinID') + game.name
           }}
         </p>
       </div>
@@ -348,7 +347,7 @@ import { Tutorial } from '@/types/api/Tutorial';
 import * as cashService from '@/services/cash-service';
 import * as themeColors from '@/utils/themeColors';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import * as levelService from '@/services/level-service';
 import Card from '@/modules/playing/shopit/organisms/Card.vue';
 
@@ -374,7 +373,7 @@ enum PlayStateType {
 })
 export default class PlayState extends Vue {
   @Prop() readonly taskId!: string;
-  @Prop({ default: null }) readonly game!: Idea;
+  @Prop({ default: null }) readonly game!: Level;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop({ default: 0 }) readonly player!: number;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
@@ -599,7 +598,7 @@ export default class PlayState extends Vue {
   }
 
   async updateGame() {
-    levelService.registerGetIdea(
+    levelService.registerGetLevel(
       this.game.id,
       this.updatingGame,
       EndpointAuthorisationType.PARTICIPANT,
@@ -607,7 +606,7 @@ export default class PlayState extends Vue {
     );
   }
 
-  updatingGame(game: Idea): void {
+  updatingGame(game: Level): void {
     if (this.update) {
       switch (this.player) {
         case 1:
@@ -639,7 +638,7 @@ export default class PlayState extends Vue {
         this.deregisterAll();
         this.clearPlayState();
         this.game.parameter.playerNum -= 1;
-        levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+        levelService.putLevel(this.game, EndpointAuthorisationType.PARTICIPANT);
         this.$emit('playerLeft');
       } else if (
         this.player === 1 &&
@@ -663,10 +662,13 @@ export default class PlayState extends Vue {
 
   async unmounted() {
     this.game.parameter.playerNum -= 1;
-    await levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+    await levelService.putLevel(
+      this.game,
+      EndpointAuthorisationType.PARTICIPANT
+    );
     if (this.player === 1) {
       await until(() => this.game.parameter.playerNum <= 0);
-      await levelService.deleteIdea(
+      await levelService.deleteLevel(
         this.game.id,
         EndpointAuthorisationType.PARTICIPANT,
         false
@@ -890,7 +892,7 @@ export default class PlayState extends Vue {
     }
     this.game.parameter.cardsPlayed = this.cardsPlayed.map((x) => x);
     this.game.parameter.cards = this.cards.map((x) => x);
-    levelService.putIdea(this.game, EndpointAuthorisationType.PARTICIPANT);
+    levelService.putLevel(this.game, EndpointAuthorisationType.PARTICIPANT);
     this.update = true;
   }
 

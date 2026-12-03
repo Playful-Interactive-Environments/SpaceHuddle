@@ -14,6 +14,7 @@ class SelectionIdeaDeleter
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -30,14 +31,15 @@ class SelectionIdeaDeleter
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $taskId = $data["taskId"];
         $ideas = $data["ideas"];
         $this->repository->deleteIdeas($taskId, $ideas);
+
         return (object)[
             "state" => "Success",
-            "message" => "Ideas were successfully removed."
+            "message" => "Ideas were successfully removed.",
         ];
     }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Test\Traits;
 
-use PDO;
-
 trait DatabaseCleanupTestTrait
 {
     /**
@@ -35,7 +33,7 @@ trait DatabaseCleanupTestTrait
         );
 
         $sql = [];
-        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        while ($row = $statement->fetch(\PDO::FETCH_ASSOC)) {
             $sql[] = sprintf('DROP VIEW `%s`;', $row['TABLE_NAME']);
         }
 
@@ -64,7 +62,7 @@ trait DatabaseCleanupTestTrait
         );
 
         $sql = [];
-        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        while ($row = $statement->fetch(\PDO::FETCH_ASSOC)) {
             $sql[] = sprintf('DROP TABLE `%s`;', $row['TABLE_NAME']);
         }
 

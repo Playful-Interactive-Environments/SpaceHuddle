@@ -8,10 +8,10 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Tutorial\Data\TutorialData;
 use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
- * Repository
+ * Repository.
  */
 class TutorialRepository implements RepositoryInterface
 {
@@ -35,12 +35,13 @@ class TutorialRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result Query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result Query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser()) {
@@ -48,24 +49,28 @@ class TutorialRepository implements RepositoryInterface
             $query->select(["*"])
                 ->andWhere(["user_id" => $authorisation->id])
                 ->andWhere($conditions)
-                ->order($sortConditions);
+                ->orderBy($sortConditions);
+
             return $query;
         } elseif ($authorisation->isParticipant()) {
             $query = $this->queryFactory->newSelect("tutorial_participant");
             $query->select(["*"])
                 ->andWhere(["participant_id" => $authorisation->id])
                 ->andWhere($conditions)
-                ->order($sortConditions);
+                ->orderBy($sortConditions);
+
             return $query;
         }
+
         return $this->queryFactory->newQuery();
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getAll(string $parentId): array
     {
@@ -74,10 +79,11 @@ class TutorialRepository implements RepositoryInterface
 
     /**
      * Insert entity row.
+     *
      * @param object $data The data to be inserted
      * @param bool $insertDependencies If false, ignore insertDependencies function
-     * @return object|null The new created entity
      * @throws GenericException
+     * @return object|null The new created entity
      */
     public function insert(object $data, bool $insertDependencies = true): ?object
     {
@@ -85,7 +91,7 @@ class TutorialRepository implements RepositoryInterface
         if ($authorisation->isLoggedIn()) {
             $condition = [
                 "step" => $data->step,
-                "type" => $data->type
+                "type" => $data->type,
             ];
             $result = $this->get($condition);
             if (is_null($result)) {
@@ -105,11 +111,13 @@ class TutorialRepository implements RepositoryInterface
                 return $this->get($condition);
             }
         }
+
         return null;
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -121,15 +129,15 @@ class TutorialRepository implements RepositoryInterface
                 "user_id" => $authorisation->id ?? null,
                 "step" => $data->step ?? null,
                 "type" => $data->type ?? null,
-                "order" => $data->order ?? 0
-            ];
-        } else {
-            return [
-                "participant_id" => $authorisation->id ?? null,
-                "step" => $data->step ?? null,
-                "type" => $data->type ?? null,
-                "order" => $data->order ?? 0
+                "order" => $data->order ?? 0,
             ];
         }
+
+        return [
+            "participant_id" => $authorisation->id ?? null,
+            "step" => $data->step ?? null,
+            "type" => $data->type ?? null,
+            "order" => $data->order ?? 0,
+        ];
     }
 }

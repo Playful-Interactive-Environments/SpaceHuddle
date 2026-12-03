@@ -535,7 +535,7 @@ import { Tutorial } from '@/types/api/Tutorial';
 import * as cashService from '@/services/cash-service';
 import * as themeColors from '@/utils/themeColors';
 import gameConfig from '@/modules/playing/coolit/data/gameConfig.json';
-import { Idea } from '@/types/api/Idea';
+import { Level, LevelResult } from '@/types/api/Level';
 import * as configParameter from '@/utils/game/configParameter';
 import { v4 as uuidv4 } from 'uuid';
 import Vec2 from 'vec2';
@@ -548,7 +548,6 @@ import {
   GlowFilter,
 } from 'pixi-filters';
 import * as matterUtil from '@/utils/matter';
-import { Vote } from '@/types/api/Vote';
 import * as CoolItConst from '@/modules/playing/coolit/utils/consts';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { EventType } from '@/types/enum/EventType';
@@ -556,7 +555,6 @@ import weatherConfig from '@/modules/playing/coolit/data/weather.json';
 import * as preRenderer from '@/modules/playing/coolit/utils/preRender';
 import DrawerBottomOverlay from '@/components/participant/molecules/DrawerBottomOverlay.vue';
 import SpriteCanvas from '@/components/shared/atoms/game/SpriteCanvas.vue';
-import EndpointType from '@/types/enum/EndpointType';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 const tutorialType = 'find-it-object';
@@ -743,7 +741,7 @@ interface ColorValues {
 export default class PlayLevel extends Vue {
   //#region parameters
   @Prop() readonly taskId!: string;
-  @Prop({ default: null }) readonly level!: Idea | null;
+  @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: 180000 }) readonly winTime!: number;
   @Prop({ default: 0 }) readonly temperatureRise!: number;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
@@ -802,7 +800,7 @@ export default class PlayLevel extends Vue {
   moleculeList: MoleculeData[] = [];
   //backgroundParticle: { [key: string]: PIXIParticles.EmitterConfigV3 } = {};
   moleculeState: { [key: string]: MoleculeState } = {};
-  highScore: Vote | null = null;
+  highScore: LevelResult | null = null;
 
   playStateType = PlayStateType.play;
   PlayStateType = PlayStateType;
@@ -1776,7 +1774,7 @@ export default class PlayLevel extends Vue {
   @Watch('level', { immediate: true })
   async onLevelChanged(): Promise<void> {
     if (this.level) {
-      levelService.registerGetVotes(
+      levelService.registerGetLevelResults(
         this.taskId,
         this.updateHighScore,
         EndpointAuthorisationType.PARTICIPANT,
@@ -1814,11 +1812,16 @@ export default class PlayLevel extends Vue {
     }
   }
 
-  updateHighScore(votes: Vote[]): void {
+  updateHighScore(results: LevelResult[]): void {
     if (this.level) {
       const levelId = this.level.id;
-      const vote = votes.find((item) => item.ideaId === levelId);
-      if (vote) this.highScore = vote;
+      // results without highscore data only aggregate the tracking of the level
+      const result = results.find(
+        (item) =>
+          item.levelId === levelId &&
+          item.parameter.normalisedTime !== undefined
+      );
+      if (result) this.highScore = result;
     }
   }
 
@@ -2909,8 +2912,10 @@ export default class PlayLevel extends Vue {
         this.highScore.parameter.moleculeEmitCount =
           this.playStateResult.moleculeEmitCount;
       }
-      levelService.putVote(this.taskId, this.highScore).then(() => {
-        levelService.refreshVotes(this.taskId);
+      levelService.putLevelResult(this.taskId, {
+        levelId: this.highScore.levelId,
+        stars: Math.max(this.highScore.stars, this.stars),
+        parameter: this.highScore.parameter,
       });
     } else {
       const parameter: any = {
@@ -2943,15 +2948,13 @@ export default class PlayLevel extends Vue {
         }
       }
       levelService
-        .postVote(this.taskId, {
-          ideaId: this.level?.id,
-          rating: this.stars,
-          detailRating: this.playTime,
+        .putLevelResult(this.taskId, {
+          levelId: this.level?.id,
+          stars: this.stars,
           parameter: parameter,
         })
-        .then((vote) => {
-          this.highScore = vote;
-          levelService.refreshVotes(this.taskId);
+        .then((result) => {
+          this.highScore = result;
         });
     }
     this.$emit('finished', this.playStateResult);

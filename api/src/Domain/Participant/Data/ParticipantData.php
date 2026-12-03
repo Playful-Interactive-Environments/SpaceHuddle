@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a participant.
+ *
  * @OA\Schema(description="participant description")
  */
 class ParticipantData
 {
     /**
      * The participant id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class ParticipantData
 
     /**
      * Unique key to assign a browser connection to a user.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,12 +29,14 @@ class ParticipantData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
      * Current language of the participant.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -39,6 +44,7 @@ class ParticipantData
 
     /**
      * Nickname of the participant.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -46,6 +52,7 @@ class ParticipantData
 
     /**
      * Avatar image of the participant.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -53,6 +60,7 @@ class ParticipantData
 
     /**
      * How many points the participant has earned.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -60,6 +68,7 @@ class ParticipantData
 
     /**
      * How many points the participant has spent.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -67,6 +76,7 @@ class ParticipantData
 
     /**
      * Creates a new Participant.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])

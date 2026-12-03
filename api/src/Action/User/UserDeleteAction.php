@@ -2,7 +2,6 @@
 
 namespace App\Action\User;
 
-use App\Data\AuthorisationData;
 use App\Domain\User\Service\UserDeleter;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;

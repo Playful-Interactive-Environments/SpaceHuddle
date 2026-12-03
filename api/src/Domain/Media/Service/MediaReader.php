@@ -6,7 +6,7 @@ use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceReaderTrait;
 
 /**
- * Service to read all resources for one session
+ * Service to read all resources for one session.
  */
 class MediaReader
 {
@@ -18,11 +18,11 @@ class MediaReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $urlParameterName = array_key_first($data);
         if (str_ends_with($urlParameterName, "Id")) {
@@ -31,6 +31,7 @@ class MediaReader
             // Fetch data from the database
             return $this->repository->getTableMedia(substr($urlParameterName, 0, -2), $parentId);
         }
+
         return null;
     }
 }

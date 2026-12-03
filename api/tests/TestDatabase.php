@@ -2,9 +2,6 @@
 
 namespace App\Test;
 
-use PDO;
-use RuntimeException;
-
 /**
  * Rebuilds the test database (config/local.test.php) with the Doctrine migrations.
  */
@@ -22,6 +19,11 @@ final class TestDatabase
         }
     }
 
+    /**
+     * Drop and recreate the test database and run all migrations.
+     *
+     * @return void
+     */
     public static function rebuild(): void
     {
         self::$rebuilt = true;
@@ -34,11 +36,11 @@ final class TestDatabase
         $db = $settings["db"];
 
         if ($db["database"] === "spacehuddle" || !str_contains($db["database"], "test")) {
-            throw new RuntimeException("Refusing to rebuild database '{$db["database"]}' for tests.");
+            throw new \RuntimeException("Refusing to rebuild database '{$db["database"]}' for tests.");
         }
 
-        $pdo = new PDO("mysql:host={$db["host"]};charset=utf8mb4", $db["username"], $db["password"] ?? "", [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        $pdo = new \PDO("mysql:host={$db["host"]};charset=utf8mb4", $db["username"], $db["password"] ?? "", [
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
         ]);
         $pdo->exec("DROP DATABASE IF EXISTS `{$db["database"]}`");
         $pdo->exec("CREATE DATABASE `{$db["database"]}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -46,7 +48,7 @@ final class TestDatabase
         $console = escapeshellarg(PHP_BINARY) . " " . escapeshellarg(__DIR__ . "/../bin/console");
         exec("$console --env=test doctrine:migrations:migrate --no-interaction 2>&1", $output, $exitCode);
         if ($exitCode !== 0) {
-            throw new RuntimeException("Test database migration failed:\n" . implode("\n", $output));
+            throw new \RuntimeException("Test database migration failed:\n" . implode("\n", $output));
         }
     }
 }

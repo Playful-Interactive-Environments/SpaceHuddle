@@ -13,33 +13,35 @@ trait AuthorisationTrait
 
     /**
      * Sets the authorisation data for the repository.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return void
      */
     public function setAuthorisation(AuthorisationData $authorisation): void
     {
         $this->authorisation = $authorisation;
-        if (isset($this->parentRepository)) {
-            $this->getParentRepository()->setAuthorisation($authorisation);
+        if (isset($this->parentRepository) && $this->parentRepository instanceof RepositoryInterface) {
+            $this->parentRepository->setAuthorisation($authorisation);
         }
     }
 
     /**
      * Gets the authorisation data from the repository.
-     * @return AuthorisationData
+     *
      * @throws GenericException
+     * @return AuthorisationData
      */
     public function getAuthorisation(): AuthorisationData
     {
         if (isset($this->authorisation)) {
             return $this->authorisation;
-        } else {
-            throw new GenericException("Authorisation data not set.");
         }
+        throw new GenericException("Authorisation data not set.");
     }
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */

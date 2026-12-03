@@ -3,7 +3,6 @@
 namespace App\Domain\RoomMember\Service;
 
 use App\Domain\Base\Repository\GenericException;
-use App\Domain\Base\Service\MailTrait;
 use App\Domain\Base\Service\ServiceDeleterTrait;
 
 /**
@@ -16,6 +15,7 @@ class RoomMemberDeleter
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -30,16 +30,17 @@ class RoomMemberDeleter
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $this->repository->delete((object)$data);
+
         return (object)[
             "state" => "Success",
-            "message" => "Ideas were successfully removed."
+            "message" => "Ideas were successfully removed.",
         ];
     }
 }

@@ -2,10 +2,9 @@
 
 namespace App\Domain\Participant\Type;
 
-use ReflectionClass;
-
 /**
  * List of possible avatar symbols.
+ *
  * @OA\Schema(
  *   description="Possible avatar symbols.",
  *   type="string",
@@ -109,13 +108,15 @@ class AvatarSymbol
 
     /**
      * Pick a random value of the AvatarSymbol enum.
+     *
      * @return string A random AvatarSymbol.
      */
     public static function getRandomValue(): string
     {
-        $oClass = new ReflectionClass(__CLASS__);
+        $oClass = new \ReflectionClass(__CLASS__);
         $cases = $oClass->getConstants();
         $keys = array_keys($cases);
+
         return $cases[$keys[rand(0, count($cases) - 1)]];
     }
 }

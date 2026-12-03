@@ -8,7 +8,7 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Participant\Data\AvatarData;
 use App\Domain\Room\Repository\RoomRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Members of a room (table room_member: room_id, participant_id).
@@ -22,6 +22,7 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * The constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      */
     public function __construct(QueryFactory $queryFactory)
@@ -37,11 +38,12 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Members with avatar.
+     *
      * @param array<string, mixed> $conditions Conditions
      * @param array<string, string> $sortConditions Sort conditions
-     * @return Query The query
+     * @return SelectQuery<mixed> The query
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select([
@@ -49,16 +51,18 @@ class RoomMemberRepository implements RepositoryInterface
             "participant.color",
             "participant.symbol",
             "participant.nickname",
-            "participant.media_id"
+            "participant.media_id",
         ])
             ->innerJoin("participant", "participant.id = room_member.participant_id")
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
+
         return $query;
     }
 
     /**
      * Last modification of the members of a room.
+     *
      * @param array<string, mixed> $conditions Conditions
      * @return ModificationData Modification
      */
@@ -67,12 +71,14 @@ class RoomMemberRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["room_member.timestamp"])
             ->andWhere($conditions)
-            ->order(["room_member.timestamp" => "DESC"]);
+            ->orderBy(["room_member.timestamp" => "DESC"]);
+
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Last modification of the members of a room.
+     *
      * @param string $id Room id
      * @return ModificationData Modification
      */
@@ -83,7 +89,8 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Add members (moderator) or join the room (participant).
-     * @param object $data {roomId, members?}
+     *
+     * @param object $data Data {roomId, members?}
      * @param bool $insertDependencies Not used
      * @return object|null The room
      */
@@ -95,11 +102,13 @@ class RoomMemberRepository implements RepositoryInterface
         } else {
             $this->addMembers($roomId, $this->memberList($data));
         }
+
         return $this->getRoom($roomId);
     }
 
     /**
      * Join a room as participant.
+     *
      * @param string $roomId Room id
      * @return void
      */
@@ -113,7 +122,8 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Replace the member list (moderator).
-     * @param object|array<string, mixed> $data {roomId, members}
+     *
+     * @param object|array<string, mixed> $data Data {roomId, members}
      * @return object|null The room
      */
     public function update(object|array $data): ?object
@@ -129,12 +139,14 @@ class RoomMemberRepository implements RepositoryInterface
             $query->execute();
             $this->addMembers($roomId, $members);
         }
+
         return $this->getRoom($roomId);
     }
 
     /**
      * Remove members (moderator) or leave the room (participant).
-     * @param object $data {roomId, members?}
+     *
+     * @param object $data Data {roomId, members?}
      * @return void
      */
     public function delete(object $data): void
@@ -142,6 +154,7 @@ class RoomMemberRepository implements RepositoryInterface
         $roomId = $data->roomId ?? "";
         if ($this->getAuthorisation()->isParticipant()) {
             $this->deleteOwn($roomId);
+
             return;
         }
         $members = $this->memberList($data);
@@ -155,6 +168,7 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Leave a room as participant. A private room without members is deleted.
+     *
      * @param string $roomId Room id
      * @return void
      */
@@ -187,6 +201,7 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Members are participants of a session; they are not cloned into another session.
+     *
      * @param string $oldId Old room id
      * @param string|null $newParentId New room id
      * @param bool $cloneDependencies Not used
@@ -197,13 +212,14 @@ class RoomMemberRepository implements RepositoryInterface
         string $oldId,
         ?string $newParentId = null,
         bool $cloneDependencies = true,
-        ?string &$batchId = null
+        ?string &$batchId = null,
     ): ?string {
         return null;
     }
 
     /**
      * Insert members that are not in the room yet (only participants of the session of the room).
+     *
      * @param string $roomId Room id
      * @param array<string> $participantIds Participant ids
      * @return void
@@ -235,19 +251,21 @@ class RoomMemberRepository implements RepositoryInterface
 
     /**
      * Member list of the request.
+     *
      * @param object $data Request data
      * @return array<string> Participant ids
      */
     private function memberList(object $data): array
     {
         return array_values(array_filter(array_map(
-            fn($member) => is_array($member) || is_object($member) ? ((array)$member)["id"] ?? null : $member,
+            fn ($member) => is_array($member) || is_object($member) ? ((array)$member)["id"] ?? null : $member,
             (array)($data->members ?? [])
         )));
     }
 
     /**
      * Read the room.
+     *
      * @param string $roomId Room id
      * @return object|null The room
      */
@@ -255,11 +273,13 @@ class RoomMemberRepository implements RepositoryInterface
     {
         $roomRepository = new RoomRepository($this->queryFactory);
         $roomRepository->setAuthorisation($this->getAuthorisation());
+
         return $roomRepository->getById($roomId);
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a task.
+ *
  * @OA\Schema(description="task description")
  */
 class TaskData
 {
     /**
      * The task id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class TaskData
 
     /**
      * The topic id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -27,6 +30,7 @@ class TaskData
 
     /**
      * The session id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -34,6 +38,7 @@ class TaskData
 
     /**
      * The type of the task.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/TaskType")
      */
@@ -41,6 +46,7 @@ class TaskData
 
     /**
      * The name of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class TaskData
 
     /**
      * The description of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -55,6 +62,7 @@ class TaskData
 
     /**
      * The keywords of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -62,6 +70,7 @@ class TaskData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -69,6 +78,7 @@ class TaskData
 
     /**
      * Planned task order.
+     *
      * @var int|null
      * @OA\Property(example=1)
      */
@@ -76,6 +86,7 @@ class TaskData
 
     /**
      * Planned topic order.
+     *
      * @var int|null
      * @OA\Property(example=1)
      */
@@ -83,6 +94,7 @@ class TaskData
 
     /**
      * Is task active?
+     *
      * @var bool|null
      * @OA\Property(example=1)
      */
@@ -90,12 +102,14 @@ class TaskData
 
     /**
      * The dependence to other tasks.
+     *
      * @OA\Property(ref="#/components/schemas/DependenceData")
      */
     public DependenceData $dependence;
 
     /**
      * Is task active?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -103,20 +117,31 @@ class TaskData
 
     /**
      * Module that is active on the public screen.
+     *
      * @var string|null
-     * @OAProperty(example="uuid")
+     * @OA\Property(example="uuid")
      */
     public ?string $activeModuleId;
 
     /**
      * Active question of a moderated quiz flow.
+     *
      * @var string|null
-     * @OAProperty(example="uuid")
+     * @OA\Property(example="uuid")
      */
     public ?string $activeQuestionId;
 
     /**
+     * Do the data of moderator participants (tests) count in results and statistics?
+     *
+     * @var bool
+     * @OA\Property()
+     */
+    public bool $includeModerator;
+
+    /**
      * How long is the task active?
+     *
      * @var int|null
      * @OA\Property(example=-1)
      */
@@ -124,6 +149,7 @@ class TaskData
 
     /**
      * Control public screen and participant view synchronously.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -131,6 +157,7 @@ class TaskData
 
     /**
      * List of connected modules.
+     *
      * @var array<ModuleData>
      * @OA\Property(
      *       type="array",
@@ -143,6 +170,7 @@ class TaskData
 
     /**
      * List of connected modules.
+     *
      * @var array<InputData>
      * @OA\Property(
      *       type="array",
@@ -155,6 +183,7 @@ class TaskData
 
     /**
      * Number of participants who have worked on this task.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -162,6 +191,7 @@ class TaskData
 
     /**
      * Creates a new task.
+     *
      * @param array $data Task data.
      */
     public function __construct(array $data = [])
@@ -181,6 +211,7 @@ class TaskData
         $this->activeUserId = $reader->findString("active_user_id");
         $this->activeModuleId = $reader->findString("active_module_id");
         $this->activeQuestionId = $reader->findString("active_question_id");
+        $this->includeModerator = (bool)$reader->findInt("include_moderator", 0);
         $expirationTime = $reader->findString("expiration_time");
         $this->participantCount = $reader->findInt("participant_count");
         $this->dependence = new DependenceData($data);

@@ -3,9 +3,6 @@
 namespace App\Domain\Base\Service;
 
 use App\Data\AuthorisationData;
-use App\Database\TransactionInterface;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * Description of the common service functionality.
@@ -26,7 +23,7 @@ trait BaseManipulationServiceTrait
     public function service(
         AuthorisationData $authorisation,
         array $bodyData,
-        array $urlData
+        array $urlData,
     ): array|object|null {
         $this->repository->setAuthorisation($authorisation);
         $this->repository->setLogger($this->logger);
@@ -35,6 +32,8 @@ trait BaseManipulationServiceTrait
 
         // validation
         $this->serviceValidation($data);
+        // unknown parameter keys are only logged
+        ParameterKeyLogger::log($this->logger, $this->repository->getEntityName(), $data);
 
         $this->transaction->begin();
         try {
@@ -55,6 +54,7 @@ trait BaseManipulationServiceTrait
 
     /**
      * Creates a log entry for successfully performing the service.
+     *
      * @param array $inputData Input data.
      * @param object|array|null $resultData Result data.
      * @return void
@@ -78,6 +78,6 @@ trait BaseManipulationServiceTrait
         }
 
         // Logging
-        //$this->logger->info($message);
+        // $this->logger->info($message);
     }
 }

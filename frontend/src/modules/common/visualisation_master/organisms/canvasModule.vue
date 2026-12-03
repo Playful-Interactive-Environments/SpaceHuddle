@@ -143,7 +143,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import { Idea } from '@/types/api/Idea';
 import * as themeColors from '@/utils/themeColors';
-import { Category } from '@/types/api/Category';
+import { Category, getCategoryColor } from '@/types/api/Category';
 import { Task } from '@/types/api/Task';
 import * as moduleService from '@/services/module-service';
 import { Module } from '@/types/api/Module';
@@ -833,7 +833,7 @@ export default class PublicScreen extends Vue {
         (cat) => idea.orderGroup === cat.keywords
       );
       return category
-        ? category.parameter.color
+        ? getCategoryColor(category) ?? themeColors.getIdeaCardBorderColor()
         : themeColors.getIdeaCardBorderColor();
     }
     return themeColors.getIdeaCardBorderColor();
@@ -844,7 +844,7 @@ export default class PublicScreen extends Vue {
       const category = this.categories.find(
         (cat) => idea.orderGroup === cat.keywords
       );
-      return category ? `5px solid ${category.parameter.color}` : '';
+      return category ? `5px solid ${getCategoryColor(category)}` : '';
     }
     return '';
   }

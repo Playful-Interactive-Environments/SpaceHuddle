@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes token information.
+ *
  * @OA\Schema(description="token description")
  */
 class ModificationData
 {
     /**
      * Last changes timestamp.
+     *
      * @var int|null
      * @OA\Property(example="-1")
      */
@@ -19,6 +21,7 @@ class ModificationData
 
     /**
      * Call date.
+     *
      * @var int|null
      * @OA\Property(example="86400")
      */
@@ -26,6 +29,7 @@ class ModificationData
 
     /**
      * Row count.
+     *
      * @var int|null
      * @OA\Property(example="1")
      */
@@ -33,6 +37,7 @@ class ModificationData
 
     /**
      * Creates a new Token.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])
@@ -44,7 +49,8 @@ class ModificationData
     }
 
     /**
-     * create an empty instance
+     * create an empty instance.
+     *
      * @return ModificationData
      */
     public static function getEmpty(): ModificationData
@@ -52,7 +58,7 @@ class ModificationData
         return new ModificationData([
             "lastModification" => -1,
             "callTimestamp" => date_create()->getTimestamp(),
-            "rowCount" => 0
+            "rowCount" => 0,
         ]);
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Domain\Vote\Repository;
 
-use Cake\Database\Query;
 use App\Data\AuthorisationData;
 use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
@@ -14,6 +13,7 @@ use App\Domain\Vote\Data\VoteData;
 use App\Domain\Vote\Data\VoteResultData;
 use App\Domain\Vote\Data\VoteResultDetailData;
 use App\Factory\QueryFactory;
+use Cake\Database\Query\SelectQuery;
 use Selective\ArrayReader\ArrayReader;
 
 /**
@@ -41,6 +41,7 @@ class VoteRepository implements RepositoryInterface
 
     /**
      * Checks if the task fit the voting task type.
+     *
      * @param string $taskId The voting task ID.
      * @return bool If true, the data match.
      */
@@ -54,27 +55,28 @@ class VoteRepository implements RepositoryInterface
         $query->select(["id"])
             ->whereInList("task_type", [$taskTypeVotes, $taskTypeInformation, $taskTypePlaying, $taskTypeBrainstorming])
             ->andWhere([
-                "id" => $taskId
+                "id" => $taskId,
             ]);
 
-        return ($query->execute()->rowCount() == 1);
+        return $query->execute()->rowCount() == 1;
     }
 
     /**
      * Checks if the voting is already done.
+     *
      * @param string $taskId Task Id to be checked.
      * @param string $ideaId Idea Id to be checked.
      * @return bool If true, the vote exists.
      */
     public function votingExists(string $taskId, string $ideaId): bool
     {
-        $authorisation = $this->getAuthorisation();
         $conditions = [
             "task_id" => $taskId,
-            "idea_id" => $ideaId
+            "idea_id" => $ideaId,
         ];
-        if ($authorisation->isParticipant()) {
-            $conditions["participant_id"] = $authorisation->id;
+        $participantId = $this->getActingParticipantIdForTask($taskId);
+        if ($participantId) {
+            $conditions["participant_id"] = $participantId;
         } else {
             array_push($conditions, "participant_id IS NULL");
         }
@@ -83,11 +85,12 @@ class VoteRepository implements RepositoryInterface
         $query->select(["id"])
             ->andWhere($conditions);
 
-        return ($query->execute()->rowCount() >= 1);
+        return $query->execute()->rowCount() >= 1;
     }
 
     /**
      * Checks if the ideas fit the voting task.
+     *
      * @param string $taskId The voting task ID.
      * @param string $ideaId The ideas to be voted.
      * @return bool If true, the data match.
@@ -102,34 +105,35 @@ class VoteRepository implements RepositoryInterface
                 "idea_task" => [
                     "table" => "task",
                     "type" => "INNER",
-                    "conditions" => "idea_task.id = idea.task_id"
+                    "conditions" => "idea_task.id = idea.task_id",
                 ],
                 "idea_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
-                    "conditions" => "idea_topic.id = idea_task.topic_id"
+                    "conditions" => "idea_topic.id = idea_task.topic_id",
                 ],
                 "vote_task" => [
                     "table" => "task",
                     "type" => "INNER",
-                    "conditions" => ["vote_task.id" => $taskId]
+                    "conditions" => ["vote_task.id" => $taskId],
                 ],
                 "vote_topic" => [
                     "table" => "topic",
                     "type" => "INNER",
-                    "conditions" => "vote_topic.id = vote_task.topic_id"
-                ]
+                    "conditions" => "vote_topic.id = vote_task.topic_id",
+                ],
             ])
             ->andWhere([
                 "vote_topic.session_id = idea_topic.session_id",
                 "idea.id" => $ideaId,
             ]);
 
-        return ($query->execute()->rowCount() == 1);
+        return $query->execute()->rowCount() == 1;
     }
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -138,111 +142,84 @@ class VoteRepository implements RepositoryInterface
         $authorisation_conditions = [];
         if ($authorisation->isParticipant()) {
             $authorisation_conditions = [
-                "participant_id" => $authorisation->id
+                "participant_id" => $authorisation->id,
             ];
         }
+
         return $authorisation_conditions;
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @param string|null $refId The referenced taskId for sorting by categories.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
      * Get result for as specific parameter.
+     *
      * @param string $taskId The task ID.
-     * @return array<object> The voting result.
+     * @param string $parameterName Name of the vote parameter (dot notation for nested values).
      * @throws GenericException
+     * @return list<array<string, mixed>> The voting result (sum, count, avg and ideaId per idea).
      */
     public function getParameterResult(string $taskId, string $parameterName): array
     {
-        $isPlayingTask = $this->queryFactory->newSelect('task')
-            ->select(["id"])
-            ->andWhere([
-                "id" => $taskId,
-                "task_type" => strtoupper(TaskType::PLAYING)
-            ])->execute()->count() > 0;
-
-
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        if (!$isPlayingTask) {
-            $query->select(["idea_id", "parameter"])
-                ->andWhere([
-                    "task_id" => $taskId
-                ]);
-        } else {
-            $query->select(["vote.idea_id", "vote.parameter", "participant.color", "participant.symbol", "participant.nickname"])
-                ->innerJoin("participant", "participant.id = vote.participant_id")
-                ->andWhere([
-                    "task_id" => $taskId
-                ]);
-        }
+        // votes counted in results (moderator test votes only if the task includes them)
+        $query = $this->queryFactory->newSelect("vote_counted");
+        $query->select(["vote_counted.idea_id", "vote_counted.points", "vote_counted.parameter"])
+            ->andWhere(["vote_counted.task_id" => $taskId]);
 
         $rows = $query->execute()->fetchAll("assoc");
         $sum = [];
-        if (is_array($rows) and sizeof($rows) > 0) {
-            foreach ($rows as $resultItem) {
-                $reader = new ArrayReader($resultItem);
-                $idea_id = $reader->findString("idea_id");
-                if (!array_key_exists($idea_id, $sum)) {
-                    $sum[$idea_id] = [
-                        "sum" => 0,
-                        "count" => 0
-                    ];
-                    if ($isPlayingTask) {
-                        $sum[$idea_id]["details"] = [];
+        foreach ($rows ?: [] as $resultItem) {
+            $reader = new ArrayReader($resultItem);
+            $ideaId = $reader->findString("idea_id");
+            if (!array_key_exists($ideaId, $sum)) {
+                $sum[$ideaId] = ["sum" => 0, "count" => 0];
+            }
+            if ($parameterName === "points") {
+                // missionmap points are stored in the column vote.points
+                $value = $reader->findInt("points");
+            } else {
+                $value = (object)json_decode($reader->findString("parameter") ?? "{}");
+                foreach (explode(".", $parameterName) as $parameterNamePart) {
+                    if (is_object($value) && property_exists($value, $parameterNamePart)) {
+                        $value = $value->$parameterNamePart;
+                    } else {
+                        $value = null;
+                        break;
                     }
                 }
-                $parameter = (object)json_decode($reader->findString("parameter") ?? "{}");
-                $parameterNameParts = explode('.', $parameterName);
-                $parameterNameValue = $parameter;
-                foreach ($parameterNameParts as $parameterNamePart) {
-                    if (property_exists($parameterNameValue, $parameterNamePart)) {
-                        $parameterNameValue = $parameterNameValue->$parameterNamePart;
-                    } else break;
-                }
-                if (is_numeric($parameterNameValue) && $parameterNameValue > 0) {
-                    $sum[$idea_id]["sum"] += $parameterNameValue;
-                    $sum[$idea_id]["count"] += 1;
-                }
-                if ($isPlayingTask) {
-                    $color = $reader->findString("color");
-                    $symbol = $reader->findString("symbol");
-                    array_push($sum[$idea_id]["details"], [
-                        "value" => $parameterNameValue,
-                        "avatar" => [
-                            "color" => $color,
-                            "symbol" => $symbol
-                        ]
-                    ]);
-                }
+            }
+            if (is_numeric($value) && $value > 0) {
+                $sum[$ideaId]["sum"] += $value;
+                $sum[$ideaId]["count"]++;
             }
         }
         $result = [];
-        foreach($sum as $idea_id => $item) {
-            $item["ideaId"] = $idea_id;
-            $item["avg"] = 0;
-            if ($item["count"] > 0)
-                $item["avg"] = $item["sum"]  / $item["count"];
-            array_push($result, $item);
+        foreach ($sum as $ideaId => $item) {
+            $item["ideaId"] = $ideaId;
+            $item["avg"] = $item["count"] > 0 ? $item["sum"] / $item["count"] : 0;
+            $result[] = $item;
         }
+
         return $result;
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
@@ -250,7 +227,31 @@ class VoteRepository implements RepositoryInterface
     }
 
     /**
+     * Insert a vote for the acting participant (participant or the moderator participant of the user,
+     * whose votes are test data and only count if the task includes moderator data).
+     *
+     * @param object $data The vote data
+     * @param bool $insertDependencies Insert dependent data
+     * @return object|null The new vote
+     */
+    public function insert(object $data, bool $insertDependencies = true): ?object
+    {
+        $participantId = isset($data->taskId) ? $this->getActingParticipantIdForTask($data->taskId) : null;
+        if (!$participantId) {
+            throw new \DomainException("No participant for the vote found.");
+        }
+        $data->participantId = $participantId;
+        $data->id = uuid_create();
+        $usedKeys = array_values($this->translateKeys((array)$data));
+        $row = $this->unsetUnused($this->formatDatabaseInput($data), $usedKeys);
+        $this->queryFactory->newInsert($this->getEntityName(), $row)->execute();
+
+        return $this->getById($data->id);
+    }
+
+    /**
      * Read the result of the voting for the task ID.
+     *
      * @param string $taskId The task ID.
      * @return array<object> The voting result.
      */
@@ -265,47 +266,51 @@ class VoteRepository implements RepositoryInterface
             "idea.parameter",
             "vote_result.sum_rating AS rating",
             "vote_result.sum_detail_rating AS detail_rating",
-            "vote_result.count_participant AS count_participant"
+            "vote_result.count_participant AS count_participant",
+            "vote_result.sum_points AS points",
         ])
             ->innerJoin("idea", "idea.id = vote_result.idea_id")
             ->andWhere([
-                "vote_result.task_id" => $taskId
+                "vote_result.task_id" => $taskId,
             ])
-            ->order(["detail_rating" => "desc", "rating" => "desc"]);
+            ->orderBy(["detail_rating" => "desc", "rating" => "desc"]);
 
         return $this->fetchList($query, VoteResultData::class);
     }
 
     /**
      * Read the result details of the voting for the task ID.
+     *
      * @param string $taskId The task ID.
      * @return array<object> The voting result.
      */
     public function getResultDetails(string $taskId): array
     {
-        $query = $this->queryFactory->newSelect("vote");
+        // votes counted in results (moderator test votes only if the task includes them)
+        $query = $this->queryFactory->newSelect("vote_counted");
         $query->select([
             "idea.id",
             "idea.keywords",
             "idea.description",
             "idea.order",
             "idea.parameter",
-            "vote.rating",
-            "AVG(COALESCE(vote.detail_rating, vote.rating)) AS detail_rating",
-            "COUNT(vote.participant_id) AS count_participant"
+            "vote_counted.rating",
+            "AVG(COALESCE(vote_counted.detail_rating, vote_counted.rating)) AS detail_rating",
+            "COUNT(vote_counted.participant_id) AS count_participant",
         ])
-            ->innerJoin("idea", "idea.id = vote.idea_id")
+            ->innerJoin("idea", "idea.id = vote_counted.idea_id")
             ->andWhere([
-                "vote.task_id" => $taskId
+                "vote_counted.task_id" => $taskId,
             ])
-            ->group("vote.idea_id", "vote.rating")
-            ->order(["idea.order" => "asc", "rating" => "desc"]);
+            ->groupBy(["vote_counted.idea_id", "vote_counted.rating"])
+            ->orderBy(["idea.order" => "asc", "rating" => "desc"]);
 
         return $this->fetchList($query, VoteResultDetailData::class);
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -318,7 +323,8 @@ class VoteRepository implements RepositoryInterface
             "idea_id" => $data->ideaId ?? null,
             "rating" => $data->rating ?? null,
             "detail_rating" => $data->detailRating ?? null,
-            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null
+            "points" => $data->points ?? null,
+            "parameter" => isset($data->parameter) ? json_encode($data->parameter) : null,
         ];
     }
 }

@@ -20,10 +20,10 @@ trait LevelResultTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        LevelResultRepository  $repository,
-        LevelResultValidator   $validator,
+        LevelResultRepository $repository,
+        LevelResultValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

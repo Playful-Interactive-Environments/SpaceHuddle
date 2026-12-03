@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a level.
+ *
  * @OA\Schema(description="room description")
  */
 class LevelData
 {
     /**
      * The level ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class LevelData
 
     /**
      * Name of the level.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -27,6 +30,7 @@ class LevelData
 
     /**
      * Description of the idea.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -34,13 +38,15 @@ class LevelData
 
     /**
      * Is the level active?
+     *
      * @var bool
      * @OA\Property()
      */
     public bool $isActive;
 
     /**
-     * Planned level order
+     * Planned level order.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class LevelData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -55,6 +62,7 @@ class LevelData
 
     /**
      * Participant id of the creator.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -62,27 +70,31 @@ class LevelData
 
     /**
      * Kind of level: design (level builder), game (game instance), vehicle (moveit), run (generic tracking).
+     *
      * @var string
-     * @OAProperty()
+     * @OA\Property()
      */
     public string $type;
 
     /**
      * Image or video of the level.
+     *
      * @var string|null
-     * @OAProperty(example="uuid")
+     * @OA\Property(example="uuid")
      */
     public ?string $mediaId;
 
     /**
      * Creation date.
+     *
      * @var string|null
-     * @OAProperty()
+     * @OA\Property()
      */
     public ?string $creationDate;
 
     /**
      * Participant is the creator of the task.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -90,10 +102,16 @@ class LevelData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
+    /**
+     * The constructor.
+     *
+     * @param array $data The data
+     */
     public function __construct(array $data = [])
     {
         $reader = new ArrayReader($data);

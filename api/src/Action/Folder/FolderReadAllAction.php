@@ -24,6 +24,20 @@ use Fig\Http\Message\StatusCodeInterface;
  *   @OA\Response(response="404", description="Not Found"),
  *   security={{"api_key": {}}, {"bearerAuth": {}}}
  * )
+ *
+ * @OA\Get(
+ *   path="/folders/",
+ *   summary="List of all root folders of the logged-in user.",
+ *   tags={"Folder"},
+ *   @OA\Response(response="200", description="Success",
+ *     @OA\MediaType(
+ *         mediaType="application/json",
+ *         @OA\Schema(type="array", @OA\Items(ref="#/components/schemas/FolderData"))
+ *     )
+ *   ),
+ *   @OA\Response(response="404", description="Not Found"),
+ *   security={{"api_key": {}}, {"bearerAuth": {}}}
+ * )
  */
 class FolderReadAllAction
 {

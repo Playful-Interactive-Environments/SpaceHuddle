@@ -4,7 +4,6 @@ namespace App\Test\TestCase\Factory;
 
 use App\Factory\LoggerFactory;
 use App\Test\Traits\AppTestTrait;
-use DateTimeImmutable;
 use Monolog\Handler\TestHandler;
 use PHPUnit\Framework\TestCase;
 
@@ -52,8 +51,7 @@ class LoggerFactoryTest extends TestCase
      */
     private function cleanUp(): void
     {
-        /** @var array<int, string> $files */
-        $files = glob($this->temp . "/*.*");
+        $files = glob($this->temp . "/*.*") ?: [];
 
         foreach ($files as $file) {
             unlink($file);
@@ -90,7 +88,7 @@ class LoggerFactoryTest extends TestCase
         $this->assertTrue($testHandler->hasInfo("Info message"));
         $this->assertTrue($testHandler->hasError("Error message"));
 
-        $now = (new DateTimeImmutable())->format("Y-m-d");
+        $now = (new \DateTimeImmutable())->format("Y-m-d");
         $this->assertFileExists(sprintf("%s/test-%s.log", $this->temp, $now));
     }
 }

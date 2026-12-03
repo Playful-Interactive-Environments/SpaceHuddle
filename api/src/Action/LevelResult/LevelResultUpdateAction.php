@@ -3,7 +3,6 @@
 namespace App\Action\LevelResult;
 
 use App\Action\Base\ActionTrait;
-use App\Domain\SessionRole\Service\SessionRoleUpdater;
 use App\Domain\LevelResult\Service\LevelResultUpdater;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;

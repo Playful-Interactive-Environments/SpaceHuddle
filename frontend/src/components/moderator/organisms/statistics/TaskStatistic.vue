@@ -48,6 +48,9 @@ import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import { Bar } from 'vue-chartjs';
 import * as cashService from '@/services/cash-service';
 import { AvatarUnicode } from '@/types/enum/AvatarUnicode';
+import * as taskService from '@/services/task-service';
+import { Task } from '@/types/api/Task';
+import { filterCounted } from '@/utils/moderatorData';
 import * as themeColors from '@/utils/themeColors';
 
 @Options({
@@ -59,7 +62,9 @@ import * as themeColors from '@/utils/themeColors';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class TaskStatistic extends Vue {
   @Prop() taskId!: string;
+  allStates: TaskParticipantState[] = [];
   stateList: TaskParticipantState[] = [];
+  task: Task | null = null;
   displayLabels = false;
   labelColors: string[] = [];
 
@@ -95,7 +100,12 @@ export default class TaskStatistic extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     this.deregisterAll();
-    cashService.deregisterAllGet(this.updateState);
+    taskService.registerGetTaskById(
+      this.taskId,
+      this.updateTask,
+      EndpointAuthorisationType.MODERATOR,
+      2 * 60
+    );
     taskParticipantService.registerGetList(
       this.taskId,
       this.updateState,
@@ -104,8 +114,15 @@ export default class TaskStatistic extends Vue {
     );
   }
 
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateState(this.allStates);
+  }
+
   updateState(stateList: TaskParticipantState[]): void {
-    this.stateList = stateList;
+    this.allStates = stateList;
+    // moderator test data only counts if the task includes it
+    this.stateList = filterCounted(stateList, this.task);
     this.labelColors = this.stateList.map((state) => state.avatar.color);
     this.updateChart();
   }
@@ -122,6 +139,7 @@ export default class TaskStatistic extends Vue {
 
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateState);
+    cashService.deregisterAllGet(this.updateTask);
   }
 
   unmounted(): void {

@@ -4,6 +4,7 @@ namespace App\Domain\User\Type;
 
 /**
  * Permission roles for the user.
+ *
  * @OA\Schema(
  *   description="Permission roles for the user",
  *   type="string",

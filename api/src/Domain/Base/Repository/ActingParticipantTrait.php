@@ -13,6 +13,7 @@ trait ActingParticipantTrait
 {
     /**
      * Get the acting participant for a task.
+     *
      * @param string $taskId The task ID.
      * @return string|null The participant ID or null if the user has no role in the session.
      */
@@ -29,11 +30,13 @@ trait ActingParticipantTrait
             ->andWhere(["task.id" => $taskId, "session_role.user_id" => $authorisation->id])
             ->execute()
             ->fetchColumn(0);
+
         return $participantId ?: null;
     }
 
     /**
      * Get the acting participant for a session.
+     *
      * @param string $sessionId The session ID.
      * @return string|null The participant ID or null if the user has no role in the session.
      */
@@ -48,6 +51,7 @@ trait ActingParticipantTrait
             ->andWhere(["session_id" => $sessionId, "user_id" => $authorisation->id])
             ->execute()
             ->fetchColumn(0);
+
         return $participantId ?: null;
     }
 }

@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a folder.
+ *
  * @OA\Schema(description="folder description")
  */
 class FolderData
 {
     /**
      * The folder ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class FolderData
 
     /**
      * The parent folder ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -26,10 +29,17 @@ class FolderData
 
     /**
      * Name of the folder.
+     *
      * @var string|null
      * @OA\Property()
      */
     public ?string $name;
+
+    /**
+     * The constructor.
+     *
+     * @param array $data The data
+     */
     public function __construct(array $data = [])
     {
         $reader = new ArrayReader($data);

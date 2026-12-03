@@ -97,6 +97,18 @@
           }
         }
       },
+      "task": {
+        "post": {
+          "input": {
+            "Input": "Only tasks containing ideas can be used as input."
+          }
+        },
+        "put": {
+          "input": {
+            "Input": "Only tasks containing ideas can be used as input."
+          }
+        }
+      },
       "participant": {
         "join": {
           "noCode": "Please enter a code.",
@@ -279,6 +291,12 @@
           "filter": "filter",
           "order": "order",
           "addInput": "add input",
+          "moderatorData": "Test data of moderators",
+          "includeModerator": "count moderator data",
+          "includeModeratorInfo": "When moderators test the module, their data are saved as test data. Activate the switch if the data of moderators should count in results and statistics.",
+          "deleteModeratorData": "delete moderator test data",
+          "deleteModeratorDataConfirm": "Do you really want to delete the test data of all moderators for this module (votes, answers, game results and progress)? Ideas are not deleted. This cannot be undone.",
+          "deleteModeratorDataSuccess": "{count} records of moderator test data have been deleted.",
           "moduleType": "Module type",
           "title": "Title",
           "question": "Question",

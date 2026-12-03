@@ -5,6 +5,7 @@ import {
   apiExecutePostHandled,
   apiExecutePut,
 } from '@/services/api';
+import { getCategoryColor } from '@/types/api/Category';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Idea, IdeaImage } from '@/types/api/Idea';
@@ -417,8 +418,9 @@ export const convertToOrderGroups = (
           let displayCount = DefaultDisplayCount;
           if (groupKey in actualOrderGroupList)
             displayCount = actualOrderGroupList[groupKey].displayCount;
-          let color = null;
-          if (ideaItem.category) color = ideaItem.category.parameter.color;
+          let color: string | null = null;
+          if (ideaItem.category)
+            color = getCategoryColor(ideaItem.category) ?? null;
           orderGroupList[groupKey] = new OrderGroup(
             [ideaItem],
             ideaItem.avatar,

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action04Task;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Task\TaskCreateAction
  */
 class Task01CreateActionTest extends TestCase
 {
@@ -45,7 +43,7 @@ class Task01CreateActionTest extends TestCase
             "/topic/$this->topicId/task/",
             [
                 "taskType" => "brainstorming",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -56,7 +54,7 @@ class Task01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "task");
+        $this->assertTableRowCount($tableRowCount + 1, "task");
     }
 
     /**
@@ -71,7 +69,7 @@ class Task01CreateActionTest extends TestCase
             "/topic/$this->topicId/task/",
             [
                 "taskType" => "xxx",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -89,7 +87,7 @@ class Task01CreateActionTest extends TestCase
                         0 => [
                             "message" => "Type: Wrong task type.",
                             "field" => "taskType",
-                        ]
+                        ],
                     ],
                 ],
             ],

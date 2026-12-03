@@ -12,8 +12,7 @@ use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\SessionRole\Data\SessionRoleData;
 use App\Domain\User\Repository\UserRepository;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -41,44 +40,55 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["session_role.*", "user.username", "participant.color", "participant.symbol",  "participant.nickname", "user.invited"])
+        $query->select([
+            "session_role.*",
+            "user.username",
+            "participant.color",
+            "participant.symbol",
+            "participant.nickname",
+            "participant.is_moderator",
+            "user.invited",
+        ])
             ->innerJoin("user", "session_role.user_id = user.id")
             ->innerJoin("participant", "participant.id = session_role.participant_id")
             ->andWhere($conditions)
-            ->order($sortConditions);
+            ->orderBy($sortConditions);
 
         return $query;
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["session_role.timestamp"])
             ->andWhere($conditions)
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Get entity by ID.
+     *
      * @param string $id The entity ID.
-     * @return SessionRoleData|null The result entity.
      * @throws GenericException
+     * @return SessionRoleData|null The result entity.
      */
     public function getById(string $id): ?SessionRoleData
     {
@@ -86,21 +96,24 @@ class SessionRoleRepository implements RepositoryInterface
         if ($authorisation->isUser()) {
             $result = $this->get([
                 "session_role.session_id" => $id,
-                "session_role.user_id" =>  $authorisation->id
+                "session_role.user_id" => $authorisation->id,
             ]);
             if (!is_object($result)) {
-                throw new DomainException("Entity $this->entityName not found");
+                throw new \DomainException("Entity $this->entityName not found");
             }
+
             return $result;
         }
+
         return null;
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return array<object> The result entity list.
      * @throws GenericException
+     * @return array<object> The result entity list.
      */
     public function getAll(string $parentId): array
     {
@@ -108,10 +121,11 @@ class SessionRoleRepository implements RepositoryInterface
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param string $id The entity ID.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationById(string $id): ModificationData
     {
@@ -119,18 +133,20 @@ class SessionRoleRepository implements RepositoryInterface
         if ($authorisation->isUser()) {
             return $this->lastModificationByConditions([
                 "session_role.session_id" => $id,
-                "session_role.user_id" =>  $authorisation->id
+                "session_role.user_id" => $authorisation->id,
             ]);
         }
+
         return ModificationData::getEmpty();
     }
 
     /**
      * Get entity by session ID and username.
+     *
      * @param string $sessionId The session ID.
      * @param string $username The username.
-     * @return SessionRoleData|null The result entity.
      * @throws GenericException
+     * @return SessionRoleData|null The result entity.
      */
     public function getByUsername(string $sessionId, string $username): ?SessionRoleData
     {
@@ -140,13 +156,15 @@ class SessionRoleRepository implements RepositoryInterface
         }
         $result = $this->get([
             "session_role.session_id" => $sessionId,
-            "session_role.user_id" =>  $userId
+            "session_role.user_id" => $userId,
         ]);
+
         return $result;
     }
 
     /**
      * Get session name by session ID.
+     *
      * @param string $sessionId The session ID.
      * @return string The session name.
      */
@@ -157,7 +175,7 @@ class SessionRoleRepository implements RepositoryInterface
             ->andWhere(["id" => $sessionId]);
 
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             return $rows[0]["title"];
         }
 
@@ -166,9 +184,10 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Verifies that the username entered is the logged in user.
+     *
      * @param string $username Username to check.
-     * @return bool If true, the username entered is the logged in user.
      * @throws GenericException
+     * @return bool If true, the username entered is the logged in user.
      */
     public function isOwnUsername(string $username): bool
     {
@@ -178,16 +197,18 @@ class SessionRoleRepository implements RepositoryInterface
             $query->select(["id"])
                 ->andWhere([
                     "username" => $username,
-                    "id" => $authorisation->id
+                    "id" => $authorisation->id,
                 ]);
 
-            return ($query->execute()->rowCount() == 1);
+            return $query->execute()->rowCount() == 1;
         }
+
         return false;
     }
 
     /**
      * Evaluates whether the give username is valid.
+     *
      * @param string $username Username to be checked.
      * @return string|null User Id
      */
@@ -196,22 +217,24 @@ class SessionRoleRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("user");
         $query->select(["id"])
             ->andWhere([
-                "username" => $username
+                "username" => $username,
             ]);
 
         $result = $query->execute()->fetch("assoc");
         if (is_array($result)) {
             return $result["id"];
         }
+
         return null;
     }
 
     /**
      * Insert session row.
+     *
      * @param object $data The session role data
      * @param bool $insertDependencies If false, ignore insertDependencies function
-     * @return object|null The new session
      * @throws GenericException
+     * @return object|null The new session
      */
     public function insert(object $data, bool $insertDependencies = true): ?object
     {
@@ -250,14 +273,16 @@ class SessionRoleRepository implements RepositoryInterface
         } else {
             $result = $this->update($data);
         }
+
         return $result;
     }
 
     /**
      * Update entity row.
+     *
      * @param object|array $data The entity to change.
-     * @return object|null The result entity.
      * @throws GenericException
+     * @return object|null The result entity.
      */
     public function update(object|array $data): ?object
     {
@@ -275,7 +300,7 @@ class SessionRoleRepository implements RepositoryInterface
             $this->getEntityName(),
             [
                 "role" => $data["role"],
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ]
         )
             ->andWhere([
@@ -289,9 +314,10 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Delete entity row.
+     *
      * @param object $data The session role data
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function delete(object $data): void
     {
@@ -300,14 +326,14 @@ class SessionRoleRepository implements RepositoryInterface
             ->select(["participant_id"])
             ->andWhere([
                 "session_id" => $data->sessionId,
-                "user_id" => $data->userId
+                "user_id" => $data->userId,
             ])
             ->execute()
             ->fetch("assoc")["participant_id"];
         $this->queryFactory->newDelete($this->getEntityName())
             ->andWhere([
                 "session_id" => $data->sessionId,
-                "user_id" => $data->userId
+                "user_id" => $data->userId,
             ])
             ->execute();
         $this->deleteModeratorParticipant($participantId);
@@ -315,9 +341,10 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Delete entity row for logged in user.
+     *
      * @param string $sessionId The session role data
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function deleteOwn(string $sessionId): void
     {
@@ -327,14 +354,14 @@ class SessionRoleRepository implements RepositoryInterface
                 ->select(["participant_id"])
                 ->andWhere([
                     "session_id" => $sessionId,
-                    "user_id" => $authorisation->id
+                    "user_id" => $authorisation->id,
                 ])
                 ->execute()
                 ->fetch("assoc")["participant_id"];
             $this->queryFactory->newDelete($this->getEntityName())
                 ->andWhere([
                     "session_id" => $sessionId,
-                    "user_id" => $authorisation->id
+                    "user_id" => $authorisation->id,
                 ])
                 ->execute();
             $this->deleteModeratorParticipant($participantId);
@@ -343,17 +370,18 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Clone entity row.
+     *
      * @param string $oldId Old table primary key
-     * @param string | null $newParentId New parent key value to be inserted
+     * @param string|null $newParentId New parent key value to be inserted
      * @param bool $cloneDependencies If false, ignore cloneDependencies function
-     * @param string | null $batchId The batch id the clone belongs to
-     * @return string | null The new created entity id
+     * @param string|null $batchId The batch id the clone belongs to
+     * @return string|null The new created entity id
      */
     public function clone(
         string $oldId,
         ?string $newParentId = null,
         bool $cloneDependencies = true,
-        ?string &$batchId = null
+        ?string &$batchId = null,
     ): ?string {
         // Every role in the new session gets its own moderator participant (same avatar as in the old session).
         $participantRepository = new ParticipantRepository($this->queryFactory);
@@ -381,11 +409,13 @@ class SessionRoleRepository implements RepositoryInterface
                 "role" => $role["role"],
             ])->execute();
         }
+
         return null;
     }
 
     /**
      * Delete the moderator participant of a removed session role (dependent rows are deleted by the foreign keys).
+     *
      * @param string|null $participantId The participant ID.
      * @return void
      */
@@ -400,6 +430,7 @@ class SessionRoleRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -409,12 +440,13 @@ class SessionRoleRepository implements RepositoryInterface
             "session_id" => $data->sessionId ?? null,
             "user_id" => $data->userId ?? null,
             "participant_id" => $data->participantId ?? null,
-            "role" => $data->role ?? null
+            "role" => $data->role ?? null,
         ];
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -422,7 +454,7 @@ class SessionRoleRepository implements RepositoryInterface
         return [
             "user_id",
             "participant_id",
-            "role"
+            "role",
         ];
     }
 }

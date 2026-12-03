@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a topic.
+ *
  * @OA\Schema(description="topic description")
  */
 class TopicData
 {
     /**
      * The topic id.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class TopicData
 
     /**
      * The session id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -26,6 +29,7 @@ class TopicData
 
     /**
      * The topic title.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class TopicData
 
     /**
      * The topic description.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -40,6 +45,7 @@ class TopicData
 
     /**
      * Planned task order.
+     *
      * @var int|null
      * @OA\Property(example=1)
      */
@@ -47,6 +53,7 @@ class TopicData
 
     /**
      * Is the topic active?
+     *
      * @var bool
      * @OA\Property(example=true)
      */
@@ -54,6 +61,7 @@ class TopicData
 
     /**
      * Data of the active topic task.
+     *
      * @var string|null
      * @OA\Property(example=null)
      */
@@ -61,6 +69,7 @@ class TopicData
 
     /**
      * Creates a new task.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])

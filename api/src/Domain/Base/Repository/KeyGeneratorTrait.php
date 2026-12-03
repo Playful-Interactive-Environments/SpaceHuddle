@@ -9,6 +9,7 @@ trait KeyGeneratorTrait
 {
     /**
      * Generates a random string.
+     *
      * @param int $length Length of the result string.
      * @param bool $caseSensitive Use lower case and upper case letters.
      * @return string Returns random string.
@@ -16,7 +17,7 @@ trait KeyGeneratorTrait
     protected static function keygen(int $length = 10, bool $caseSensitive = true): string
     {
         $key = "";
-        list($uSec, $sec) = explode(" ", microtime());
+        [$uSec, $sec] = explode(" ", microtime());
         mt_srand((int)((float)$sec + ((float)$uSec * 100000)));
 
         $inputs = array_merge(range("z", "a"), range(0, 9), range("A", "Z"));
@@ -28,18 +29,20 @@ trait KeyGeneratorTrait
             $index = mt_rand(0, count($inputs) - 1);
             $key .= $inputs[$index];
         }
+
         return $key;
     }
 
     /**
      * Generate a new connection key.
+     *
      * @param string $keyColumnName Database column name of the column in which the generated key is to be stored.
      * @param string $keyPrefix Text preceding the generated key.
      * @return string The connection key.
      */
     public function generateNewConnectionKey(
         string $keyColumnName = "connection_key",
-        string $keyPrefix = ""
+        string $keyPrefix = "",
     ): string {
         $connectionKey = "";
         while (strlen($connectionKey) == 0) {
@@ -50,6 +53,7 @@ trait KeyGeneratorTrait
                 $connectionKey = "";
             }
         }
+
         return $connectionKey;
     }
 }

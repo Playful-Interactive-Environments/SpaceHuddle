@@ -33,6 +33,26 @@ export const getViewName = (
   return `${type}${detailType} - ${view.name}`;
 };
 
+/**
+ * Only tasks which contain ideas can be used as input (brainstorming, categorisation, selection, voting and
+ * information tasks with the main module default). Modules which use the participants of the input task
+ * (config inputParticipants, e.g. raffle) accept all tasks. See TaskRepository::providesIdeas in the backend.
+ */
+export const viewProvidesIdeas = (view: View): boolean => {
+  if (!view.detailType) return false;
+  switch (TaskType[view.detailType.toUpperCase()]) {
+    case TaskType.BRAINSTORMING:
+    case TaskType.CATEGORISATION:
+    case TaskType.SELECTION:
+    case TaskType.VOTING:
+      return true;
+    case TaskType.INFORMATION:
+      return view.modules.includes('default');
+    default:
+      return false;
+  }
+};
+
 export const getViewKey = (view: View): string => {
   return `${view.type}.${view.id}`;
 };

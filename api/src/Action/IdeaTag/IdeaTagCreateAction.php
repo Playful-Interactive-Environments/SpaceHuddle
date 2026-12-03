@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\IdeaTag;
 
 use App\Action\Base\AuthorisationActionTrait;

@@ -9,7 +9,10 @@ import { CustomInit } from '@/types/ui/CustomParameter';
 import CustomConfig from '@/modules/information/quiz/organisms/CustomConfig.vue';
 import surveyConfig from '@/modules/information/brainhex/data/survey.json';
 import * as quizService from '@/services/quiz-service';
-import { QuestionType } from '@/modules/information/quiz/types/Question';
+import {
+  Answer,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 import { QuestionnaireType } from '@/modules/information/quiz/types/QuestionnaireType';
 
 @Options({
@@ -36,39 +39,33 @@ export default class ModeratorConfig extends Vue implements CustomInit {
   async initCreationData(taskId: string): Promise<void> {
     for (let i = 0; i < surveyConfig.questions.length; i++) {
       const config = surveyConfig.questions[i];
-      quizService
-        .postHierarchy(taskId, {
-          keywords: i.toString(),
-          description: config.question,
-          link: null,
-          image: null, // the datebase64 url of created image
-          parameter: {
-            questionType: config.type,
-            playerType: config.playerType,
-          },
-          order: i,
-        })
-        .then((question) => {
-          if (question.parameter.questionType === QuestionType.ORDER) {
-            const index = parseInt(question.keywords);
-            const options = surveyConfig.questions[index].options;
-            if (options) {
-              for (let j = 0; j < options.length; j++) {
-                quizService.postHierarchy(taskId, {
-                  parentId: question.id,
-                  keywords: j.toString(),
-                  description: options[j].answer,
-                  link: null,
-                  image: null, // the datebase64 url of created image
-                  parameter: {
-                    playerType: options[j].playerType,
-                  },
-                  order: j,
-                });
-              }
-            }
-          }
-        });
+      const options =
+        config.type === QuestionType.ORDER ? config.options ?? [] : [];
+      quizService.postQuestion(taskId, {
+        title: i.toString(),
+        description: config.question,
+        questionType: config.type as QuestionType,
+        parameter: {
+          playerType: config.playerType,
+        },
+        order: i,
+        answers: options.map((option, j) => {
+          const answer: Answer = {
+            id: null,
+            questionId: null,
+            title: option.answer,
+            isCorrect: false,
+            order: j,
+            mediaId: null,
+            image: null,
+            link: null,
+            parameter: {
+              playerType: option.playerType,
+            },
+          };
+          return answer;
+        }),
+      });
     }
   }
 }

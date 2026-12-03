@@ -28,6 +28,19 @@ class CategoryValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return CategoryRepository The repository
+     */
+    protected function getRepository(): CategoryRepository
+    {
+        if ($this->repository instanceof CategoryRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -45,6 +58,7 @@ class CategoryValidator
 
     /**
      * Ideas validator.
+     *
      * @param array $data Data to be verified.
      * @param bool $lookForConnected If true, only ideas already associated with the category are valid.
      * @return void
@@ -63,9 +77,10 @@ class CategoryValidator
         $categoryId = $data["categoryId"];
         $ideas = $data["ideas"];
 
-        if (!$this->repository->ideasAgreeWithCategory($categoryId, $ideas, $lookForConnected)) {
+        if (!$this->getRepository()->ideasAgreeWithCategory($categoryId, $ideas, $lookForConnected)) {
             $result = new ValidationResult();
-            $message = "NotValid: Not all ideas are valid idea keys or do not belong to the same session as the category.";
+            $message = "NotValid: Not all ideas are valid idea keys "
+                . "or do not belong to the same session as the category.";
             if ($lookForConnected) {
                 $message = "NotValid: Not all ideas are linked to the category.";
             }
@@ -90,7 +105,7 @@ class CategoryValidator
             $data
         );
 
-        if (array_key_exists("taskId", $data)){
+        if (array_key_exists("taskId", $data)) {
             $taskId = $data["taskId"];
             $this->validateTaskType($taskId);
         }
@@ -118,12 +133,13 @@ class CategoryValidator
 
     /**
      * Validate task type.
+     *
      * @param string $taskId Task Id to be checked.
      * @return void
      */
     private function validateTaskType(string $taskId): void
     {
-        if (!$this->repository->taskHasCorrectTaskType($taskId)) {
+        if (!$this->getRepository()->taskHasCorrectTaskType($taskId)) {
             $result = new ValidationResult();
             $result->addError(
                 "taskId",

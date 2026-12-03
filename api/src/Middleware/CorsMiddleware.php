@@ -6,8 +6,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 use Slim\Routing\RouteContext;
 
 /**
@@ -15,16 +13,13 @@ use Slim\Routing\RouteContext;
  */
 final class CorsMiddleware implements MiddlewareInterface
 {
-    //private LoggerInterface $logger;
+    // private LoggerInterface $logger;
 
     /**
      * The constructor.
-     *
-     * @param LoggerFactory $loggerFactory The response factory
      */
-    public function __construct(
-        LoggerFactory $loggerFactory
-    ) {
+    public function __construct()
+    {
         /*$this->logger = $loggerFactory
             ->addFileHandler("coreDebug.log")
             ->createLogger();*/
@@ -40,7 +35,7 @@ final class CorsMiddleware implements MiddlewareInterface
      */
     public function process(
         ServerRequestInterface $request,
-        RequestHandlerInterface $handler
+        RequestHandlerInterface $handler,
     ): ResponseInterface {
         $routeContext = RouteContext::fromRequest($request);
         $routingResults = $routeContext->getRoutingResults();
@@ -48,7 +43,7 @@ final class CorsMiddleware implements MiddlewareInterface
         $requestHeaders = $request->getHeaderLine('Access-Control-Request-Headers');
         $response = $handler->handle($request);
         $response = $response
-            //->withHeader('Access-Control-Allow-Origin', '*')
+            // ->withHeader('Access-Control-Allow-Origin', '*')
             ->withHeader('Access-Control-Allow-Methods', implode(', ', $methods))
             ->withHeader('Access-Control-Allow-Headers', $requestHeaders ?: '*')
             ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
@@ -57,6 +52,7 @@ final class CorsMiddleware implements MiddlewareInterface
             ->withHeader('Access-Control-Allow-Credentials', 'true');
 
         $userAgent = explode(" ", (string)$request->getHeaderLine("User-Agent"));
+
         /*$debugOutput = [
             "uri" => json_encode($request->getUri()->getPath()),
             "browser" => $userAgent[count($userAgent) - 1],

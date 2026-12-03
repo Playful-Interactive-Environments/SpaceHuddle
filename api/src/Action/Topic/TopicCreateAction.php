@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Topic;
 
 use App\Action\Base\ActionTrait;

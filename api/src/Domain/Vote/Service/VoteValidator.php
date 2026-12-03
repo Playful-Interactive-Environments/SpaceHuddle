@@ -29,6 +29,19 @@ class VoteValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return VoteRepository The repository
+     */
+    protected function getRepository(): VoteRepository
+    {
+        if ($this->repository instanceof VoteRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -40,8 +53,8 @@ class VoteValidator
         return $validator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
             ->requirePresence("id", "update", "Required: This field is required");
-            //->notEmptyString("ideaId", "Empty: This field cannot be left empty")
-            //->requirePresence("ideaId", "create", "Required: This field is required");
+        // ->notEmptyString("ideaId", "Empty: This field cannot be left empty")
+        // ->requirePresence("ideaId", "create", "Required: This field is required");
     }
 
     /**
@@ -49,8 +62,8 @@ class VoteValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateCreate(array $data): void
     {
@@ -59,19 +72,19 @@ class VoteValidator
             $this->validationFactory->createValidator()
                 ->notEmptyString("id", "Empty: This field cannot be left empty")
                 ->requirePresence("id", "update", "Required: This field is required")
-                //->notEmptyString("ideaId", "Empty: This field cannot be left empty")
-                //->requirePresence("ideaId", message: "Required: This field is required")
+                // ->notEmptyString("ideaId", "Empty: This field cannot be left empty")
+                // ->requirePresence("ideaId", message: "Required: This field is required")
                 ->notEmptyString("taskId", "Empty: This field cannot be left empty")
                 ->requirePresence("taskId", message: "Required: This field is required")
         );
 
         $taskId = $data["taskId"];
-        $ideaId = array_key_exists("ideaId", $data) ? $data["ideaId"]  : null;
+        $ideaId = array_key_exists("ideaId", $data) ? $data["ideaId"] : null;
 
         $this->validateTaskType($taskId);
         $this->validateTaskState($taskId);
 
-        if ($ideaId && !$this->repository->ideaAgreeWithTask($taskId, $ideaId)) {
+        if ($ideaId && !$this->getRepository()->ideaAgreeWithTask($taskId, $ideaId)) {
             $result = new ValidationResult();
             $result->addError(
                 "ideaId",
@@ -141,12 +154,13 @@ class VoteValidator
 
     /**
      * Validate task type.
+     *
      * @param string $taskId Task Id to be checked.
      * @return void
      */
     private function validateTaskType(string $taskId): void
     {
-        if (!$this->repository->taskHasCorrectTaskType($taskId)) {
+        if (!$this->getRepository()->taskHasCorrectTaskType($taskId)) {
             $result = new ValidationResult();
             $result->addError(
                 "taskId",
@@ -158,12 +172,13 @@ class VoteValidator
 
     /**
      * Validate task state.
+     *
      * @param string $taskId Task Id to be checked.
      * @throws GenericException
      */
     private function validateTaskState(string $taskId): void
     {
-        $task = $this->repository->getParentRepository()->get(["task.id" => $taskId]);
+        $task = $this->getRepository()->getParentRepository()->get(["task.id" => $taskId]);
         if (!isset($task)) {
             $result = new ValidationResult();
             $result->addError("taskId", "NotValid: Task is not active.");
@@ -173,12 +188,13 @@ class VoteValidator
 
     /**
      * Validate voting already done.
+     *
      * @param string $taskId Task Id to be checked.
      * @param string $ideaId Idea Id to be checked.
      */
     private function votingExists(string $taskId, string $ideaId): void
     {
-        if ($this->repository->votingExists($taskId, $ideaId)) {
+        if ($this->getRepository()->votingExists($taskId, $ideaId)) {
             $result = new ValidationResult();
             $result->addError("taskId, ideaId", "NotValid: Voting already done.");
             throw new ValidationException("Please check your input", $result);

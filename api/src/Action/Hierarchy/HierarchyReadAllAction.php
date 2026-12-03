@@ -25,6 +25,21 @@ use Fig\Http\Message\StatusCodeInterface;
  *   @OA\Response(response="404", description="Not Found"),
  *   security={{"api_key": {}}, {"bearerAuth": {}}}
  * )
+ *
+ * @OA\Get(
+ *   path="/task/{taskId}/hierarchies/",
+ *   summary="List of all root ideas (hierarchies without parent) for the task.",
+ *   tags={"Hierarchy"},
+ *   @OA\Parameter(in="path", name="taskId", description="ID of the task", required=true),
+ *   @OA\Response(response="200", description="Success",
+ *     @OA\MediaType(
+ *         mediaType="application/json",
+ *         @OA\Schema(type="array", @OA\Items(ref="#/components/schemas/HierarchyData")),
+ *     )
+ *   ),
+ *   @OA\Response(response="404", description="Not Found"),
+ *   security={{"api_key": {}}, {"bearerAuth": {}}}
+ * )
  */
 class HierarchyReadAllAction
 {

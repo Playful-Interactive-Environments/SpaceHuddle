@@ -16,6 +16,7 @@ final class Transaction implements TransactionInterface
 
     /**
      * Transaction constructor.
+     *
      * @param Connection $connection The database connection
      */
     public function __construct(Connection $connection)

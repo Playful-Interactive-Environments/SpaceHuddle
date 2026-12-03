@@ -9,9 +9,9 @@ use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Base\Service\MailTrait;
 use App\Domain\Session\Repository\SessionRepository;
+use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\User\Data\UserAdminData;
 use App\Domain\User\Data\UserData;
-use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\User\Type\UserRoleType;
 use App\Factory\QueryFactory;
 
@@ -29,34 +29,39 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * The constructor.
+     *
      * @param QueryFactory $queryFactory The query factory
      */
-    public function __construct(QueryFactory $queryFactory,)
+    public function __construct(QueryFactory $queryFactory)
     {
         $this->setUp($queryFactory, "user", UserData::class);
     }
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @throws GenericException
+     * @return string Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
+    public function getAuthorisationRole(?string $id, ?string $detailEntity = null, bool $checkReadRole = false): string
     {
         $authorisation = $this->getAuthorisation();
+
         return SessionRoleType::mapAuthorisationType($authorisation->type);
     }
 
     /**
      * Insert user row.
+     *
      * @param object $data The user data
      * @param bool $insertDependencies If false, ignore insertDependencies function
-     * @return object|null The new user
      * @throws GenericException
+     * @return object|null The new user
      */
-    public function insert(object $data, bool $insertDependencies = true): object|null
+    public function insert(object $data, bool $insertDependencies = true): ?object
     {
         $user = $this->getUserByName($data->username);
         if ($user && !$user->confirmed && $user->invited) {
@@ -65,17 +70,19 @@ final class UserRepository implements RepositoryInterface
                 "password" => self::encryptText($data->password),
                 "language" => $data->language,
                 "invited" => 0,
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ];
+
             return $this->genericUpdate($row);
-        } else {
-            $data->password = self::encryptText($data->password);
-            return $this->genericInsert($data, $insertDependencies);
         }
+        $data->password = self::encryptText($data->password);
+
+        return $this->genericInsert($data, $insertDependencies);
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -103,9 +110,10 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Invite a user to participate in a session.
+     *
      * @param string $username The email that should be invited.
-     * @return string The user ID
      * @throws GenericException
+     * @return string The user ID
      */
     public function inviteUser(string $username): string
     {
@@ -136,50 +144,58 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Get user by username.
+     *
      * @param string $username The username.
-     * @return object|null The user.
      * @throws GenericException
+     * @return object|null The user.
      */
-    public function getUserByName(string $username): object|null
+    public function getUserByName(string $username): ?object
     {
         return $this->get(["username" => $username]);
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
-     * @return array<UserAdminData> The result entity list.
      * @throws GenericException
+     * @return array<UserAdminData> The result entity list.
      */
     public function getAll(string $parentId): array
     {
         $query = $this->queryFactory->newSelect('user_state');
-        $query->select(["*"])->order(["creation_date"]);
+        $query->select(["*"])->orderBy(["creation_date"]);
 
         $rows = $query->execute()->fetchAll("assoc");
         $result = [];
         foreach ($rows as $resultItem) {
             array_push($result, new UserAdminData($resultItem));
         }
+
         return $result;
     }
 
     /**
      * Is Admin.
-     * @return bool Is Admin.
+     *
      * @throws GenericException
+     * @return bool Is Admin.
      */
-    public function isAdmin(): bool {
+    public function isAdmin(): bool
+    {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser()) {
             $userData = $this->get(["id" => $authorisation->id]);
-            return ($userData->role === UserRoleType::ADMIN);
+
+            return is_object($userData) && $userData->role === UserRoleType::ADMIN;
         }
+
         return false;
     }
 
     /**
      * Confirm email address.
+     *
      * @param string $id The userId
      * @throws GenericException
      */
@@ -192,6 +208,7 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Confirm invitation.
+     *
      * @param string $id The userId
      * @param object $data The user data
      * @throws GenericException
@@ -204,7 +221,7 @@ final class UserRepository implements RepositoryInterface
                 "confirmed" => 1,
                 "invited" => 0,
                 "password" => self::encryptText($data->password),
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ]
         )
             ->andWhere(["id" => $id])
@@ -213,74 +230,83 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Update user row.
+     *
      * @param object|array $data The user
-     * @return object|null The updated user.
      * @throws GenericException
+     * @return object|null The updated user.
      */
-    public function update(object|array $data): object|null
+    public function update(object|array $data): ?object
     {
         // Updating the password is another use case
         unset($data->password);
+
         return $this->genericUpdate($data);
     }
 
     /**
      * Update user row.
+     *
      * @param object $data The user
-     * @return object|null The updated user.
      * @throws GenericException
+     * @return object|null The updated user.
      */
-    public function updatePassword(object $data): object|null
+    public function updatePassword(object $data): ?object
     {
         $row = [
             "id" => $data->id,
             "password" => self::encryptText($data->password),
-            "timestamp" => date('Y-m-d H:i:s')
+            "timestamp" => date('Y-m-d H:i:s'),
         ];
+
         return $this->genericUpdate($row);
     }
 
     /**
      * Reset Password for username.
+     *
      * @param string $username The username
      * @param string $password New password
-     * @return object|null The updated user.
      * @throws GenericException
+     * @return object|null The updated user.
      */
-    public function resetPassword(string $username,  string $password): object|null
+    public function resetPassword(string $username, string $password): ?object
     {
         $this->queryFactory->newUpdate(
             "user",
             [
                 "password" => self::encryptText($password),
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ]
         )
             ->andWhere(["username" => $username])
             ->execute();
+
         return $this->getUserByName($username);
     }
 
     /**
      * Confirm email address.
+     *
      * @param string $username The username
-     * @return object|null The updated user.
      * @throws GenericException
+     * @return object|null The updated user.
      */
-    public function confirmEmail(string $username): object|null
+    public function confirmEmail(string $username): ?object
     {
         $this->queryFactory->newUpdate("user", ["confirmed" => 1, "timestamp" => date('Y-m-d H:i:s')])
             ->andWhere(["username" => $username])
             ->execute();
+
         return $this->getUserByName($username);
     }
 
     /**
      * Check user ID.
+     *
      * @param string $username The username.
      * @param bool $checkInvitation Invited user can register them self
-     * @return bool True if exists
      * @throws GenericException
+     * @return bool True if exists
      */
     public function existsUsername(string $username, bool $checkInvitation = false): bool
     {
@@ -288,14 +314,16 @@ final class UserRepository implements RepositoryInterface
         if ($checkInvitation) {
             $condition = [
                 "username" => $username,
-                "(invited != 1 or confirmed = 1)"
+                "(invited != 1 or confirmed = 1)",
             ];
         }
+
         return self::exists($condition);
     }
 
     /**
      * Checks whether the password for the specified user is correct.
+     *
      * @param string $username The username.
      * @param string $password The password
      * @return bool True if password matches.
@@ -307,6 +335,7 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Checks whether the specified user is confirmed.
+     *
      * @param string $username The username.
      * @return bool True if user is confirmed.
      */
@@ -317,9 +346,10 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
-     * @return void
      * @throws GenericException
+     * @return void
      */
     protected function deleteDependencies(string $id): void
     {
@@ -327,26 +357,24 @@ final class UserRepository implements RepositoryInterface
         $query->select(["session_id"]);
         $query->andWhere([
             "user_id" => $id,
-            "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)]
+            "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)],
         ]);
 
         $result = $query->execute()->fetchAll("assoc");
-        if (is_array($result)) {
-            $session = new SessionRepository($this->queryFactory);
-            foreach ($result as $resultItem) {
-                $sessionId = $resultItem["session_id"];
+        $session = new SessionRepository($this->queryFactory);
+        foreach ($result as $resultItem) {
+            $sessionId = $resultItem["session_id"];
 
-                $query = $this->queryFactory->newSelect("session_role");
-                $query->select(["session_id"]);
-                $query->andWhere([
-                    "session_id" => $sessionId,
-                    "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)]
-                ]);
-                $itemCount = $query->execute()->rowCount();
+            $query = $this->queryFactory->newSelect("session_role");
+            $query->select(["session_id"]);
+            $query->andWhere([
+                "session_id" => $sessionId,
+                "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)],
+            ]);
+            $itemCount = $query->execute()->rowCount();
 
-                if ($itemCount === 1) {
-                    $session->deleteById($sessionId);
-                }
+            if ($itemCount === 1) {
+                $session->deleteById($sessionId);
             }
         }
 
@@ -361,16 +389,17 @@ final class UserRepository implements RepositoryInterface
 
     /**
      * Update entity row.
+     *
      * @param string|null $language The preferred language
      * @return object|null The result entity.
      */
-    public function updateLanguage(string|null $language = null): ?object
+    public function updateLanguage(?string $language = null): ?object
     {
         $authorisation = $this->getAuthorisation();
         if ($authorisation->isUser()) {
             $data = [
                 "language" => $language ?? null,
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ];
 
             $this->queryFactory->newUpdate($this->getEntityName(), $data)
@@ -379,12 +408,13 @@ final class UserRepository implements RepositoryInterface
 
             return $this->getById($authorisation->id);
         }
+
         return null;
     }
 
-
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

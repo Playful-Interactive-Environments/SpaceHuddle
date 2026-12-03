@@ -275,7 +275,7 @@ export default class Participant extends Vue {
       (this as any).$t,
       [],
       '',
-      this.task ? this.task.parameter.input.length : 1
+      this.task ? this.task.input.length : 1
     );
     this.allIdeas = [...ideas];
     this.ideaPointer = ideas.length;

@@ -8,8 +8,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * JWT Auth middleware.
@@ -25,19 +23,17 @@ final class JwtAuthMiddleware implements MiddlewareInterface
      */
     private ResponseFactoryInterface $responseFactory;
 
-    //private LoggerInterface $errorLogger;
+    // private LoggerInterface $errorLogger;
 
     /**
      * The constructor.
      *
      * @param JwtAuth $jwtAuth The JWT auth
      * @param ResponseFactoryInterface $responseFactory The response factory
-     * @param LoggerFactory $loggerFactory The response factory
      */
     public function __construct(
         JwtAuth $jwtAuth,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
     ) {
         $this->jwtAuth = $jwtAuth;
         $this->responseFactory = $responseFactory;
@@ -56,7 +52,7 @@ final class JwtAuthMiddleware implements MiddlewareInterface
      */
     public function process(
         ServerRequestInterface $request,
-        RequestHandlerInterface $handler
+        RequestHandlerInterface $handler,
     ): ResponseInterface {
         $action = $request->getMethod();
         if ($action == "OPTIONS") {
@@ -73,9 +69,10 @@ final class JwtAuthMiddleware implements MiddlewareInterface
             $this->errorLogger && $this->errorLogger->info(json_encode($debugOutput));*/
             return $this->responseFactory->createResponse()
                 ->withHeader("Content-Type", "application/json")
-                //->withHeader('Access-Control-Allow-Origin', '*')
+                // ->withHeader('Access-Control-Allow-Origin', '*')
                 ->withStatus(401, "Unauthorized");
         }
+
         return $handler->handle($request);
     }
 }

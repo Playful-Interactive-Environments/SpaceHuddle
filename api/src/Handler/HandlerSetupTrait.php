@@ -8,7 +8,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Setup for default error handling
+ * Setup for default error handling.
  */
 trait HandlerSetupTrait
 {
@@ -16,7 +16,7 @@ trait HandlerSetupTrait
 
     private ResponseFactoryInterface $responseFactory;
 
-    //private LoggerInterface $logger;
+    // private LoggerInterface $logger;
 
     /**
      * The constructor.
@@ -28,7 +28,7 @@ trait HandlerSetupTrait
     public function __construct(
         Responder $responder,
         ResponseFactoryInterface $responseFactory,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->responder = $responder;
         $this->responseFactory = $responseFactory;

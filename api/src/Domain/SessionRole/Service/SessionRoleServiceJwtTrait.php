@@ -27,7 +27,7 @@ trait SessionRoleServiceJwtTrait
         SessionRoleValidator $validator,
         TransactionInterface $transaction,
         LoggerFactory $loggerFactory,
-        JwtAuth $jwtAuth
+        JwtAuth $jwtAuth,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

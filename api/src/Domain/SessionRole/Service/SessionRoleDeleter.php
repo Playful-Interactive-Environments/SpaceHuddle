@@ -17,6 +17,7 @@ class SessionRoleDeleter
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -31,11 +32,11 @@ class SessionRoleDeleter
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $email = $data["username"];
         $sessionName = $this->repository->getSessionName($data["sessionId"]);
@@ -43,7 +44,7 @@ class SessionRoleDeleter
 
         $result = (object)[
             "state" => "Success",
-            "message" => "Session role was successfully deleted."
+            "message" => "Session role was successfully deleted.",
         ];
 
         $this->sendMail(
@@ -51,6 +52,7 @@ class SessionRoleDeleter
             "You have been removed as co-moderator for the session $sessionName on #application",
             ""
         );
+
         return $result;
     }
 }

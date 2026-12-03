@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a question.
+ *
  * @OA\Schema(description="room description")
  */
 class QuestionData
 {
     /**
      * The question ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class QuestionData
 
     /**
      * Title of the question.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -27,6 +30,7 @@ class QuestionData
 
     /**
      * The task ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -34,6 +38,7 @@ class QuestionData
 
     /**
      * Description of the question.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -41,6 +46,7 @@ class QuestionData
 
     /**
      * Hint for the question.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class QuestionData
 
     /**
      * Explanation of the question.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -55,6 +62,7 @@ class QuestionData
 
     /**
      * has the question an image?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -62,6 +70,7 @@ class QuestionData
 
     /**
      * Type of the question.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/QuestionType")
      */
@@ -69,6 +78,7 @@ class QuestionData
 
     /**
      * Has the question a correct answer?
+     *
      * @var bool
      * @OA\Property()
      */
@@ -76,6 +86,7 @@ class QuestionData
 
     /**
      * Correct answer of the question.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -83,6 +94,7 @@ class QuestionData
 
     /**
      * Is the question a dependent from another question?
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -90,6 +102,7 @@ class QuestionData
 
     /**
      * Which answer of the dependence question is needed to show this question?
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -97,6 +110,7 @@ class QuestionData
 
     /**
      * Has the question a minimum value?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -104,6 +118,7 @@ class QuestionData
 
     /**
      * Has the question a maximum value?
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -111,13 +126,15 @@ class QuestionData
 
     /**
      * How many points the question is worth?
+     *
      * @var int|null
      * @OA\Property()
      */
     public ?int $points;
 
     /**
-     * Planned question order
+     * Planned question order.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -125,13 +142,15 @@ class QuestionData
 
     /**
      * Additional question data.
+     *
      * @var object|null
-     * @OAProperty(type="object", format="json")
+     * @OA\Property(type="object", format="json")
      */
     public ?object $parameter;
 
     /**
      * Possible answers for the question.
+     *
      * @var array<AnswerData>
      * @OA\Property(
      *        type="array",
@@ -142,6 +161,11 @@ class QuestionData
      */
     public array $answers = [];
 
+    /**
+     * The constructor.
+     *
+     * @param array $data The data
+     */
     public function __construct(array $data = [])
     {
         $reader = new ArrayReader($data);

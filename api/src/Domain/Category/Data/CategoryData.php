@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a category.
+ *
  * @OA\Schema(description="category description")
  */
 class CategoryData extends IdeaAbstract
 {
     /**
      * Time of group storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -20,6 +22,7 @@ class CategoryData extends IdeaAbstract
 
     /**
      * Creates a new idea.
+     *
      * @param array $data Idea data.
      */
     public function __construct(array $data = [])

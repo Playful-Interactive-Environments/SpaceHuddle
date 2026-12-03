@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Domain\Base\Repository;
 
 /**
@@ -10,9 +9,10 @@ trait CheckTrait
 {
     /**
      * Check entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND
-     * @return bool True if exists
      * @throws GenericException
+     * @return bool True if exists
      */
     public function exists(array $conditions = []): bool
     {
@@ -25,9 +25,10 @@ trait CheckTrait
 
     /**
      * Check entity ID.
+     *
      * @param string $id The entity ID.
-     * @return bool True if exists
      * @throws GenericException
+     * @return bool True if exists
      */
     public function existsId(string $id): bool
     {

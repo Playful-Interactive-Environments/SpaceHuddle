@@ -67,7 +67,7 @@ import * as themeColors from '@/utils/themeColors';
 import { Bar } from 'vue-chartjs';
 import { ChartData } from 'chart.js/dist/types';
 import * as cashService from '@/services/cash-service';
-import * as taskParticipantService from '@/services/task-participant-service';
+import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import { PlayerType } from '@/modules/information/brainhex/types/PlayerType';
@@ -109,7 +109,7 @@ export default class ModuleStatistic extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     cashService.deregisterAllGet(this.updateState);
-    taskParticipantService.registerGetList(
+    quizService.registerGetCountedTaskStates(
       this.taskId,
       this.updateState,
       EndpointAuthorisationType.MODERATOR,

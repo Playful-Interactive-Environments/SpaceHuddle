@@ -1,4 +1,4 @@
-import { Idea } from '@/types/api/Idea';
+import { Level } from '@/types/api/Level';
 import * as placeable from '@/types/game/Placeable';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -25,7 +25,7 @@ export function getSettingsForLevelType(
 
 export function getTypeForLevel(
   gameConfig: placeable.PlaceableConfig,
-  level: Idea
+  level: Level
 ): string {
   return level.parameter.type
     ? level.parameter.type
@@ -34,7 +34,7 @@ export function getTypeForLevel(
 
 export function getItemsForLevel(
   gameConfig: placeable.PlaceableConfig,
-  level: Idea
+  level: Level
 ): placeable.PlaceableBase[] {
   const items = level.parameter.items
     ? (level.parameter.items as placeable.PlaceableBase[])
@@ -50,7 +50,7 @@ export function getItemsForLevel(
 
 export function getSettingsForLevel(
   gameConfig: placeable.PlaceableConfig,
-  level: Idea
+  level: Level
 ): any {
   return getSettingsForLevelType(
     gameConfig,
@@ -60,7 +60,7 @@ export function getSettingsForLevel(
 
 export function getConfigForLevel(
   gameConfig: placeable.PlaceableConfig,
-  level: Idea
+  level: Level
 ): any {
   return gameConfig[getTypeForLevel(gameConfig, level)];
 }

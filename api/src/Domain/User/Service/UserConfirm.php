@@ -15,9 +15,10 @@ final class UserConfirm
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
-     * @return void
      * @throws GenericException
+     * @return void
      */
     protected function serviceValidation(array $data): void
     {
@@ -25,9 +26,9 @@ final class UserConfirm
         $token = $data["token"];
         $this->jwtAuth->validateToken($token);
         $tokenData = $this->jwtAuth->createParsedToken($token);
-        $email =  $tokenData->claims()->get("username");
+        $email = $tokenData->claims()->get("username");
         $this->validator->validateUsernameExists($email);
-        $action =  $tokenData->claims()->get("action");
+        $action = $tokenData->claims()->get("action");
         $this->validator->validateTokenAction($action, "confirm");
     }
 
@@ -36,20 +37,20 @@ final class UserConfirm
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return object Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): object {
         $token = $data["token"];
         $tokenData = $this->jwtAuth->createParsedToken($token);
-        $email =  $tokenData->claims()->get("username");
+        $email = $tokenData->claims()->get("username");
         $this->repository->confirmEmail($email);
 
         return (object)[
             "state" => "Success",
-            "message" => "The email was successfully confirmed."
+            "message" => "The email was successfully confirmed.",
         ];
     }
 }

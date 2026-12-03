@@ -92,7 +92,7 @@ import ValidationForm, {
 } from '@/components/shared/molecules/ValidationForm.vue';
 import FromSubmitItem from '@/components/shared/molecules/FromSubmitItem.vue';
 import { Idea } from '@/types/api/Idea';
-import { Category } from '@/types/api/Category';
+import { Category, getCategoryColor } from '@/types/api/Category';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
 import * as themeColors from '@/utils/themeColors';
@@ -150,8 +150,8 @@ export default class CategorySettings extends Vue {
     this.formData.image = category.image;
     this.formData.link = category.link;
     this.formData.order = category.order;
-    if (category.parameter && category.parameter.color)
-      this.formData.color = category.parameter.color;
+    const color = getCategoryColor(category);
+    if (color) this.formData.color = color;
   }
 
   deregisterAll(): void {
@@ -187,7 +187,7 @@ export default class CategorySettings extends Vue {
             description: this.formData.description,
             image: this.formData.image,
             link: this.formData.link,
-            parameter: { color: this.formData.color },
+            color: this.formData.color,
             order: this.order,
           })
           .then(
@@ -217,7 +217,7 @@ export default class CategorySettings extends Vue {
           description: this.formData.description,
           image: this.formData.image,
           link: this.formData.link,
-          parameter: { color: this.formData.color },
+          color: this.formData.color,
           order: this.formData.order,
         })
         .then(

@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action09Vote;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Vote\VoteUpdateAction
  */
 class Vote05UpdateActionTest extends TestCase
 {
@@ -44,7 +42,7 @@ class Vote05UpdateActionTest extends TestCase
             "/vote/",
             [
                 "id" => $this->voteId,
-                "detailRating" => 2.8
+                "detailRating" => 2.8,
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -67,7 +65,7 @@ class Vote05UpdateActionTest extends TestCase
             "/vote/",
             [
                 "id" => "xxx",
-                "description" => null
+                "description" => null,
             ]
         );
         $request = $this->withJwtAuth($request);

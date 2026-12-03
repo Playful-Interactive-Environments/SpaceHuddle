@@ -1,17 +1,14 @@
 <?php
 
-
 namespace App\Test\TestCase\Action\Action02Session;
 
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Session\SessionCreateAction
  */
 class Session03GetSingleActionTest extends TestCase
 {

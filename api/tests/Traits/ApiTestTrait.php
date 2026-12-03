@@ -10,6 +10,7 @@ trait ApiTestTrait
 {
     /**
      * Execute a JSON request.
+     *
      * @param string $method HTTP method
      * @param string $url Url (without base path)
      * @param array<string, mixed>|null $body JSON body
@@ -23,11 +24,13 @@ trait ApiTestTrait
             $request = $request->withHeader("Authorization", "Bearer $token");
         }
         $response = $this->app->handle($request);
+
         return [$response->getStatusCode(), json_decode((string)$response->getBody())];
     }
 
     /**
      * Token of the moderator (owner of the test session).
+     *
      * @return string JWT
      */
     protected function moderatorToken(): string
@@ -37,6 +40,7 @@ trait ApiTestTrait
 
     /**
      * Connect a new participant to the test session.
+     *
      * @return array{token: string, id: string} JWT and participant id
      */
     protected function newParticipant(): array
@@ -47,11 +51,13 @@ trait ApiTestTrait
             ["sessionKey" => $this->getFirstSessionKey(), "ip" => "localhost"]
         );
         $this->assertSame(202, $status, "participant connect failed");
+
         return ["token" => $json->token->accessToken, "id" => $json->participant->id];
     }
 
     /**
      * Create a task in the test topic (as moderator).
+     *
      * @param string $taskType Task type
      * @param array<string, mixed> $data Additional task data
      * @return string Task id
@@ -66,11 +72,13 @@ trait ApiTestTrait
             $this->moderatorToken()
         );
         $this->assertSame(201, $status, "task create failed: " . json_encode($json));
+
         return $json->id;
     }
 
     /**
      * Read a single value from the database.
+     *
      * @param string $sql SQL with ? placeholders
      * @param array<int, mixed> $parameter Values
      * @return mixed The first column of the first row
@@ -79,6 +87,7 @@ trait ApiTestTrait
     {
         $statement = $this->getConnection()->prepare($sql);
         $statement->execute($parameter);
+
         return $statement->fetchColumn();
     }
 }

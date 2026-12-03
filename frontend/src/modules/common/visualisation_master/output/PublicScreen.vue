@@ -127,6 +127,7 @@ import { Options, Vue } from 'vue-class-component';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import * as ideaService from '@/services/idea-service';
 import * as quizService from '@/services/quiz-service';
+import { Question } from '@/modules/information/quiz/types/Question';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import IdeaSortOrder, {
@@ -207,72 +208,40 @@ export default class PublicScreen extends Vue {
       EndpointAuthorisationType.PARTICIPANT,
       2 * 60
     );
-    if (
-      this.task &&
-      (this.task.taskType === 'BRAINSTORMING' ||
-        this.task.taskType === 'INFORMATION')
-    ) {
-      (quizService.isQuizTask(this.task)
-        ? quizService
-        : ideaService
-      ).registerGetIdeasForTask(
-        this.taskId,
-        this.task ? this.task.parameter.orderType : IdeaSortOrder.TIMESTAMP,
-        null,
-        this.updateIdeas,
-        this.authHeaderTyp,
-        10
-      );
-    } else if (this.task && this.task.taskType === 'VOTING') {
-      this.voteCashEntry = votingService.registerGetResult(
-        this.taskId,
-        this.updateVotes,
-        EndpointAuthorisationType.MODERATOR,
-        5
-      );
-    } else if (
-      this.task &&
-      (this.task.taskType === 'CATEGORISATION' ||
-        this.task.taskType === 'SELECTION')
-    ) {
-      this.outputCash = viewService.registerGetInputIdeas(
-        this.taskId,
-        IdeaSortOrderHierarchy,
-        this.taskId,
-        this.updateCategorisedIdeas,
-        EndpointAuthorisationType.MODERATOR,
-        10,
-        'categorised::'
-      );
-      if (this.task.taskType === 'CATEGORISATION') {
-        this.categoryCash = categorisationService.registerGetCategoriesForTask(
-          this.taskId,
-          this.updateCategories,
-          EndpointAuthorisationType.MODERATOR,
-          20
-        );
-      }
-    }
+    this.loadContent();
   }
 
   @Watch('currentVisModule', { immediate: true })
   onCurrentVisModuleChanged(): void {
+    this.loadContent();
+  }
+
+  /**
+   * Load the content of the task depending on its type.
+   */
+  loadContent(): void {
     if (
       this.task &&
       (this.task.taskType === 'BRAINSTORMING' ||
         this.task.taskType === 'INFORMATION')
     ) {
-      (quizService.isQuizTask(this.task)
-        ? quizService
-        : ideaService
-      ).registerGetIdeasForTask(
-        this.taskId,
-        this.task ? this.task.parameter.orderType : IdeaSortOrder.TIMESTAMP,
-        null,
-        this.updateIdeas,
-        this.authHeaderTyp,
-        10
-      );
+      if (quizService.isQuizTask(this.task)) {
+        quizService.registerGetQuestions(
+          this.taskId,
+          this.updateQuestions,
+          this.authHeaderTyp,
+          10
+        );
+      } else {
+        ideaService.registerGetIdeasForTask(
+          this.taskId,
+          this.task.parameter.orderType ?? IdeaSortOrder.TIMESTAMP,
+          null,
+          this.updateIdeas,
+          this.authHeaderTyp,
+          10
+        );
+      }
     } else if (this.task && this.task.taskType === 'VOTING') {
       this.voteCashEntry = votingService.registerGetResult(
         this.taskId,
@@ -329,6 +298,26 @@ export default class PublicScreen extends Vue {
     );
   }
 
+  /**
+   * Quiz tasks store questions instead of ideas: show the questions as cards.
+   */
+  updateQuestions(questions: Question[]): void {
+    this.updateIdeas(
+      questions.map(
+        (question) =>
+          ({
+            id: question.id ?? '',
+            keywords: question.title,
+            description: question.description ?? '',
+            image: question.image ?? null,
+            link: question.link ?? null,
+            order: question.order,
+            parameter: {},
+          } as Idea)
+      )
+    );
+  }
+
   updateIdeas(ideas: Idea[]): void {
     this.allIdeas = ideas;
     if (this.task && this.task.parameter.stateFilter) {
@@ -336,7 +325,7 @@ export default class PublicScreen extends Vue {
         this.task?.parameter.stateFilter.includes(d.state)
       );
     }
-    this.ideas = ideas.filter((d) => !d.parameter.questionType);
+    this.ideas = ideas;
   }
 
   updateVotes(votes: VoteResult[]): void {
@@ -364,6 +353,7 @@ export default class PublicScreen extends Vue {
 
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateQuestions);
     cashService.deregisterAllGet(this.updateTask);
     cashService.deregisterAllGet(this.updateVotes);
   }

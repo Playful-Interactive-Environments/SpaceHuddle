@@ -5,7 +5,7 @@ namespace App\Domain\Task\Service;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Service to read all tasks for one topic
+ * Service to read all tasks for one topic.
  */
 class TaskReaderDependent
 {
@@ -20,7 +20,7 @@ class TaskReaderDependent
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $id = $data["id"];
 

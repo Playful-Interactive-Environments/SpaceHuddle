@@ -8,12 +8,14 @@ use Selective\ArrayReader\ArrayReader;
 /**
  * Task view of the participant tracking (rows of level_trace of all levels of a task).
  * A run (iteration) has step = null, a step belongs to the run with the same iteration number.
+ *
  * @OA\Schema(description="tracking of a participant for a task (run or step)")
  */
 class TaskTraceData
 {
     /**
      * The trace id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -21,6 +23,7 @@ class TaskTraceData
 
     /**
      * Number of the run.
+     *
      * @var int
      * @OA\Property()
      */
@@ -28,6 +31,7 @@ class TaskTraceData
 
     /**
      * Number of the step within the run; null for the run itself.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -35,6 +39,7 @@ class TaskTraceData
 
     /**
      * Referenced idea, question or designed level (game level, project, question ...).
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -42,6 +47,7 @@ class TaskTraceData
 
     /**
      * Level in which the trace is stored.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -49,6 +55,7 @@ class TaskTraceData
 
     /**
      * Participant of the trace.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -56,6 +63,7 @@ class TaskTraceData
 
     /**
      * State: IN_PROGRESS, WIN, LOOS, PARTICIPATED (run) resp. CORRECT, WRONG, NEUTRAL (step).
+     *
      * @var string
      * @OA\Property()
      */
@@ -63,6 +71,7 @@ class TaskTraceData
 
     /**
      * Module specific tracking data (incl. gameplayResult).
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -70,6 +79,7 @@ class TaskTraceData
 
     /**
      * Avatar of the participant.
+     *
      * @var AvatarData|null
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
@@ -77,6 +87,7 @@ class TaskTraceData
 
     /**
      * Last modification.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -84,6 +95,7 @@ class TaskTraceData
 
     /**
      * Creates a new TaskTraceData.
+     *
      * @param array<string, mixed> $data The database row (level_trace.* and level_type)
      */
     public function __construct(array $data = [])

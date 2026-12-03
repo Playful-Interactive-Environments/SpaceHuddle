@@ -9,6 +9,7 @@ use Fig\Http\Message\StatusCodeInterface;
 
 /**
  * Action for updating a session.
+ *
  * @OA\Put(
  *   path="/session/",
  *   summary="Update a session.",

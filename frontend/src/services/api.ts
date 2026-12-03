@@ -225,6 +225,17 @@ export async function apiExecuteDelete<T = any>(
   return false;
 }
 
+/**
+ * Execute a delete request without confirmation dialog and return the response body.
+ */
+export async function apiExecuteDeleteResult<T = any>(
+  url: string,
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): Promise<T> {
+  const { data: result } = await getApiEndpoint(authHeaderType).delete<T>(url);
+  return result;
+}
+
 export const deleteConfirmDialog = async (
   confirmCheck = true
 ): Promise<boolean> => {

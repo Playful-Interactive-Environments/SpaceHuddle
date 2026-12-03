@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\User\UserLoginAction
  */
 class Participant02ReconnectActionTest extends TestCase
 {
@@ -26,7 +24,8 @@ class Participant02ReconnectActionTest extends TestCase
      *
      * @return void
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         $this->setUpAppTrait();
         $this->browserKey = $this->getFirstBrowserKey();
     }

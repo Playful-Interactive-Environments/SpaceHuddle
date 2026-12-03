@@ -9,6 +9,7 @@ final class TestState
 {
     /**
      * Connect responses of the test participants (key: session key + ip).
+     *
      * @var array<string, object>
      */
     public static array $participantAccess = [];

@@ -2,16 +2,15 @@
 
 namespace App\Domain\IdeaTag\Repository;
 
-use DomainException;
-use App\Domain\Idea\Repository\IdeaRepository;
-use Cake\Database\Query;
 use App\Data\AuthorisationData;
 use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
+use App\Domain\Idea\Repository\IdeaRepository;
 use App\Domain\IdeaTag\Data\IdeaTagData;
 use App\Factory\QueryFactory;
+use Cake\Database\Query\SelectQuery;
 
 /**
  * Repository.
@@ -38,6 +37,7 @@ class IdeaTagRepository implements RepositoryInterface
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
@@ -46,30 +46,32 @@ class IdeaTagRepository implements RepositoryInterface
         $authorisation_conditions = [];
         if ($authorisation->isParticipant()) {
             $authorisation_conditions = [
-                "idea_tag.participant_id" => $authorisation->id
+                "idea_tag.participant_id" => $authorisation->id,
             ];
         }
+
         return $authorisation_conditions;
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
-     * @param string|null $refId The referenced taskId for sorting by categories.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
-    protected function getQuery(array $conditions = [], array $sortConditions = []): Query
+    protected function getQuery(array $conditions = [], array $sortConditions = []): SelectQuery
     {
         return $this->getAuthorisationQuery($conditions, $sortConditions);
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
-     * @return ModificationData Modification Data
      * @throws GenericException
+     * @return ModificationData Modification Data
      */
     public function lastModificationByConditions(array $conditions = []): ModificationData
     {
@@ -78,6 +80,7 @@ class IdeaTagRepository implements RepositoryInterface
 
     /**
      * Checks if the voting is already done.
+     *
      * @param string $ideaId Idea Id to be checked.
      * @param string $tag Tag to be checked.
      * @return bool If true, the vote exists.
@@ -87,7 +90,7 @@ class IdeaTagRepository implements RepositoryInterface
         $authorisation = $this->getAuthorisation();
         $conditions = [
             "idea_id" => $ideaId,
-            "name" => $tag
+            "name" => $tag,
         ];
         $participantId = $this->getActingParticipantIdForIdea($ideaId);
         if ($participantId) {
@@ -98,16 +101,19 @@ class IdeaTagRepository implements RepositoryInterface
         $query->select(["id"])
             ->andWhere($conditions);
 
-        return ($query->execute()->rowCount() >= 1);
+        return $query->execute()->rowCount() >= 1;
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
+     * @param bool $insertDependencies
      * @return array<string, mixed> The array
      */
     /**
      * Insert a tag for the acting participant (participant or moderator participant).
+     *
      * @param object $data The tag data
      * @param bool $insertDependencies Not used
      * @return object|null The new tag
@@ -116,18 +122,20 @@ class IdeaTagRepository implements RepositoryInterface
     {
         $participantId = $this->getActingParticipantIdForIdea($data->ideaId ?? null);
         if (!$participantId) {
-            throw new DomainException("No participant for the tag found.");
+            throw new \DomainException("No participant for the tag found.");
         }
         $data->participantId = $participantId;
         $data->id = uuid_create();
         $usedKeys = array_values($this->translateKeys((array)$data));
         $row = $this->unsetUnused($this->formatDatabaseInput($data), $usedKeys);
         $this->queryFactory->newInsert($this->getEntityName(), $row)->execute();
+
         return $this->getById($data->id);
     }
 
     /**
      * Acting participant in the session of an idea.
+     *
      * @param string|null $ideaId Idea id
      * @return string|null Participant id
      */
@@ -135,9 +143,17 @@ class IdeaTagRepository implements RepositoryInterface
     {
         $taskId = $ideaId ? $this->queryFactory->newSelect("idea")->select(["task_id"])
             ->andWhere(["id" => $ideaId])->execute()->fetchColumn(0) : null;
+
         return $taskId ? $this->getActingParticipantIdForTask($taskId) : null;
     }
 
+    /**
+     * Convert the entity data into the database format.
+     *
+     * @param object $data The entity data
+     *
+     * @return array The database row
+     */
     protected function formatDatabaseInput(object $data): array
     {
         return [
@@ -145,7 +161,7 @@ class IdeaTagRepository implements RepositoryInterface
             "idea_id" => $data->ideaId ?? null,
             "participant_id" => $data->participantId ?? null,
             "type" => $data->type ?? null,
-            "name" => $data->name ?? null
+            "name" => $data->name ?? null,
         ];
     }
 }

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Domain\Base\Repository;
 
 /**
@@ -10,6 +9,7 @@ trait InsertTrait
 {
     /**
      * Insert entity row.
+     *
      * @param object $data The data to be inserted
      * @param bool $insertDependencies If false, ignore insertDependencies function
      * @return object|null The new created entity
@@ -34,6 +34,7 @@ trait InsertTrait
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -44,6 +45,7 @@ trait InsertTrait
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

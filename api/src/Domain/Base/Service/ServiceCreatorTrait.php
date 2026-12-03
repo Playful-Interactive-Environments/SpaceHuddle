@@ -4,7 +4,6 @@ namespace App\Domain\Base\Service;
 
 /**
  * Description of the common insert service functionality.
- * @package App\Domain\Base\Service
  */
 trait ServiceCreatorTrait
 {
@@ -12,6 +11,7 @@ trait ServiceCreatorTrait
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -29,7 +29,7 @@ trait ServiceCreatorTrait
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         // Insert entity and get new ID
         return $this->repository->insert((object)$data);

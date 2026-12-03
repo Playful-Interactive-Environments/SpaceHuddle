@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a view.
+ *
  * @OA\Schema(description="view description")
  */
 class ViewData
 {
     /**
      * type of the view.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class ViewData
 
     /**
      * detail type of the view.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class ViewData
 
     /**
      * ID of the view.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -33,6 +37,7 @@ class ViewData
 
     /**
      * Connected Task ID of the view.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -40,6 +45,7 @@ class ViewData
 
     /**
      * name of the view.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class ViewData
 
     /**
      * name of the topic.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -54,6 +61,7 @@ class ViewData
 
     /**
      * ID of the topic.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -61,6 +69,7 @@ class ViewData
 
     /**
      * name of the view.
+     *
      * @var array<string>
      * @OA\Property(
      *       type="array",
@@ -73,6 +82,7 @@ class ViewData
 
     /**
      * Creates a new view.
+     *
      * @param array $data View data.
      */
     public function __construct(array $data = [])

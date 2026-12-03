@@ -6,6 +6,7 @@ use App\Data\AuthorisationType;
 
 /**
  * Permission roles for the session.
+ *
  * @OA\Schema(
  *   description="Permission roles for the session",
  *   type="string",
@@ -41,6 +42,7 @@ class SessionRoleType
 
     /**
      * Map a user role based on the given token to the default role permission for the given session.
+     *
      * @param string $authorisationRoleType User role based on the given token.
      * @return string Default permission roles for the session.
      */
@@ -55,6 +57,7 @@ class SessionRoleType
         if (strtoupper($authorisationRoleType) === strtoupper(AuthorisationType::NONE)) {
             return strtoupper(self::ANONYMOUS);
         }
+
         return strtoupper(self::UNKNOWN);
     }
 }

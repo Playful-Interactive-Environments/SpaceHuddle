@@ -18,6 +18,7 @@ final class UserLogin
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -31,12 +32,12 @@ final class UserLogin
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return object Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): object {
         // Insert user and get new user ID
         $result = $this->repository->getUserByName($data["username"]);
 
@@ -45,7 +46,7 @@ final class UserLogin
                 "action" => "login",
                 "userId" => $result->id,
                 "username" => $result->username,
-                "role" => $result->role
+                "role" => $result->role,
             ]
         );
 
@@ -54,7 +55,7 @@ final class UserLogin
             "accessToken" => $jwt,
             "tokenType" => "Bearer",
             "expiresIn" => $this->jwtAuth->getLifetime(),
-            "language" => $result->language
+            "language" => $result->language,
         ]);
     }
 }

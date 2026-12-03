@@ -31,6 +31,19 @@ class IdeaValidator
     }
 
     /**
+     * Get the typed repository.
+     *
+     * @return IdeaRepository The repository
+     */
+    protected function getRepository(): IdeaRepository
+    {
+        if ($this->repository instanceof IdeaRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
@@ -48,7 +61,7 @@ class IdeaValidator
                 "rule" => function ($value) {
                     return self::isTypeOption($value, IdeaState::class);
                 },
-                "message" => "Type: Wrong idea state."
+                "message" => "Type: Wrong idea state.",
             ]);
     }
 
@@ -57,8 +70,8 @@ class IdeaValidator
      *
      * @param array<string, mixed> $data The data
      *
-     * @return void
      * @throws GenericException
+     * @return void
      */
     public function validateCreate(array $data): void
     {
@@ -66,7 +79,7 @@ class IdeaValidator
             $data
         );
 
-        if (array_key_exists("taskId", $data)){
+        if (array_key_exists("taskId", $data)) {
             $taskId = $data["taskId"];
             $this->validateTaskType($taskId);
             $this->validateTaskState($taskId);
@@ -93,12 +106,14 @@ class IdeaValidator
                     "rule" => function ($value) {
                         $valueList = IdeaRepository::convertToList($value);
                         foreach ($valueList as $value) {
-                            if (!self::isTypeOption($value, IdeaSortOrder::class))
+                            if (!self::isTypeOption($value, IdeaSortOrder::class)) {
                                 return false;
+                            }
                         }
+
                         return true;
                     },
-                    "message" => "Type: Wrong sort order."
+                    "message" => "Type: Wrong sort order.",
                 ])
         );
 
@@ -108,12 +123,13 @@ class IdeaValidator
 
     /**
      * Validate task type.
+     *
      * @param string $taskId Task Id to be checked.
      * @return void
      */
     private function validateTaskType(string $taskId): void
     {
-        if (!$this->repository->taskHasCorrectTaskType($taskId)) {
+        if (!$this->getRepository()->taskHasCorrectTaskType($taskId)) {
             $result = new ValidationResult();
             $result->addError(
                 "taskId",
@@ -125,12 +141,13 @@ class IdeaValidator
 
     /**
      * Validate task state.
+     *
      * @param string $taskId Task Id to be checked.
      * @throws GenericException
      */
     private function validateTaskState(string $taskId): void
     {
-        $task = $this->repository->getParentRepository()->get(["task.id" => $taskId]);
+        $task = $this->getRepository()->getParentRepository()->get(["task.id" => $taskId]);
         if (!isset($task)) {
             $result = new ValidationResult();
             $result->addError("taskId", "NotValid: Task is not active.");
@@ -140,12 +157,13 @@ class IdeaValidator
 
     /**
      * Validate if the user has already submitted the idea.
+     *
      * @param array $data The data to be inserted
      * @return void
      */
     private function validateIdeeExists(array $data): void
     {
-        if (!$this->repository->isNew((object)$data)) {
+        if (!$this->getRepository()->isNew((object)$data)) {
             $result = new ValidationResult();
             $result->addError(
                 "idea",

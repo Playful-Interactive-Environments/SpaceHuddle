@@ -192,7 +192,7 @@ export default class ParticipantJoin extends Vue {
         );
         // API v2: the preferred language is a column (language) instead of parameter.locale
         const locale =
-          (participantData.participant as any).language ||
+          participantData.participant.language ||
           participantData.participant.parameter?.locale;
         if (locale) {
           authService.setLocale(locale);

@@ -2,7 +2,6 @@
 
 namespace App\Domain\User\Service;
 
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\BaseManipulationServiceTrait;
 
 /**
@@ -18,16 +17,16 @@ final class UserUpdaterLanguage
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
+     * @return object Repository answer.
      */
     protected function serviceExecution(
-        array $data
-    ): array|object|null {
+        array $data,
+    ): object {
         $this->repository->updateLanguage($data["language"]);
 
         return (object)[
             "state" => "Success",
-            "message" => "The language has successfully updated."
+            "message" => "The language has successfully updated.",
         ];
     }
 }

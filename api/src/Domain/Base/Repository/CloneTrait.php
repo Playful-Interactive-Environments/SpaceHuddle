@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Domain\Base\Repository;
 
 /**
@@ -10,17 +9,18 @@ trait CloneTrait
 {
     /**
      * Clone entity row.
+     *
      * @param string $oldId Old table primary key
-     * @param string | null $newParentId New parent key value to be inserted
+     * @param string|null $newParentId New parent key value to be inserted
      * @param bool $cloneDependencies If false, ignore cloneDependencies function
-     * @param string | null $batchId The batch id the clone belongs to
-     * @return string | null The new created entity id
+     * @param string|null $batchId The batch id the clone belongs to
+     * @return string|null The new created entity id
      */
     public function clone(
         string $oldId,
         ?string $newParentId = null,
         bool $cloneDependencies = true,
-        ?string &$batchId = null
+        ?string &$batchId = null,
     ): ?string {
         $newId = $this->queryFactory->newClone(
             $this->getEntityName(),
@@ -38,10 +38,10 @@ trait CloneTrait
             $this->queryFactory->newInsert(
                 'clone_helper',
                 [
-                'batch_id' => $batchId,
-                'target_id' => $newId,
-                'source_id' => $oldId,
-                'table_name' => $this->getEntityName()
+                    'batch_id' => $batchId,
+                    'target_id' => $newId,
+                    'source_id' => $oldId,
+                    'table_name' => $this->getEntityName(),
                 ]
             )->execute();
 
@@ -52,11 +52,13 @@ trait CloneTrait
         if ($cleanup) {
             $this->cleanupCloneHelper($batchId);
         }
+
         return $newId;
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
      * @param string $batchId The batch id the clone belongs to
@@ -68,6 +70,7 @@ trait CloneTrait
 
     /**
      * Cleanup the clone helper table.
+     *
      * @param string $batchId The batch id the clone belongs to
      * @return void
      */
@@ -78,7 +81,8 @@ trait CloneTrait
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array

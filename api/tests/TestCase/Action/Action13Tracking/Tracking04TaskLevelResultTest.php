@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Highscores per task: /task/{taskId}/level_result(s) with the same level resolution as the task trace.
- *
- * @coversDefaultClass \App\Action\LevelResult\LevelResultTaskUpdateAction
  */
 class Tracking04TaskLevelResultTest extends TestCase
 {
@@ -20,12 +18,18 @@ class Tracking04TaskLevelResultTest extends TestCase
 
     /**
      * Highscores for a designed level and for a vehicle; participants only see their own.
+     *
      * @return void
      */
     public function testHighscores(): void
     {
         $taskId = $this->createTask("PLAYING");
-        [$status, $level] = $this->api("POST", "/task/$taskId/level/", ["name" => "level", "isActive" => true], $this->moderatorToken());
+        [$status, $level] = $this->api(
+            "POST",
+            "/task/$taskId/level/",
+            ["name" => "level", "isActive" => true],
+            $this->moderatorToken()
+        );
         $this->assertSame(201, $status);
         $participant = $this->newParticipant();
         $other = $this->newParticipant();

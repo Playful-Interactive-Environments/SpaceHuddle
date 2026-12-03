@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Rooms, room members, chats, idea tags, folders and the idea view (avatars).
- *
- * @coversDefaultClass \App\Action\Room\RoomCreateAction
  */
 class Collaboration01RoomChatTagTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Collaboration01RoomChatTagTest extends TestCase
 
     /**
      * Public rooms, members managed by the moderator, joining and leaving.
+     *
      * @return void
      */
     public function testPublicRoom(): void
@@ -61,6 +60,7 @@ class Collaboration01RoomChatTagTest extends TestCase
 
     /**
      * A participant creates a private room; it is deleted when the last member leaves.
+     *
      * @return void
      */
     public function testPrivateRoom(): void
@@ -96,6 +96,7 @@ class Collaboration01RoomChatTagTest extends TestCase
 
     /**
      * Session chat: public messages and direct messages.
+     *
      * @return void
      */
     public function testChat(): void
@@ -130,6 +131,7 @@ class Collaboration01RoomChatTagTest extends TestCase
 
     /**
      * Tags of participants and moderators; the view returns the avatar of the idea author.
+     *
      * @return void
      */
     public function testIdeaTagAndView(): void
@@ -169,6 +171,7 @@ class Collaboration01RoomChatTagTest extends TestCase
 
     /**
      * Folders of a user; deleting a folder deletes the sub folders.
+     *
      * @return void
      */
     public function testFolder(): void

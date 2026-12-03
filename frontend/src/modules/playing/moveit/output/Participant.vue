@@ -106,8 +106,7 @@ import * as particleStateUtil from '@/modules/playing/moveit/utils/particleState
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import * as levelService from '@/services/level-service';
-import { Vote } from '@/types/api/Vote';
-import EndpointType from '@/types/enum/EndpointType';
+import { LevelResult } from '@/types/api/Level';
 
 enum GameStep {
   Select = 'select',
@@ -176,7 +175,7 @@ export default class Participant extends Vue {
   navigationType: NavigationType = NavigationType.joystick;
   movingType: MovingType = MovingType.free;
   levelDone = false;
-  myHighScoreList: Vote[] = [];
+  myHighScoreList: LevelResult[] = [];
   reloadTutorial = false;
 
   trackingData: TrackingData[] = [];
@@ -288,7 +287,7 @@ export default class Participant extends Vue {
       500
     );
 
-    levelService.registerGetVotes(
+    levelService.registerGetLevelResults(
       this.taskId,
       this.updateHighScore,
       EndpointAuthorisationType.PARTICIPANT,
@@ -420,8 +419,7 @@ export default class Participant extends Vue {
   }
 
   updateTask(task: Task): void {
-    if (task.parameter.input.length > 0)
-      this.inputTaskId = task.parameter.input[0].view.id;
+    if (task.input.length > 0) this.inputTaskId = task.input[0].taskId ?? '';
   }
 
   @Watch('inputTaskId', { immediate: true })
@@ -453,8 +451,8 @@ export default class Participant extends Vue {
     this.module = module;
   }
 
-  updateHighScore(votes: Vote[]): void {
-    this.myHighScoreList = votes;
+  updateHighScore(results: LevelResult[]): void {
+    this.myHighScoreList = results;
   }
 
   async startGame(
@@ -612,14 +610,13 @@ export default class Participant extends Vue {
     const maxSpeedValue = maxSpeed(this.trackingData);
     const highScore = this.myHighScoreList.find(
       (item) =>
-        item.parameter.vehicle.type === this.vehicle.type &&
-        item.parameter.vehicle.category === this.vehicle.category
+        item.parameter.vehicle?.type === this.vehicle.type &&
+        item.parameter.vehicle?.category === this.vehicle.category
     );
     if (highScore) {
       if (highScore.parameter.percentage <= successStatus) {
-        highScore.detailRating = successStatus;
         highScore.parameter.percentage = successStatus;
-        highScore.rating = successRate;
+        highScore.stars = successRate;
         highScore.parameter.rate = successRate;
         if (
           highScore.parameter.percentage < successStatus ||
@@ -632,8 +629,9 @@ export default class Participant extends Vue {
           highScore.parameter.consumption = consumption(this.trackingData);
           highScore.parameter.persons = persons(this.trackingData);
         }
-        await levelService.putVote(this.taskId, highScore).then(() => {
-          levelService.refreshVotes(this.taskId);
+        await levelService.putLevelResult(this.taskId, {
+          stars: highScore.stars,
+          parameter: highScore.parameter,
         });
       }
     } else {
@@ -648,16 +646,11 @@ export default class Participant extends Vue {
         consumption: consumption(this.trackingData),
         persons: persons(this.trackingData),
       };
-      await levelService
-        .postVote(this.taskId, {
-          rating: successRate,
-          detailRating: successStatus,
-          parameter: parameter,
-        })
-        .then((vote) => {
-          this.myHighScoreList.push(vote);
-          levelService.refreshVotes(this.taskId);
-        });
+      const result = await levelService.putLevelResult(this.taskId, {
+        stars: successRate,
+        parameter: parameter,
+      });
+      this.myHighScoreList.push(result);
     }
   }
 

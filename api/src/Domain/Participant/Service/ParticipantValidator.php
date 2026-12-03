@@ -28,12 +28,16 @@ class ParticipantValidator
     }
 
     /**
-     * get the repository
-     * @return ParticipantRepository repository
+     * Get the typed repository.
+     *
+     * @return ParticipantRepository The repository
      */
-    protected function getRepository() : ParticipantRepository
+    protected function getRepository(): ParticipantRepository
     {
-        return $this->repository;
+        if ($this->repository instanceof ParticipantRepository) {
+            return $this->repository;
+        }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
     }
 
     /**
@@ -61,7 +65,8 @@ class ParticipantValidator
      */
     public function validateConnect(array $data): void
     {
-        $this->validateEntity($data,
+        $this->validateEntity(
+            $data,
             $this->validationFactory->createValidator()
                 ->notEmptyString("sessionKey", "Empty: This field cannot be left empty")
                 ->requirePresence("sessionKey", message: "Required: This field is required")
@@ -89,7 +94,8 @@ class ParticipantValidator
      */
     public function validateReconnect(array $data): void
     {
-        $this->validateEntity($data,
+        $this->validateEntity(
+            $data,
             $this->validationFactory->createValidator()
                 ->notEmptyString("browserKey", "Empty: This field cannot be left empty")
                 ->requirePresence("browserKey", message: "Required: This field is required")

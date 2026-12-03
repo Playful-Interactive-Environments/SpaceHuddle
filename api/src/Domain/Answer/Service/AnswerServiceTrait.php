@@ -20,10 +20,10 @@ trait AnswerServiceTrait
      * @param LoggerFactory $loggerFactory The logger factory
      */
     public function __construct(
-        AnswerRepository   $repository,
-        AnswerValidator    $validator,
+        AnswerRepository $repository,
+        AnswerValidator $validator,
         TransactionInterface $transaction,
-        LoggerFactory        $loggerFactory
+        LoggerFactory $loggerFactory,
     ) {
         $this->setUp($transaction, $loggerFactory);
         $this->repository = $repository;

@@ -10,11 +10,12 @@ trait UserTestTrait
     use EntityTestTrait;
 
     /**
-     * Get the first session entry from the database
+     * Get the first session entry from the database.
+     *
      * @param string|null $token Use alternative Login
      * @return object|null First entry
      */
-    private function getFirstSession(string|null $token = null) : ?object
+    private function getFirstSession(?string $token = null): ?object
     {
         return $this->getFirstEntity(
             "sessions",
@@ -22,214 +23,235 @@ trait UserTestTrait
                 "title" => "php unit test session",
                 "description" => "create from unit test",
                 "maxParticipants" => 100,
-                "expirationDate" => "2099-01-01"
+                "expirationDate" => "2099-01-01",
             ],
             $token
         );
     }
 
     /**
-     * Determine first session id
+     * Determine first session id.
+     *
      * @return string|null json token
      */
-    protected function getFirstSessionId() : ?string
+    protected function getFirstSessionId(): ?string
     {
         $result = $this->getFirstSession();
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first session id
+     * Determine first session id.
+     *
      * @return string|null json token
      */
-    protected function getFirstSessionKey() : ?string
+    protected function getFirstSessionKey(): ?string
     {
         $result = $this->getFirstSession();
         if (is_object($result) and property_exists($result, "connectionKey")) {
             return $result->connectionKey;
         }
+
         return "";
     }
 
     /**
-     * Determine first topic id
+     * Determine first topic id.
+     *
      * @return string|null json token
      */
-    protected function getFirstTopicId() : ?string
+    protected function getFirstTopicId(): ?string
     {
         $sessionId = $this->getFirstSessionId();
         $result = $this->getFirstEntity(
             "session/$sessionId/topics",
             [
                 "title" => "php unit test topic",
-                "description" => "create from unit test"
+                "description" => "create from unit test",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstTaskId() : ?string
+    protected function getFirstTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "BRAINSTORMING",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstBrainstormingTaskId() : ?string
+    protected function getFirstBrainstormingTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "BRAINSTORMING",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ],
             condition: [
-                "taskType" => "BRAINSTORMING"
+                "taskType" => "BRAINSTORMING",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstCategorisationTaskId() : ?string
+    protected function getFirstCategorisationTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "CATEGORISATION",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ],
             condition: [
-                "taskType" => "CATEGORISATION"
+                "taskType" => "CATEGORISATION",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstSelectionTaskId() : ?string
+    protected function getFirstSelectionTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "SELECTION",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ],
             condition: [
-                "taskType" => "SELECTION"
+                "taskType" => "SELECTION",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstVotingTaskId() : ?string
+    protected function getFirstVotingTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "VOTING",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ],
             condition: [
-                "taskType" => "VOTING"
+                "taskType" => "VOTING",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first task id
+     * Determine first task id.
+     *
      * @return string|null json token
      */
-    protected function getFirstInformationTaskId() : ?string
+    protected function getFirstInformationTaskId(): ?string
     {
         $topicId = $this->getFirstTopicId();
         $result = $this->getFirstEntity(
             "topic/$topicId/tasks",
             [
                 "taskType" => "INFORMATION",
-                "name" => "php unit test task"
+                "name" => "php unit test task",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first module id
+     * Determine first module id.
+     *
      * @return string|null json token
      */
-    protected function getFirstModuleId() : ?string
+    protected function getFirstModuleId(): ?string
     {
         $taskId = $this->getFirstTaskId();
         $result = $this->getFirstEntity(
             "task/$taskId/modules",
             [
-                "name" => "php unit test module"
+                "name" => "php unit test module",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first idea id
+     * Determine first idea id.
+     *
      * @return string|null json token
      */
-    protected function getFirstIdeaId() : ?string
+    protected function getFirstIdeaId(): ?string
     {
         // ideas are read per task (topic level endpoints were removed in v2)
         $taskId = $this->getFirstBrainstormingTaskId();
@@ -239,43 +261,48 @@ trait UserTestTrait
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first category id
+     * Determine first category id.
+     *
      * @return string|null json token
      */
-    protected function getFirstCategoryId() : ?string
+    protected function getFirstCategoryId(): ?string
     {
         $taskId = $this->getFirstCategorisationTaskId();
         $result = $this->getFirstEntity(
             "task/$taskId/categories",
             [
-                "keywords" => "php unit test category"
+                "keywords" => "php unit test category",
             ]
         );
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 
     /**
-     * Determine first selection id
+     * Determine first selection id.
+     *
      * @return string|null json token
      */
-    protected function getFirstSelectionId() : ?string
+    protected function getFirstSelectionId(): ?string
     {
         // v2: a selection is a task of type SELECTION
         return $this->getFirstSelectionTaskId();
     }
 
     /**
-     * Determine first vote id
+     * Determine first vote id.
+     *
      * @return string|null json token
      */
-    protected function getFirstVoteId() : ?string
+    protected function getFirstVoteId(): ?string
     {
         $taskId = $this->getFirstVotingTaskId();
         $result = $this->getFirstEntity(
@@ -284,6 +311,7 @@ trait UserTestTrait
         if (is_object($result) and property_exists($result, "id")) {
             return $result->id;
         }
+
         return "";
     }
 }

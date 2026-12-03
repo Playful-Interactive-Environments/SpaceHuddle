@@ -14,6 +14,7 @@ class LevelResultTaskUpdater
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array<string, mixed> $data Data to be verified.
      * @return void
      */
@@ -24,6 +25,7 @@ class LevelResultTaskUpdater
 
     /**
      * Executes the repository instructions assigned to the service.
+     *
      * @param array<string, mixed> $data Input data from the request.
      * @return array|object|null Repository answer.
      */

@@ -8,12 +8,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a category.
+ *
  * @OA\Schema(description="category description")
  */
 class HierarchyData extends IdeaAbstract
 {
     /**
      * Current status of the idea.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/IdeaState")
      */
@@ -21,6 +23,7 @@ class HierarchyData extends IdeaAbstract
 
     /**
      * Time of group storage.
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -28,6 +31,7 @@ class HierarchyData extends IdeaAbstract
 
     /**
      * ID of the parent node.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -35,12 +39,14 @@ class HierarchyData extends IdeaAbstract
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
      * Participant is the creator of the task.
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -48,6 +54,7 @@ class HierarchyData extends IdeaAbstract
 
     /**
      * Number of child elements.
+     *
      * @var int|null
      * @OA\Property()
      */
@@ -55,6 +62,7 @@ class HierarchyData extends IdeaAbstract
 
     /**
      * Creates a new idea.
+     *
      * @param array $data Idea data.
      */
     public function __construct(array $data = [])

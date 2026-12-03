@@ -6,7 +6,6 @@ use App\Domain\Base\Service\ServiceCreatorTrait;
 
 /**
  * Session create service.
- * @package App\Domain\Session\Service
  */
 class SessionCreatorFromTemplate
 {
@@ -15,6 +14,7 @@ class SessionCreatorFromTemplate
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,12 +28,11 @@ class SessionCreatorFromTemplate
      * Executes the repository instructions assigned to the service.
      *
      * @param array $data Input data from the request.
-     * @param string $templateId Clone template ID.
      *
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         // Insert entity and get new ID
         return $this->repository->createFromTemplate((object)$data);

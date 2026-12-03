@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action12Module;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\Module\ModuleCreateAction
  */
 class Module01CreateActionTest extends TestCase
 {
@@ -44,7 +42,7 @@ class Module01CreateActionTest extends TestCase
             "POST",
             "/task/$this->taskId/module/",
             [
-                "name" => "php unit test module"
+                "name" => "php unit test module",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -55,7 +53,7 @@ class Module01CreateActionTest extends TestCase
         $this->assertJsonContentType($response);
 
         // Check database
-        $this->assertTableRowCount($tableRowCount+1, "module");
+        $this->assertTableRowCount($tableRowCount + 1, "module");
     }
 
     /**
@@ -69,7 +67,7 @@ class Module01CreateActionTest extends TestCase
             "POST",
             "/task/$this->taskId/module/",
             [
-                "order" => 2
+                "order" => 2,
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -87,7 +85,7 @@ class Module01CreateActionTest extends TestCase
                         0 => [
                             "message" => "Required: This field is required",
                             "field" => "name",
-                        ]
+                        ],
                     ],
                 ],
             ],

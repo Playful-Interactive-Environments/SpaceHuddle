@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a user role for a session.
+ *
  * @OA\Schema(description="description of the user role for the session")
  */
 class TaskStateGroupData
 {
     /**
      * The task id.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class TaskStateGroupData
 
     /**
      * Name of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class TaskStateGroupData
 
     /**
      * Keywords of the task.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class TaskStateGroupData
 
     /**
      * The type of the task.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/TaskType")
      */
@@ -40,6 +45,7 @@ class TaskStateGroupData
 
     /**
      * How many times the task was called.
+     *
      * @var int
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class TaskStateGroupData
 
     /**
      * How many times the task result was finished.
+     *
      * @var int
      * @OA\Property()
      */
@@ -54,6 +61,7 @@ class TaskStateGroupData
 
     /**
      * How many participants opened the task.
+     *
      * @var int
      * @OA\Property()
      */
@@ -61,6 +69,7 @@ class TaskStateGroupData
 
     /**
      * How many stars has won in total.
+     *
      * @var int
      * @OA\Property()
      */
@@ -68,6 +77,7 @@ class TaskStateGroupData
 
     /**
      * How many stars has won in average.
+     *
      * @var int
      * @OA\Property()
      */
@@ -75,6 +85,7 @@ class TaskStateGroupData
 
     /**
      * How many points has won in total.
+     *
      * @var int
      * @OA\Property()
      */
@@ -82,6 +93,7 @@ class TaskStateGroupData
 
     /**
      * How many points has won in average.
+     *
      * @var int
      * @OA\Property()
      */
@@ -89,6 +101,7 @@ class TaskStateGroupData
 
     /**
      * Has the task been finished by the participant.
+     *
      * @var int
      * @OA\Property()
      */
@@ -96,6 +109,7 @@ class TaskStateGroupData
 
     /**
      * Has the task been won by the participant.
+     *
      * @var int
      * @OA\Property()
      */
@@ -103,6 +117,7 @@ class TaskStateGroupData
 
     /**
      * Creates a new user role for a session.
+     *
      * @param array $data Selection data.
      */
     public function __construct(array $data = [])

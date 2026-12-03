@@ -28,7 +28,7 @@
             <template #content>
               <IdeaCard
                 style="max-width: 10rem"
-                :idea="idea"
+                :idea="toCardIdea(idea)"
                 :is-editable="false"
               />
             </template>
@@ -224,6 +224,16 @@ export default class IdeaMap extends Vue {
 
   unmounted(): void {
     unregisterDomElement(this.domKey);
+    this.map = null;
+  }
+
+  /**
+   * Levels (coolit, findit) are shown on the map like ideas: their name is the title of the card.
+   */
+  toCardIdea(idea: Idea): Idea {
+    const item = idea as Idea & { name?: string };
+    if (!item.keywords && item.name) return { ...idea, keywords: item.name };
+    return idea;
   }
 
   convertCoordinates(
@@ -397,24 +407,28 @@ export default class IdeaMap extends Vue {
   mapstyleChange(command: string): void {
     this.mapStyle = command as mapStyle.MapStyleType;
     if (this.map) {
-      this.map.setStyle(mapStyle.getMapStyle(this.mapStyle), {
-        diff: false,
-      });
-      setTimeout(() => {
-        if (this.map && this.map.getStyle()) {
-          const notNeededLayers = this.map.getStyle().layers.filter((layer) => {
+      const map = this.map;
+      // remove the labels as soon as the new style is loaded (not after a fixed delay: the map
+      // may already be removed or the style not yet be loaded, then getStyle() throws)
+      map.once('style.load', () => {
+        if (this.map !== map) return;
+        const notNeededLayers = (map.getStyle()?.layers ?? []).filter(
+          (layer) => {
             const layerCategory = layer['source-layer'];
             const layerType = layer['type'];
             if (layerCategory) {
               return layerType === 'symbol' && layerCategory !== 'place';
             }
             return false;
-          });
-          for (const layer of notNeededLayers) {
-            this.map.removeLayer(layer.id);
           }
+        );
+        for (const layer of notNeededLayers) {
+          map.removeLayer(layer.id);
         }
-      }, 500);
+      });
+      map.setStyle(mapStyle.getMapStyle(this.mapStyle), {
+        diff: false,
+      });
     }
     this.$emit('selectionColorChanged', this.MarkerColorSelected);
   }

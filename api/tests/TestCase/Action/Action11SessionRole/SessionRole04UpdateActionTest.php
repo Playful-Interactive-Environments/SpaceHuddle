@@ -5,12 +5,10 @@ namespace App\Test\TestCase\Action\Action11SessionRole;
 use App\Test\Traits\AppTestTrait;
 use App\Test\Traits\UserTestTrait;
 use Fig\Http\Message\StatusCodeInterface;
-use Monolog\Test\TestCase;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Test.
- *
- * @coversDefaultClass \App\Action\SessionRole\SessionRoleUpdateAction
  */
 class SessionRole04UpdateActionTest extends TestCase
 {
@@ -44,7 +42,7 @@ class SessionRole04UpdateActionTest extends TestCase
             "/session/$this->sessionId/authorized_user/",
             [
                 "username" => "test.facilitator@fhooe.at",
-                "role" => "MODERATOR"
+                "role" => "MODERATOR",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -67,7 +65,7 @@ class SessionRole04UpdateActionTest extends TestCase
             "/session/$this->sessionId/authorized_user/",
             [
                 "username" => "xxx",
-                "role" => "MODERATOR"
+                "role" => "MODERATOR",
             ]
         );
         $request = $this->withJwtAuth($request);
@@ -84,7 +82,7 @@ class SessionRole04UpdateActionTest extends TestCase
                         0 => [
                             "message" => "NotExist: Username not exists.",
                             "field" => "username",
-                        ]
+                        ],
                     ],
                 ],
             ],

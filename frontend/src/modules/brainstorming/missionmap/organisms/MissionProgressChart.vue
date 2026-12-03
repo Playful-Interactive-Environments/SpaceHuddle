@@ -425,7 +425,7 @@ export default class MissionProgressChart extends Vue {
         IdeaSortOrder.TIMESTAMP,
         this.authHeaderTyp,
         true,
-        'points'
+        true
       );
       this.inputManager.callbackUpdateIdeas = this.updateIdeas;
       this.inputManager.callbackUpdateVotes = this.updateVotes;
@@ -523,7 +523,7 @@ export default class MissionProgressChart extends Vue {
           return {
             idea: idea,
             ownVotes: this.inputManager.votes.filter(
-              (vote) => vote.ideaId === idea.id && vote.parameter.points
+              (vote) => vote.ideaId === idea.id && vote.points
             ),
             vote: this.inputManager.votingResult.find(
               (vote) => vote.ideaId === idea.id
@@ -550,7 +550,7 @@ export default class MissionProgressChart extends Vue {
               parameter
             ];
           const ownSum = item.ownVotes.reduce(
-            (sum, item) => sum + item.parameter.points,
+            (sum, item) => sum + (item.points ?? 0),
             0
           );
           if (
@@ -573,7 +573,7 @@ export default class MissionProgressChart extends Vue {
       ideaList.push(
         ...ideaVotes.map((item) => {
           const ownSum = item.ownVotes.reduce(
-            (sum, item) => sum + item.parameter.points,
+            (sum, item) => sum + (item.points ?? 0),
             0
           );
           return {

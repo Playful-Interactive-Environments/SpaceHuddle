@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Winners of a task (raffle) stored as task_state.has_won.
- *
- * @coversDefaultClass \App\Action\TaskState\TaskStateWinnerUpdateAction
  */
 class Tracking05WinnerTest extends TestCase
 {
@@ -20,6 +18,7 @@ class Tracking05WinnerTest extends TestCase
 
     /**
      * The moderator draws winners; all participants see the winners in drawing order.
+     *
      * @return void
      */
     public function testSetAndReadWinners(): void
@@ -82,6 +81,7 @@ class Tracking05WinnerTest extends TestCase
 
     /**
      * Participants of other sessions can not be marked as winners.
+     *
      * @return void
      */
     public function testWinnerOfOtherSession(): void

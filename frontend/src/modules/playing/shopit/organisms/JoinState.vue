@@ -100,15 +100,10 @@
 
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
-import { Prop, Watch } from 'vue-property-decorator';
-import { Idea } from '@/types/api/Idea';
-import * as cashService from '@/services/cash-service';
-import * as levelService from '@/services/level-service';
+import { Prop } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
-import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
 import DrawerBottomOverlay from '@/components/participant/molecules/DrawerBottomOverlay.vue';
 import Highscore from '../organisms/Highscore.vue';
@@ -122,9 +117,6 @@ export default class SelectState extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: true }) readonly openHighScore!: boolean;
-  ideas: Idea[] = [];
-  result: TaskParticipantIterationStep[] = [];
-  mapping: { [key: string]: number } = {};
 
   gameConfig = gameConfig;
   inputID = '';
@@ -136,36 +128,12 @@ export default class SelectState extends Vue {
     this.showHighScore = this.openHighScore;
   }
 
-  unmounted(): void {
-    cashService.deregisterAllGet(this.updateIdeas);
-  }
-
   createPlayID() {
     let id = Math.floor(Math.random() * 9999);
     if (id < 1000) {
       id += 1000;
     }
     return id;
-  }
-
-  @Watch('taskId', { immediate: true })
-  onTaskIdChanged(): void {
-    if (this.taskId) {
-      levelService.registerGetIdeasForTask(
-        this.taskId,
-        null,
-        null,
-        this.updateIdeas,
-        EndpointAuthorisationType.PARTICIPANT,
-        3
-      );
-    }
-  }
-
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas.filter(
-      (item) => item.parameter.state === LevelWorkflowType.approved
-    );
   }
 
   optionSelected(option, id) {

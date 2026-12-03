@@ -111,6 +111,7 @@ import { Module } from '@/types/api/Module';
 import * as progress from '@/modules/brainstorming/missionmap/utils/progress';
 import IdeaSortOrder from '@/types/enum/IdeaSortOrder';
 import { CombinedInputManager } from '@/types/input/CombinedInputManager';
+import { filterCounted } from '@/utils/moderatorData';
 
 Chart.register(annotationPlugin);
 
@@ -122,6 +123,8 @@ Chart.register(annotationPlugin);
 export default class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
   module!: Module;
+  task: Task | null = null;
+  allSteps: TaskParticipantIterationStep[] = [];
   steps: TaskParticipantIterationStep[] = [];
   ideas: Idea[] = [];
   votes: Vote[] = [];
@@ -175,7 +178,7 @@ export default class ModuleStatistic extends Vue {
         IdeaSortOrder.TIMESTAMP,
         EndpointAuthorisationType.MODERATOR,
         true,
-        'points'
+        true
       );
       this.inputManager.callbackUpdateIdeas = this.updateIdeas;
       this.inputManager.callbackUpdateVotes = this.updateVotes;
@@ -192,7 +195,22 @@ export default class ModuleStatistic extends Vue {
   updateTask(task: Task): void {
     const module = task.modules.find((module) => module.name === 'missionmap');
     if (module) this.module = module;
+    this.task = task;
+    this.filterModeratorData();
+    this.calculateDecidedIdeas();
+    this.sortIdeasByVote();
     this.calculateCharts();
+  }
+
+  /** Moderator test data only counts if the task includes it. */
+  get countedVotes(): Vote[] {
+    return this.inputManager
+      ? filterCounted(this.inputManager.votes, this.task)
+      : [];
+  }
+
+  filterModeratorData(): void {
+    this.steps = filterCounted(this.allSteps, this.task);
   }
 
   updateIdeas(): void {
@@ -204,7 +222,8 @@ export default class ModuleStatistic extends Vue {
   }
 
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
-    this.steps = steps;
+    this.allSteps = steps;
+    this.filterModeratorData();
     const maxReplays = taskParticipantService.addReplayCountToSteps(
       this.steps,
       (param) => param.step
@@ -215,7 +234,7 @@ export default class ModuleStatistic extends Vue {
   }
 
   updateVotes(): void {
-    this.votes = this.inputManager.votes;
+    this.votes = this.countedVotes;
     this.calculateDecidedIdeas();
     this.sortIdeasByVote();
     this.calculateCharts();
@@ -224,7 +243,7 @@ export default class ModuleStatistic extends Vue {
   calculateDecidedIdeas(): void {
     if (this.inputManager) {
       this.decidedIdeas = progress.calculateDecidedIdeasFromVotesSorted(
-        this.inputManager.votes,
+        this.countedVotes,
         this.ideas
       );
       this.decidedInputIdeas = progress.calculateDecidedIdeasFromVotesSorted(
@@ -236,7 +255,7 @@ export default class ModuleStatistic extends Vue {
 
   sortIdeasByVote(): void {
     if (this.inputManager && this.ideas && this.inputManager.votes) {
-      this.votes = this.inputManager.votes.filter((vote) =>
+      this.votes = this.countedVotes.filter((vote) =>
         this.ideas.find((idea) => idea.id === vote.ideaId)
       );
       this.ideas = this.ideas
@@ -378,7 +397,7 @@ export default class ModuleStatistic extends Vue {
   calculatePointSpentChart(votes: Vote[], type: string): void {
     const avatarList = this.getAvatarList(votes);
     const labels: string[] = this.ideas.map((idea) => idea.keywords);
-    const mapToValue = (list) => list.map((item) => item.parameter.points);
+    const mapToValue = (list: Vote[]) => list.map((item) => item.points ?? 0);
     const datasets = calculateChartPerParameter(
       votes,
       avatarList,
@@ -397,7 +416,7 @@ export default class ModuleStatistic extends Vue {
       const idea = this.ideas[i];
       const votePoints = this.votes
         .filter((vote) => vote.ideaId === idea.id)
-        .map((vote) => vote.parameter.points)
+        .map((vote) => vote.points ?? 0)
         .reduce((a, b) => a + b, 0);
       let annotationColor = themeColors.getRedColor();
       if (votePoints >= idea.parameter.points)
@@ -462,7 +481,7 @@ export default class ModuleStatistic extends Vue {
       const idea = this.ideas[i];
       const votePoints = this.votes
         .filter((vote) => vote.ideaId === idea.id)
-        .map((vote) => vote.parameter.points)
+        .map((vote) => vote.points ?? 0)
         .reduce((a, b) => a + b, 0);
       let annotationColor = themeColors.getRedColor();
       if (votePoints >= idea.parameter.points)

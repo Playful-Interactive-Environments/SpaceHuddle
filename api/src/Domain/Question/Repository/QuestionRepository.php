@@ -3,6 +3,7 @@
 namespace App\Domain\Question\Repository;
 
 use App\Domain\Answer\Data\AnswerData;
+use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Media\Repository\MediaRepository;
@@ -36,9 +37,10 @@ class QuestionRepository implements RepositoryInterface
 
     /**
      * Get all questions of a task in question order.
+     *
      * @param string $parentId The task ID.
-     * @return array<object> The questions.
      * @throws GenericException
+     * @return array<object> The questions.
      */
     public function getAll(string $parentId): array
     {
@@ -49,7 +51,8 @@ class QuestionRepository implements RepositoryInterface
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param QuestionData $data Idea data
      */
     protected function addResultProperties(QuestionData $data): void
@@ -57,13 +60,14 @@ class QuestionRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("answer");
         $query->select(["*"])
             ->andWhere(["question_id" => $data->id])
-            ->order(["order" => "ASC"]);
+            ->orderBy(["order" => "ASC"]);
 
         $data->answers = $this->fetchList($query, AnswerData::class);
     }
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -79,7 +83,9 @@ class QuestionRepository implements RepositoryInterface
                 "question_id" => $id,
                 "title" => $answer["title"] ?? "",
                 "media_id" => $answer["mediaId"] ?? null,
-                "is_correct" => isset($answer["isCorrect"]) ? $this->convertBoolToTinyInt((bool)$answer["isCorrect"]) : 0,
+                "is_correct" => isset($answer["isCorrect"])
+                    ? $this->convertBoolToTinyInt((bool)$answer["isCorrect"])
+                    : 0,
                 "order" => $answer["order"] ?? $index,
                 "parameter" => isset($answer["parameter"]) ? json_encode($answer["parameter"]) : null,
             ])->execute();
@@ -88,6 +94,7 @@ class QuestionRepository implements RepositoryInterface
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -128,6 +135,7 @@ class QuestionRepository implements RepositoryInterface
 
     /**
      * Include dependent data.
+     *
      * @param string $oldId Old table primary key
      * @param string $newId Old table primary key
      * @param string $batchId The batch id the clone belongs to
@@ -183,6 +191,7 @@ class QuestionRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -212,7 +221,8 @@ class QuestionRepository implements RepositoryInterface
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -231,7 +241,7 @@ class QuestionRepository implements RepositoryInterface
             "max_value",
             "points",
             "order",
-            "parameter"
+            "parameter",
         ];
     }
 }

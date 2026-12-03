@@ -1,15 +1,21 @@
 <?php
 
+use App\Database\Transaction;
+use App\Database\TransactionInterface;
 use App\Domain\Base\Repository\GenericException;
 use App\Factory\LoggerFactory;
 use App\Handler\DefaultErrorHandler;
 use App\Handler\GenericErrorHandling;
-use App\Routing\JwtAuth;
-use App\Database\Transaction;
-use App\Database\TransactionInterface;
 use App\Handler\PDOErrorHandling;
+use App\Routing\JwtAuth;
 use Cake\Database\Connection;
+use Cake\Database\Driver;
 use Casbin\Enforcer;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
+use Doctrine\Migrations\Configuration\Migration\ConfigurationArray;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Tools\Console\ConsoleRunner;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -29,11 +35,6 @@ use Slim\Factory\AppFactory;
 use Slim\Interfaces\RouteParserInterface;
 use Slim\Middleware\ErrorMiddleware;
 use Slim\Views\PhpRenderer;
-use Doctrine\DBAL\DriverManager;
-use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
-use Doctrine\Migrations\Configuration\Migration\ConfigurationArray;
-use Doctrine\Migrations\DependencyFactory;
-use Doctrine\Migrations\Tools\Console\ConsoleRunner;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -96,7 +97,9 @@ return [
         $driver = $db->getDriver();
         $driver->connect();
 
-        return $driver->getConnection();
+        // CakePHP 5 no longer exposes the PDO instance publicly (Driver::getPdo() is protected).
+        // Share the very same PDO connection that the query builder uses.
+        return Closure::bind(fn (): PDO => $this->getPdo(), $driver, Driver::class)();
     },
 
     TransactionInterface::class => function (ContainerInterface $container) {
@@ -151,7 +154,7 @@ return [
         );
 
         foreach ($container->get("settings")["commands"] as $class) {
-            $application->add($container->get($class));
+            $application->addCommand($container->get($class));
         }
 
         // Doctrine migrations commands (doctrine:migrations:*)
@@ -159,7 +162,7 @@ return [
         // Additionally register the commands as doctrine:migrations:* (Symfony bundle naming).
         foreach ($application->all("migrations") as $command) {
             $command->setAliases(array_merge($command->getAliases(), ["doctrine:" . $command->getName()]));
-            $application->add($command);
+            $application->addCommand($command);
         }
 
         return $application;
@@ -193,6 +196,7 @@ return [
         $jwtSettings = $container->get("settings")["jwt"];
         $issuer = (string)$jwtSettings["issuer"];
         $lifetime = (int)$jwtSettings["lifetime"];
+
         return new JwtAuth($configuration, $issuer, $lifetime);
     },
 
@@ -200,6 +204,7 @@ return [
         $jwtSettings = $container->get("settings")["jwt"];
         $privateKey = (string)$jwtSettings["private_key"];
         $publicKey = (string)$jwtSettings["public_key"];
+
         // Asymmetric algorithms use a private key for signature creation
         // and a public key for verification
         return Configuration::forAsymmetricSigner(
@@ -213,6 +218,7 @@ return [
         $authSettings = $container->get("settings")["auth"];
         $model = $authSettings["model"];
         $policy = $authSettings["policy"];
+
         return new Enforcer($model, $policy);
-    }
+    },
 ];

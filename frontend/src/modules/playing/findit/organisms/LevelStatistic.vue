@@ -51,7 +51,10 @@ import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import type { ChartData } from 'chart.js';
 import * as levelService from '@/services/level-service';
-import { Idea } from '@/types/api/Idea';
+import * as taskService from '@/services/task-service';
+import { Level } from '@/types/api/Level';
+import { Task } from '@/types/api/Task';
+import { filterCounted } from '@/utils/moderatorData';
 import { AvatarUnicode } from '@/types/enum/AvatarUnicode';
 import { GameStep } from '@/modules/playing/findit/output/Participant.vue';
 import * as placeable from '@/types/game/Placeable';
@@ -70,9 +73,11 @@ import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class LevelStatistic extends Vue {
   @Prop() readonly taskId!: string;
-  @Prop({ default: null }) readonly ideaId!: string | null;
+  @Prop({ default: null }) readonly levelId!: string | null;
+  allSteps: TaskParticipantIterationStep[] = [];
   steps: TaskParticipantIterationStep[] = [];
-  ideas: Idea[] = [];
+  task: Task | null = null;
+  levels: Level[] = [];
 
   barChartDataList: {
     title: string;
@@ -97,12 +102,10 @@ export default class LevelStatistic extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
-      if (!this.ideaId) {
-        levelService.registerGetIdeasForTask(
+      if (!this.levelId) {
+        levelService.registerGetLevels(
           this.taskId,
-          null,
-          null,
-          this.updateIdeas,
+          this.updateLevels,
           EndpointAuthorisationType.MODERATOR,
           2 * 60
         );
@@ -113,16 +116,32 @@ export default class LevelStatistic extends Vue {
         EndpointAuthorisationType.MODERATOR,
         2 * 60
       );
+      taskService.registerGetTaskById(
+        this.taskId,
+        this.updateTask,
+        EndpointAuthorisationType.MODERATOR,
+        60 * 60
+      );
     }
   }
 
-  updateIdeas(ideas: Idea[]): void {
-    this.ideas = ideas;
+  updateLevels(levels: Level[]): void {
+    this.levels = levels;
     this.calculateCharts();
   }
 
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateCountedSteps();
+  }
+
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
-    this.steps = steps;
+    this.allSteps = steps;
+    this.updateCountedSteps();
+  }
+
+  updateCountedSteps(): void {
+    this.steps = filterCounted(this.allSteps, this.task);
     const maxReplays = taskParticipantService.addReplayCountToSteps(
       this.steps,
       (param) => param.step
@@ -137,32 +156,32 @@ export default class LevelStatistic extends Vue {
 
   calculateCharts(): void {
     this.barChartDataList = [];
-    if (!this.ideaId) {
+    if (!this.levelId) {
       this.calculateLevelChartIteration();
       this.calculateLevelChart();
     }
     this.calculateStarsChart();
     this.calculateAvatarChart(GameStep.Play);
-    if (!this.ideaId) this.calculateAvatarChart(GameStep.Build);
-    if (this.ideaId) this.calculateTimeChart();
+    if (!this.levelId) this.calculateAvatarChart(GameStep.Build);
+    if (this.levelId) this.calculateTimeChart();
     this.calculateItemChart(GameStep.Play);
     this.calculateItemChart(GameStep.Build);
     this.calculateItemCountChart(GameStep.Play);
-    if (!this.ideaId) this.calculateItemCountChart(GameStep.Build);
+    if (!this.levelId) this.calculateItemCountChart(GameStep.Build);
   }
 
   calculateLevelChart(): void {
-    if (!this.ideaId && this.ideas && this.steps) {
+    if (!this.levelId && this.levels && this.steps) {
       const filter = (item) => item.parameter.step === GameStep.Play;
-      const labels: string[] = this.ideas.map((idea) => idea.keywords);
+      const labels: string[] = this.levels.map((level) => level.name);
       const datasets = calculateChartPerParameter(
         this.steps,
         Object.values(LevelWorkflowType),
-        this.ideas,
+        this.levels,
         this.replayColors,
         (item, parameter) =>
           (item.parameter.state ?? LevelWorkflowType.approved) === parameter,
-        (item, idea) => item.ideaId === idea.id,
+        (item, level) => item.ideaId === level.id,
         filter
       );
       this.barChartDataList.push({
@@ -177,15 +196,15 @@ export default class LevelStatistic extends Vue {
   }
 
   calculateLevelChartIteration(): void {
-    if (!this.ideaId && this.ideas && this.steps) {
+    if (!this.levelId && this.levels && this.steps) {
       const filter = (item) => item.parameter.step === GameStep.Play;
-      const labels: string[] = this.ideas.map((idea) => idea.keywords);
+      const labels: string[] = this.levels.map((level) => level.name);
       const datasets = calculateChartPerIteration(
         this.steps,
-        this.ideas,
+        this.levels,
         this.replayColors,
         (item) => item.parameter.replayCount,
-        (item, idea) => item.ideaId === idea.id,
+        (item, level) => item.ideaId === level.id,
         filter
       );
       this.barChartDataList.push({
@@ -203,7 +222,7 @@ export default class LevelStatistic extends Vue {
     if (this.steps) {
       const filter = (item) =>
         item.parameter.step === GameStep.Play &&
-        (!this.ideaId || item.ideaId === this.ideaId);
+        (!this.levelId || item.ideaId === this.levelId);
       const labels: string[] = [
         '-',
         '\uf005',
@@ -233,7 +252,7 @@ export default class LevelStatistic extends Vue {
     if (this.steps) {
       const filter = (item) =>
         item.parameter.step === gameStep &&
-        (!this.ideaId || item.ideaId === this.ideaId);
+        (!this.levelId || item.ideaId === this.levelId);
       const participants = this.steps
         .filter((item) => filter(item))
         .map((item) => item.avatar)
@@ -275,7 +294,7 @@ export default class LevelStatistic extends Vue {
     if (this.steps) {
       const filter = (item) =>
         item.parameter.step === GameStep.Play &&
-        (!this.ideaId || item.ideaId === this.ideaId);
+        (!this.levelId || item.ideaId === this.levelId);
       const labels = this.steps
         .filter((item) => filter(item))
         .map((item) => Math.round(item.parameter.time / 1000))
@@ -305,7 +324,7 @@ export default class LevelStatistic extends Vue {
       const itemList: { item: placeable.PlaceableBase; index: number }[] = [];
       for (const step of this.steps.filter(
         (item) =>
-          (!this.ideaId || item.ideaId === this.ideaId) &&
+          (!this.levelId || item.ideaId === this.levelId) &&
           item.parameter.step === gameStep &&
           item.parameter.itemList
       )) {
@@ -350,7 +369,7 @@ export default class LevelStatistic extends Vue {
       const filter = (item) =>
         item.parameter.step === gameStep &&
         item.parameter.itemList &&
-        (!this.ideaId || item.ideaId === this.ideaId);
+        (!this.levelId || item.ideaId === this.levelId);
       const labels = this.steps
         .filter((item) => filter(item))
         .map((item) => item.parameter.itemList.length)
@@ -376,8 +395,9 @@ export default class LevelStatistic extends Vue {
   }
 
   deregisterAll(): void {
-    cashService.deregisterAllGet(this.updateIdeas);
+    cashService.deregisterAllGet(this.updateLevels);
     cashService.deregisterAllGet(this.updateIterationSteps);
+    cashService.deregisterAllGet(this.updateTask);
   }
 
   unmounted(): void {

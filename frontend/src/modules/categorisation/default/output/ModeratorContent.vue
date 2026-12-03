@@ -136,7 +136,9 @@
                 :isDraggable="true"
                 v-model:collapseIdeas="filter.collapseIdeas"
                 class="drag-item el-main"
-                :style="{ 'border-color': orderGroup.category.parameter.color }"
+                :style="{
+                  'border-color': getCategoryColor(orderGroup.category),
+                }"
                 @ideaDeleted="refreshInAndOutput"
               />
             </template>
@@ -163,7 +165,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import draggable from 'vuedraggable';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import * as categorisationService from '@/services/categorisation-service';
-import { Category } from '@/types/api/Category';
+import { Category, getCategoryColor } from '@/types/api/Category';
 import * as taskService from '@/services/task-service';
 import * as viewService from '@/services/view-service';
 import IdeaSortOrder, {
@@ -207,6 +209,7 @@ import * as ideaService from '@/services/idea-service';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ModeratorContent extends Vue implements IModeratorContent {
+  getCategoryColor = getCategoryColor;
   @Prop() readonly taskId!: string;
   showCategorySettings = false;
   editCategoryId: string | null = null;
@@ -420,7 +423,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
       (this as any).$t,
       this.filter.stateFilter,
       this.filter.textFilter,
-      this.task ? this.task.parameter.input.length : 1,
+      this.task ? this.task.input.length : 1,
       false
     );
     categorizedIdeas
@@ -441,7 +444,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
         (this as any).$t,
         this.filter.stateFilter,
         this.filter.textFilter,
-        this.task ? this.task.parameter.input.length : 1
+        this.task ? this.task.input.length : 1
       ),
       this.filter.orderAsc,
       this.orderGroupContentSelection,

@@ -5,31 +5,67 @@ namespace App\Domain\Base\Service;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Mime\BodyRendererInterface;
 
+/**
+ * Trait for sending e-mails.
+ */
 trait MailTrait
 {
-    protected function settings() {
+    /**
+     * Load the application settings.
+     *
+     * @return array<string, mixed> The settings
+     */
+    protected function settings(): array
+    {
         return require __DIR__ . "/../../../../config/settings.php";
     }
 
-    private function getMailFrom(): string {
+    /**
+     * Get the sender address.
+     *
+     * @return string The sender address
+     */
+    private function getMailFrom(): string
+    {
         $applicationSettings = (object)$this->settings()["application"];
+
         return $applicationSettings->email ?? 'info@spacehuddle.io';
     }
 
-    private function getApplicationName(): string {
+    /**
+     * Get the application name.
+     *
+     * @return string The application name
+     */
+    private function getApplicationName(): string
+    {
         $applicationSettings = (object)$this->settings()["application"];
+
         return $applicationSettings->name ?? 'SpaceHuddle';
     }
 
-    private function getHtmlWrapper(string $header, string $content, string $buttonUrl = null, string $buttonText = null): string {
+    /**
+     * Wrap the mail content into the HTML mail layout.
+     *
+     * @param string $header The mail header
+     * @param string $content The mail content
+     * @param string|null $buttonUrl The button link (optional)
+     * @param string|null $buttonText The button text (optional)
+     * @return string The HTML mail
+     */
+    private function getHtmlWrapper(
+        string $header,
+        string $content,
+        ?string $buttonUrl = null,
+        ?string $buttonText = null,
+    ): string {
         $colorBrainstorming = "#7b61ff";
         $colorBackground = "#f4f7f9";
 
         $buttonHtml = "";
         if ($buttonUrl && $buttonText) {
-                    $buttonHtml = "
+            $buttonHtml = "
                         <div style='margin: 30px 0 10px 0; text-align: center;'>
                             <a href='$buttonUrl' style='background-color: $colorBrainstorming; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; font-size: 16px;'>
                                 $buttonText
@@ -40,7 +76,7 @@ trait MailTrait
                                 $buttonUrl
                             </p>
                         </div>";
-                }
+        }
 
         return "
                 <!DOCTYPE html>
@@ -79,7 +115,25 @@ trait MailTrait
                 </html>";
     }
 
-    protected function smtpMail($email, $mailHeader, $message, $mailBody, $buttonUrl = null, $buttonText = null): void {
+    /**
+     * Send a mail via SMTP.
+     *
+     * @param string $email The recipient
+     * @param string $mailHeader The mail subject / header
+     * @param string $message The HTML message
+     * @param string $mailBody The plain text message
+     * @param string|null $buttonUrl The button link (optional)
+     * @param string|null $buttonText The button text (optional)
+     * @return void
+     */
+    protected function smtpMail(
+        string $email,
+        string $mailHeader,
+        string $message,
+        string $mailBody,
+        ?string $buttonUrl = null,
+        ?string $buttonText = null,
+    ): void {
         $application = $this->getApplicationName();
         $smptSettings = (object)$this->settings()["smtp"];
         $dsn = sprintf("%s://%s:%s@%s:%s", $smptSettings->type, $smptSettings->username, $smptSettings->password, $smptSettings->host, $smptSettings->port);
@@ -105,20 +159,40 @@ trait MailTrait
         $mailer->send($emailObj);
     }
 
-    protected function sendMail(string $email, string $mailHeader, string $mailBody): void {
+    /**
+     * Send a mail.
+     *
+     * @param string $email The recipient
+     * @param string $mailHeader The mail subject / header
+     * @param string $mailBody The message
+     * @return void
+     */
+    protected function sendMail(string $email, string $mailHeader, string $mailBody): void
+    {
         $this->smtpMail($email, $mailHeader, $mailBody, $mailBody);
     }
 
-    protected function sendMailWithUrl(string $email, string $mailHeader, string $mailBody, string $linkDisplayName, string $linkTargetName, string $linkParameter = ""): void {
+    /**
+     * Send a mail containing a link to the application.
+     *
+     * @param string $email The recipient
+     * @param string $mailHeader The mail subject / header
+     * @param string $mailBody The message
+     * @param string $linkDisplayName The link text
+     * @param string $linkTargetName The name of the link target in the application settings
+     * @param string $linkParameter The link parameter
+     * @return void
+     */
+    protected function sendMailWithUrl(
+        string $email,
+        string $mailHeader,
+        string $mailBody,
+        string $linkDisplayName,
+        string $linkTargetName,
+        string $linkParameter = "",
+    ): void {
         $applicationSettings = (object)$this->settings()["application"];
         $url = $applicationSettings->baseUrl . $applicationSettings->$linkTargetName . $linkParameter;
-        $this->smtpMail($email, $mailHeader, $mailBody, $mailBody, $url, $linkDisplayName);
-    }
-
-    protected function sendMailWithTokenUrl(string $email, string $mailHeader, string $mailBody, string $linkDisplayName, string $linkTargetName, string $action): void {
-        $jwt = $this->jwtAuth->createJwt(["action" => $action, "username" => $email]);
-        $applicationSettings = (object)$this->settings()["application"];
-        $url = $applicationSettings->baseUrl . $applicationSettings->$linkTargetName . $jwt;
         $this->smtpMail($email, $mailHeader, $mailBody, $mailBody, $url, $linkDisplayName);
     }
 }

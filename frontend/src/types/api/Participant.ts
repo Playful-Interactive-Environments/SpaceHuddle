@@ -9,6 +9,10 @@ export interface Avatar {
   id: string;
   color: string;
   symbol: string;
+  nickname?: string | null;
+  points?: number | null;
+  // participant of a moderator: test data, only counted if task.includeModerator is set
+  isModerator?: boolean;
 }
 
 export function convertAvatarToString(avatar: Avatar): string {
@@ -21,6 +25,7 @@ export interface Participant {
     browserKey: string;
     state: ConnectState;
     avatar: Avatar;
+    language?: string | null;
     parameter: any;
   };
   token: {

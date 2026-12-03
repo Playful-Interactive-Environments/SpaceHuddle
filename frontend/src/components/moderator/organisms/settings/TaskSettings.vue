@@ -397,6 +397,41 @@
               "
             />
           </el-form-item>
+          <el-form-item
+            v-if="hasParticipantModule"
+            :label="
+              $t('moderator.organism.settings.taskSettings.moderatorData')
+            "
+            prop="includeModerator"
+          >
+            <div class="moderator-data">
+              <el-switch
+                v-model="formData.includeModerator"
+                :active-text="
+                  $t(
+                    'moderator.organism.settings.taskSettings.includeModerator'
+                  )
+                "
+              />
+              <el-button v-if="internalTaskId" v-on:click="deleteModeratorData">
+                <template #icon>
+                  <font-awesome-icon icon="trash" />
+                </template>
+                {{
+                  $t(
+                    'moderator.organism.settings.taskSettings.deleteModeratorData'
+                  )
+                }}
+              </el-button>
+            </div>
+            <p class="moderator-data-info">
+              {{
+                $t(
+                  'moderator.organism.settings.taskSettings.includeModeratorInfo'
+                )
+              }}
+            </p>
+          </el-form-item>
           <TaskParameterComponent
             ref="taskParameter"
             :taskId="internalTaskId"
@@ -528,7 +563,7 @@ import * as taskService from '@/services/task-service';
 import * as moduleService from '@/services/module-service';
 import * as viewService from '@/services/view-service';
 import TaskType from '@/types/enum/TaskType';
-import { Task } from '@/types/api/Task';
+import { Task, TaskInputForSave } from '@/types/api/Task';
 import TaskStates from '@/types/enum/TaskStates';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
 import {
@@ -557,7 +592,12 @@ import ValidationForm, {
 import FromSubmitItem from '@/components/shared/molecules/FromSubmitItem.vue';
 import { ModuleType } from '@/types/enum/ModuleType';
 import TimerSettings from '@/components/moderator/organisms/settings/TimerSettings.vue';
-import { getViewKey, getViewName, View } from '@/types/api/View';
+import {
+  getViewKey,
+  getViewName,
+  View,
+  viewProvidesIdeas,
+} from '@/types/api/View';
 import IdeaStates from '@/types/enum/IdeaStates';
 import { SortOrderOption } from '@/types/api/OrderGroup';
 import * as ideaService from '@/services/idea-service';
@@ -574,6 +614,7 @@ import { until } from '@/utils/wait';
 import * as topicService from '@/services/topic-service';
 import { Topic } from '@/types/api/Topic';
 import MarkdownEditor from '@/components/shared/molecules/MarkdownEditor.vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
@@ -588,6 +629,7 @@ interface ModuleComponentDefinition {
 }
 
 export class InputData {
+  id: string | undefined;
   viewTopic: string | null = null;
   view = '';
   maxCount: number | null = null;
@@ -601,8 +643,10 @@ export class InputData {
     maxCount: number | null,
     filter: string[],
     order: string,
-    viewTopic: string | null = null
+    viewTopic: string | null = null,
+    id: string | undefined = undefined
   ) {
+    this.id = id;
     this.view = view;
     this.maxCount = maxCount;
     this.filter = filter;
@@ -664,6 +708,7 @@ interface FormDataDefinition {
   keywords: string;
   parameter: any;
   input: InputData[];
+  includeModerator: boolean;
   moduleListMain: ModuleTaskProperty[];
   moduleListAddOn: ModuleTaskProperty[];
   moduleParameterComponents: ModuleComponentDefinition[];
@@ -675,6 +720,8 @@ interface InputFilter {
   types: string[];
   detailTypes: string[];
   modules: string[];
+  // the module uses the participants of the input task (config inputParticipants), all kinds of tasks are allowed as input
+  participants: boolean;
 }
 
 enum InputOption {
@@ -722,6 +769,7 @@ export default class TaskSettings extends Vue {
 
   formData: FormDataDefinition = {
     input: [],
+    includeModerator: false,
     name: '',
     description: '',
     keywords: '',
@@ -739,6 +787,7 @@ export default class TaskSettings extends Vue {
     types: [],
     detailTypes: [],
     modules: [],
+    participants: false,
   };
   maxInputs = 20;
   sortOrderOptions: SortOrderOption[] = [];
@@ -846,16 +895,21 @@ export default class TaskSettings extends Vue {
     this.formData.description = task.description;
     this.formData.keywords = task.keywords;
     this.formData.parameter = task.parameter ?? {};
-    if (this.formData.parameter.input)
-      this.formData.input = this.formData.parameter.input.map((input) => {
-        return new InputData(
-          this.getViewKey(input.view),
-          input.maxCount,
-          input.filter,
-          input.order,
-          this.getTopicForView(input.view)
-        );
-      });
+    this.formData.includeModerator = task.includeModerator;
+    this.formData.input = task.input.map((input) => {
+      const view = {
+        type: input.type,
+        id: (input.type === 'HIERARCHY' ? input.ideaId : input.taskId) ?? '',
+      };
+      return new InputData(
+        `${view.type}.${view.id}`,
+        input.maxCount,
+        input.filter,
+        input.order ?? '',
+        this.getTopicForView(view),
+        input.id
+      );
+    });
     if (task.modules.length > 1)
       await until(() => this.formData.moduleListAddOn.length > 0);
     task.modules.forEach((module) => {
@@ -925,6 +979,7 @@ export default class TaskSettings extends Vue {
     this.formData.keywords = '';
     this.formData.parameter = {};
     this.formData.input = [];
+    this.formData.includeModerator = false;
     this.formData.moduleListMain = [];
     this.formData.moduleListAddOn = [];
     this.formData.moduleParameterComponents = [];
@@ -1016,6 +1071,7 @@ export default class TaskSettings extends Vue {
   get possibleSessionViews(): View[] {
     const filterOptions = this.sessionViews.filter(
       (view) =>
+        (this.inputFilter.participants || viewProvidesIdeas(view)) &&
         (this.inputFilter.types.length === 0 ||
           this.inputFilter.types.includes(view.type.toLowerCase())) &&
         (this.inputFilter.detailTypes.length === 0 ||
@@ -1071,6 +1127,7 @@ export default class TaskSettings extends Vue {
       types: [],
       detailTypes: [],
       modules: [],
+      participants: false,
     };
     for (const module of this.possibleModuleTaskList) {
       if (module.active) {
@@ -1122,6 +1179,15 @@ export default class TaskSettings extends Vue {
         ).then((result) => {
           if (result) {
             inputFilter.modules = JSON.parse(result);
+          }
+        });
+        await getModuleConfig(
+          'inputParticipants',
+          TaskType[module.taskType.toUpperCase()],
+          module.moduleName
+        ).then((result) => {
+          if (result) {
+            inputFilter.participants = JSON.parse(result);
           }
         });
         await getModuleConfig(
@@ -1607,27 +1673,24 @@ export default class TaskSettings extends Vue {
     let saveTask: Task | null = this.task;
     this.isSaving = true;
     await this.updateCustomTaskParameter();
-    this.formData.parameter.input = this.formData.input.map((input) => {
+    const input: TaskInputForSave[] = [];
+    for (const inputData of this.formData.input) {
       const view = this.sessionViews.find(
         (view) =>
-          this.getViewKey(view) === input.view &&
-          view.topicId === input.viewTopic
+          this.getViewKey(view) === inputData.view &&
+          view.topicId === inputData.viewTopic
       );
-      if (view)
-        return {
-          view: {
-            type: view.type,
-            id: view.id,
-          },
-          maxCount: input.maxCount,
-          filter: input.filter,
-          order: input.order,
-        };
-      return {};
-    });
-    this.formData.parameter.input = this.formData.parameter.input.filter(
-      (input) => Object.keys(input).length > 0
-    );
+      if (view) {
+        input.push({
+          id: inputData.id,
+          taskId: view.taskId,
+          ideaId: ViewType[view.type] === ViewType.HIERARCHY ? view.id : null,
+          maxCount: inputData.maxCount,
+          filter: inputData.filter,
+          order: inputData.order,
+        });
+      }
+    }
 
     if (this.internalTaskId) {
       this.previewLoading = true;
@@ -1639,10 +1702,12 @@ export default class TaskSettings extends Vue {
           description: this.formData.description,
           keywords: this.formData.keywords,
           parameter: this.formData.parameter,
+          input: input,
+          includeModerator: this.formData.includeModerator,
           modules: this.moduleSelection.map((item) => item.moduleName),
           state: this.task?.state,
           order: this.task?.order,
-          dependency: this.task?.dependency,
+          dependence: this.task?.dependence,
         })
         .then(
           (task) => {
@@ -1666,6 +1731,8 @@ export default class TaskSettings extends Vue {
           description: this.formData.description,
           keywords: this.formData.keywords,
           parameter: this.formData.parameter,
+          input: input,
+          includeModerator: this.formData.includeModerator,
           state: state,
           order: this.taskCount,
           modules: this.moduleSelection.map((item) => item.moduleName),
@@ -1692,6 +1759,45 @@ export default class TaskSettings extends Vue {
 
   confirm(): void {
     this.closeDialog();
+  }
+
+  async deleteModeratorData(): Promise<void> {
+    if (!this.internalTaskId) return;
+    const taskId = this.internalTaskId;
+    const $t = (this as any).$t;
+    try {
+      await ElMessageBox.confirm(
+        $t(
+          'moderator.organism.settings.taskSettings.deleteModeratorDataConfirm'
+        ),
+        $t('moderator.organism.settings.taskSettings.deleteModeratorData'),
+        {
+          confirmButtonText: $t('confirm.delete.ok'),
+          cancelButtonText: $t('confirm.delete.cancel'),
+          type: 'warning',
+          roundButton: true,
+        }
+      );
+    } catch {
+      // do nothing if the MessageBox is declined
+      return;
+    }
+    await taskService.deleteModeratorData(taskId).then(
+      (result) => {
+        ElMessage({
+          message: $t(
+            'moderator.organism.settings.taskSettings.deleteModeratorDataSuccess',
+            { count: result.count }
+          ),
+          type: 'success',
+          center: true,
+          showClose: true,
+        });
+      },
+      (error) => {
+        this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
+      }
+    );
   }
 
   async updateCustomTaskParameter(): Promise<void> {
@@ -1805,6 +1911,20 @@ export default class TaskSettings extends Vue {
 
 .el-scrollbar {
   max-width: calc(var(--app-width) * 0.8);
+}
+
+.moderator-data {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+}
+
+.moderator-data-info {
+  width: 100%;
+  font-size: var(--font-size-small);
+  line-height: 1.4;
 }
 
 .flex-content {

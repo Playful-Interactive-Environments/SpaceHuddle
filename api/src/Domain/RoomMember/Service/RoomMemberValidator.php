@@ -57,6 +57,18 @@ class RoomMemberValidator
     }
 
     /**
+     * Validate the creation of the own room membership.
+     *
+     * @param array<string, mixed> $data The data
+     *
+     * @return void
+     */
+    public function validateCreateOwn(array $data): void
+    {
+        $this->validateEntity($data, $this->createValidatorOwn());
+    }
+
+    /**
      * Validate update.
      *
      * @param array<string, mixed> $data The data

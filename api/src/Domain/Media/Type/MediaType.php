@@ -4,6 +4,7 @@ namespace App\Domain\Media\Type;
 
 /**
  * Possible media types.
+ *
  * @OA\Schema(
  *   description="possible media types",
  *   type="string",

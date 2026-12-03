@@ -5,7 +5,8 @@ namespace App\Test\Traits;
 trait UserAccessTokenTrait
 {
     /**
-     * Determine json token
+     * Determine json token.
+     *
      * @param string $username Username of the authorised user
      * @param string $password Password of the authorised user
      * @param bool $createIfNotExists If true, a user is created with the specified data if this does not exist
@@ -14,14 +15,31 @@ trait UserAccessTokenTrait
     protected function getAccessToken(
         string $username = "john.doe@fhooe.at",
         string $password = "Secret123!",
-        bool $createIfNotExists = true
+        bool $createIfNotExists = true,
+    ): ?string {
+        return $this->requestUserAccessToken($username, $password, $createIfNotExists);
+    }
+
+    /**
+     * Determine json token of a user
+     * (not overridden by other traits, e.g. ParticipantTestTrait::getAccessToken()).
+     *
+     * @param string $username Username of the authorised user
+     * @param string $password Password of the authorised user
+     * @param bool $createIfNotExists If true, a user is created with the specified data if this does not exist
+     * @return string|null json token
+     */
+    protected function requestUserAccessToken(
+        string $username = "john.doe@fhooe.at",
+        string $password = "Secret123!",
+        bool $createIfNotExists = true,
     ): ?string {
         $request = $this->createJsonRequest(
             "POST",
             "/user/login/",
             [
                 "username" => $username,
-                "password" => $password
+                "password" => $password,
             ]
         );
         $response = $this->app->handle($request);
@@ -36,14 +54,15 @@ trait UserAccessTokenTrait
                 [
                     "username" => $username,
                     "password" => $password,
-                    "passwordConfirmation" => $password
+                    "passwordConfirmation" => $password,
                 ]
             );
             $this->app->handle($request);
             // new users have to confirm their email before the first login
             $this->confirmUser($username);
-            $accessToken = $this->getAccessToken($username, $password, false);
+            $accessToken = $this->requestUserAccessToken($username, $password, false);
         }
+
         return $accessToken;
     }
 

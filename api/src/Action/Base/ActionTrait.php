@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Base;
 
 use App\Data\AuthorisationData;
@@ -41,7 +40,7 @@ trait ActionTrait
     public function __invoke(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        array $args
+        array $args,
     ): ResponseInterface {
         // Extract the form data from the request body
         $bodyData = (array)$request->getParsedBody();
@@ -52,7 +51,7 @@ trait ActionTrait
                 $args[$key] = null;
             }
         }
-        $urlParameter =  array_merge($args, $request->getQueryParams());
+        $urlParameter = array_merge($args, $request->getQueryParams());
 
         $result = $this->executeService($authorisation, $bodyData, $urlParameter);
 
@@ -63,7 +62,8 @@ trait ActionTrait
     }
 
     /**
-     * Execute specific service functionality
+     * Execute specific service functionality.
+     *
      * @param AuthorisationData $authorisation Authorisation token data
      * @param array<string, mixed> $bodyData Form data from the request body
      * @param array<string, mixed> $urlData Url parameter from the request
@@ -72,8 +72,8 @@ trait ActionTrait
     protected function executeService(
         AuthorisationData $authorisation,
         array $bodyData,
-        array $urlData
-    ) : mixed {
+        array $urlData,
+    ): mixed {
         return $this->service->service($authorisation, $bodyData, $urlData);
     }
 }

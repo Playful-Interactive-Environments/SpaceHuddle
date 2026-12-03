@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a session.
+ *
  * @OA\Schema(description="session description")
  */
 class SessionData
 {
     /**
      * The entity ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -19,6 +21,7 @@ class SessionData
 
     /**
      * The session title.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class SessionData
 
     /**
      * The session description.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class SessionData
 
     /**
      * The entity folder ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -40,6 +45,7 @@ class SessionData
 
     /**
      * The entity folder name.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -47,6 +53,7 @@ class SessionData
 
     /**
      * The session subject.
+     *
      * @var array<string>
      * @OA\Property(
      *        type="array",
@@ -59,6 +66,7 @@ class SessionData
 
     /**
      * The session theme.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -66,6 +74,7 @@ class SessionData
 
     /**
      * The key with which the participants can connect to the session.
+     *
      * @var string|null
      * @OA\Property(example="ABCD1234")
      */
@@ -73,6 +82,7 @@ class SessionData
 
     /**
      * Public screen task ID.
+     *
      * @var string|null
      * @OA\Property(example=null)
      */
@@ -80,6 +90,7 @@ class SessionData
 
     /**
      * What is the maximum number of users allowed to participate in the session?
+     *
      * @var int|null
      * @OA\Property(example=1000)
      */
@@ -87,6 +98,7 @@ class SessionData
 
     /**
      * The session topic activation type.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/TopicActivation")
      */
@@ -94,6 +106,7 @@ class SessionData
 
     /**
      * Visibility of the session.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/SessionVisibilityType")
      */
@@ -101,6 +114,7 @@ class SessionData
 
     /**
      * Allow everyone to view public screen.
+     *
      * @var bool
      * @OA\Property()
      */
@@ -108,6 +122,7 @@ class SessionData
 
     /**
      * should the session calculate points for player motivation?
+     *
      * @var bool
      * @OA\Property()
      */
@@ -115,6 +130,7 @@ class SessionData
 
     /**
      * with how many points should the session start?
+     *
      * @var int
      * @OA\Property()
      */
@@ -122,6 +138,7 @@ class SessionData
 
     /**
      * allow the participants to customize their avatar?
+     *
      * @var bool
      * @OA\Property()
      */
@@ -129,6 +146,7 @@ class SessionData
 
     /**
      * How long is the session valid?
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -136,6 +154,7 @@ class SessionData
 
     /**
      * When was the session created?
+     *
      * @var string|null
      * @OA\Property(format="date")
      */
@@ -143,6 +162,7 @@ class SessionData
 
     /**
      * Role in the session.
+     *
      * @var string|null
      * @OA\Property(ref="#/components/schemas/SessionRoleType")
      */
@@ -150,6 +170,7 @@ class SessionData
 
     /**
      * Number of topics assigned to the session.
+     *
      * @var int
      * @OA\Property()
      */
@@ -157,6 +178,7 @@ class SessionData
 
     /**
      * Number of tasks assigned to the session.
+     *
      * @var int
      * @OA\Property()
      */
@@ -164,6 +186,7 @@ class SessionData
 
     /**
      * Creates a new Participant.
+     *
      * @param array $data Participant data.
      */
     public function __construct(array $data = [])
@@ -194,7 +217,7 @@ class SessionData
             $this->role = strtoupper($this->role);
         }
         $tags = $reader->findString("tags") ?? "";
-        if (is_string($tags) && $tags !== "") {
+        if ($tags !== "") {
             $this->tags = explode(",", $tags);
         }
     }

@@ -123,12 +123,10 @@
                   />
                   <br />
                   <div
-                    v-if="
-                      getCurrentVoteForIdea(element.id)?.parameter.points > 0
-                    "
+                    v-if="(getCurrentVoteForIdea(element.id)?.points ?? 0) > 0"
                   >
                     <font-awesome-icon icon="thumbs-up" />
-                    <!--{{ getCurrentVoteForIdea(element.id)?.parameter.points }}-->
+                    <!--{{ getCurrentVoteForIdea(element.id)?.points }}-->
                   </div>
                 </div>
               </div>
@@ -505,14 +503,14 @@ export default class Participant extends Vue {
               result[parameterName].general += influence;
               if (ownVote) {
                 result[parameterName].own +=
-                  influence * (ownVote.parameter.points / vote.sum);
+                  influence * ((ownVote.points ?? 0) / vote.sum);
                 result[parameterName].ownFuture +=
-                  influence * (ownVote.parameter.points / vote.sum);
+                  influence * ((ownVote.points ?? 0) / vote.sum);
               }
             } else {
               if (ownVote && vote.sum > 0) {
                 result[parameterName].ownFuture +=
-                  influence * (ownVote.parameter.points / vote.sum);
+                  influence * ((ownVote.points ?? 0) / vote.sum);
               }
             }
           }
@@ -551,7 +549,7 @@ export default class Participant extends Vue {
         IdeaSortOrder.TIMESTAMP,
         EndpointAuthorisationType.PARTICIPANT,
         true,
-        'points'
+        true
       );
       this.inputManager.callbackUpdateIdeas = this.updateIdeas;
       this.inputManager.callbackUpdateVotes = this.updateVotes;
@@ -770,19 +768,18 @@ export default class Participant extends Vue {
                   ideaId: this.selectedIdea.id,
                   rating: 0,
                   detailRating: this.selectedVote.order,
-                  parameter: {
-                    points:
-                      this.selectedVote.previousSpendPoints -
-                      this.selectedVote.previousInputSpendPoints +
-                      this.selectedVote.points,
-                  },
+                  points:
+                    this.selectedVote.previousSpendPoints -
+                    this.selectedVote.previousInputSpendPoints +
+                    this.selectedVote.points,
+                  parameter: {},
                 }
               : {
                   ideaId: this.selectedIdea.id,
                   rating: this.selectedVote.rate,
                   detailRating: this.selectedVote.order,
+                  points: 0,
                   parameter: {
-                    points: 0,
                     explanation: this.selectedVote.explanation,
                     explanationIndex: this.selectedVote.explanationIndex,
                   },
@@ -821,18 +818,18 @@ export default class Participant extends Vue {
           points += 10;
         }
         if (savePointChanges) {
-          vote.parameter.points =
+          vote.points =
             this.selectedVote.previousSpendPoints -
             this.selectedVote.previousInputSpendPoints +
             this.selectedVote.points;
         } else {
           vote.rating = this.selectedVote.rate;
           vote.detailRating = this.selectedVote.order;
+          vote.points =
+            this.selectedVote.previousSpendPoints -
+            this.selectedVote.previousInputSpendPoints +
+            this.selectedVote.points;
           vote.parameter = {
-            points:
-              this.selectedVote.previousSpendPoints -
-              this.selectedVote.previousInputSpendPoints +
-              this.selectedVote.points,
             explanation: this.selectedVote.explanation,
             explanationIndex: this.selectedVote.explanationIndex,
           };
@@ -971,10 +968,9 @@ export default class Participant extends Vue {
             explanationIndex: vote.parameter.explanationIndex
               ? vote.parameter.explanationIndex
               : inputVote.parameter.explanationIndex,
-            previousSpendPoints:
-              (vote.parameter.points ?? 0) + (inputVote.parameter.points ?? 0),
+            previousSpendPoints: (vote.points ?? 0) + (inputVote.points ?? 0),
             previousSpendTotalPoints: voteResult.sum,
-            previousInputSpendPoints: inputVote.parameter.points,
+            previousInputSpendPoints: inputVote.points ?? 0,
             spentPoints: 0,
             participantCount: voteResult.count,
           };
@@ -985,7 +981,7 @@ export default class Participant extends Vue {
             points: 0,
             explanation: vote.parameter.explanation,
             explanationIndex: vote.parameter.explanationIndex,
-            previousSpendPoints: vote.parameter.points,
+            previousSpendPoints: vote.points ?? 0,
             previousSpendTotalPoints: voteResult.sum,
             previousInputSpendPoints: 0,
             spentPoints: 0,

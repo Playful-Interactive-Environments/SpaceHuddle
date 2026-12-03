@@ -87,8 +87,8 @@ export class MissionInputData {
   }
 
   _updateTask(task: Task): void {
-    if (!this.task && task.parameter.input.length > 0) {
-      this.inputTaskId = task.parameter.input[0].view.id;
+    if (!this.task && task.input.length > 0) {
+      this.inputTaskId = task.input[0].taskId;
       cashService.deregisterAllGet(this.callUpdateInputVoteResult);
       if (this.inputTaskId) {
         votingService.registerGetParameterResult(

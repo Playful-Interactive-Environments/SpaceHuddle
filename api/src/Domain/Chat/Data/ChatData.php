@@ -7,12 +7,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Describes a chat.
+ *
  * @OA\Schema(description="chat description")
  */
 class ChatData
 {
     /**
      * The chat ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -20,6 +22,7 @@ class ChatData
 
     /**
      * The room chat ID.
+     *
      * @var string|null
      * @OA\Property(example="uuid")
      */
@@ -27,6 +30,7 @@ class ChatData
 
     /**
      * Text of the chat.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -34,6 +38,7 @@ class ChatData
 
     /**
      * Is the chat public?
+     *
      * @var bool|null
      * @OA\Property()
      */
@@ -41,16 +46,23 @@ class ChatData
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $avatar;
 
     /**
      * To visually distinguish in the front end, each participant is assigned its own avatar.
+     *
      * @OA\Property(ref="#/components/schemas/AvatarData")
      */
     public ?AvatarData $targetAvatar;
 
+    /**
+     * The constructor.
+     *
+     * @param array $data The data
+     */
     public function __construct(array $data = [])
     {
         $reader = new ArrayReader($data);

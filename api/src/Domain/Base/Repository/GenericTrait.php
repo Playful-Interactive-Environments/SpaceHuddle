@@ -18,6 +18,7 @@ trait GenericTrait
 
     /**
      * Sets the generic parameters.
+     *
      * @param QueryFactory $queryFactory The query factory
      * @param string|null $entityName Name of the database table
      * @param string|null $resultClass Name of the result class
@@ -30,7 +31,7 @@ trait GenericTrait
         ?string $entityName = null,
         ?string $resultClass = null,
         ?string $parentIdName = null,
-        ?string $parentRepository = null
+        ?string $parentRepository = null,
     ): void {
         $this->entityName = $entityName;
         $this->resultClass = $resultClass;
@@ -44,77 +45,78 @@ trait GenericTrait
 
     /**
      * Get the entity table name.
-     * @return string entity table name
+     *
      * @throws GenericException
+     * @return string entity table name
      */
     public function getEntityName(): string
     {
         if (isset($this->entityName)) {
             return $this->entityName;
-        } else {
-            throw new GenericException("Entity name not set.");
         }
+        throw new GenericException("Entity name not set.");
     }
 
     /**
      * Get the name of the result class.
-     * @return string Name of the result class
+     *
      * @throws GenericException
+     * @return string Name of the result class
      */
     protected function getResultClass(): string
     {
         if (isset($this->resultClass)) {
             return $this->resultClass;
-        } else {
-            throw new GenericException("Result class not set.");
         }
+        throw new GenericException("Result class not set.");
     }
 
     /**
      * Get the name of the result class.
+     *
      * @param array $data Content of the new entity.
-     * @return object New instance of the result class
      * @throws GenericException
+     * @return object New instance of the result class
      */
     protected function createResultClass(array $data = []): object
     {
         if (isset($this->resultClass)) {
             return new $this->resultClass($data);
-        } else {
-            throw new GenericException("Result class not set.");
         }
+        throw new GenericException("Result class not set.");
     }
 
     /**
      * Get the column name of the parent ID.
-     * @return string Column name of the parent ID.
+     *
      * @throws GenericException
+     * @return string Column name of the parent ID.
      */
     protected function getParentIdName(): string
     {
         if (isset($this->parentIdName)) {
             return $this->parentIdName;
-        } else {
-            throw new GenericException("Column name of the parent ID not set.");
         }
+        throw new GenericException("Column name of the parent ID not set.");
     }
 
     /**
      * Get the parent repository.
-     * @return RepositoryInterface parent repository
+     *
      * @throws GenericException
+     * @return RepositoryInterface parent repository
      */
     public function getParentRepository(): RepositoryInterface
     {
         if (isset($this->parentRepository)) {
             return $this->parentRepository;
-        } else {
-            throw new GenericException("Parent repository not set.");
         }
+        throw new GenericException("Parent repository not set.");
     }
 
     /**
      * Check if the repository has a parent repository specified.
+     *
      * @return bool If true, a parent repository is specified.
      */
     protected function hasParentRepository(): bool

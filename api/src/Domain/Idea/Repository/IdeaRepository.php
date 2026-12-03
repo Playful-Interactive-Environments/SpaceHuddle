@@ -3,7 +3,6 @@
 namespace App\Domain\Idea\Repository;
 
 use App\Data\AuthorisationData;
-use App\Domain\Answer\Data\AnswerData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
@@ -13,10 +12,10 @@ use App\Domain\Idea\Type\IdeaSortOrder;
 use App\Domain\Task\Repository\TaskRepository;
 use App\Domain\Task\Type\TaskType;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
+use Cake\Database\Query\SelectQuery;
 
 /**
- * Repository
+ * Repository.
  */
 class IdeaRepository implements RepositoryInterface
 {
@@ -31,6 +30,7 @@ class IdeaRepository implements RepositoryInterface
 
     /**
      * The type of task involved.
+     *
      * @var string
      */
     protected string $taskType = TaskType::BRAINSTORMING;
@@ -56,14 +56,17 @@ class IdeaRepository implements RepositoryInterface
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
     public function getAuthorisationRole(
         ?string $id,
-        string | null $detailEntity = null
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
     ): ?string {
         $isPlayingTask = $this->queryFactory->newSelect("idea")
             ->select("*")
@@ -81,14 +84,16 @@ class IdeaRepository implements RepositoryInterface
                 array_push($conditions, "participant_id IS NOT NULL");
             }
         }
+
         return $this->getAuthorisationRoleFromCondition($id, $conditions);
     }
 
     /**
      * Checks whether the user is authorised to read the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
     public function getAuthorisationReadRole(?string $id): ?string
     {
@@ -97,9 +102,10 @@ class IdeaRepository implements RepositoryInterface
 
     /**
      * Checks whether the user is authorised to delete the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
-     * @return string|null Role with which the user is authorised to access the entry.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
     public function getAuthorisationDeleteRole(?string $id): ?string
     {
@@ -108,17 +114,20 @@ class IdeaRepository implements RepositoryInterface
         if ($authorisation->isParticipant()) {
             $conditions["participant_id"] = $authorisation->id;
         }
+
         return $this->getAuthorisationRoleFromCondition($id, $conditions);
     }
 
     /**
      * Gets the authorisation condition for the entity.
+     *
      * @param AuthorisationData $authorisation Current authorisation data.
      * @return array authorisation condition
      */
     protected function getAuthorisationCondition(AuthorisationData $authorisation): array
     {
         $authorisation_conditions = [];
+
         /*if ($authorisation->isParticipant()) {
             $authorisation_conditions = [
                 "idea.participant_id" => $authorisation->id,
@@ -130,21 +139,22 @@ class IdeaRepository implements RepositoryInterface
 
     /**
      * Get entity query.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param string|null $orderType Order by type.
      * @param bool $fromSelection Get idea list from selection.
-     * @return Query The result query.
      * @throws GenericException
+     * @return SelectQuery<mixed> The result query.
      */
     protected function getQuery(
         array $conditions = [],
         array $sortConditions = [],
         ?string $refId = null,
         ?string $orderType = null,
-        bool $fromSelection = false
-    ): Query {
+        bool $fromSelection = false,
+    ): SelectQuery {
         $authorisation = $this->getAuthorisation();
         $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
         $orderType = strtolower($orderType ?? "");
@@ -171,7 +181,7 @@ class IdeaRepository implements RepositoryInterface
             "GROUP_CONCAT(participant.color) AS participant_color",
             "GROUP_CONCAT(participant.nickname) AS participant_nickname",
             "participant.id AS participant_id",
-            "COUNT(*) AS count"
+            "COUNT(*) AS count",
         ];
 
         $query = $this->queryFactory->newSelect($this->getEntityName());
@@ -181,11 +191,11 @@ class IdeaRepository implements RepositoryInterface
                 "COALESCE(category.keywords, 'zzz') AS category",
                 "category.color AS category_color",
                 "category.parameter AS category_parameter",
-                "hierarchy.order AS hierarchy_order"
+                "hierarchy.order AS hierarchy_order",
             ]));
         } elseif ($refId && $orderType == IdeaSortOrder::VIEW) {
             $query->select(array_merge($defaultColumns, [
-                "selection_view_idea.order AS order"
+                "selection_view_idea.order AS order",
             ]));
         } else {
             $query->select($defaultColumns);
@@ -216,15 +226,15 @@ class IdeaRepository implements RepositoryInterface
                     "hierarchy" => [
                         "table" => "hierarchy",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.sub_idea_id = idea.id", "hierarchy.task_id" => $refId]
-                    ]
+                        "conditions" => ["hierarchy.sub_idea_id = idea.id", "hierarchy.task_id" => $refId],
+                    ],
                 ])
                 ->join([
                     "category" => [
                         "table" => "idea",
                         "type" => "LEFT",
-                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId]
-                    ]
+                        "conditions" => ["hierarchy.category_idea_id = category.id", "category.task_id" => $refId],
+                    ],
                 ])
                 ->andWhere(["(category.id IS NOT NULL OR (category.id IS NULL AND hierarchy.sub_idea_id IS NULL))"]);
         } elseif ($refId && $orderType == IdeaSortOrder::VIEW) {
@@ -235,28 +245,30 @@ class IdeaRepository implements RepositoryInterface
         }
 
         if (count($sortConditions) > 0) {
-            $query->order($sortConditions);
+            $query->orderBy($sortConditions);
         }
+
         return $query;
     }
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param string|null $orderType Order by type.
      * @param bool $fromSelection Get idea list from selection.
-     * @return IdeaData|array<IdeaData>|null The result entity(s).
      * @throws GenericException
+     * @return IdeaData|array<IdeaData>|null The result entity(s).
      */
     public function get(
         array $conditions = [],
         array $sortConditions = [],
         ?string $refId = null,
         ?string $orderType = null,
-        bool $fromSelection = false
-    ): null|IdeaData|array {
+        bool $fromSelection = false,
+    ): IdeaData|array|null {
         return $this->fetchData(
             $this->getQuery($conditions, $sortConditions, $refId, $orderType, $fromSelection)
         );
@@ -264,20 +276,21 @@ class IdeaRepository implements RepositoryInterface
 
     /**
      * Get entity.
+     *
      * @param array $conditions The WHERE conditions to add with AND.
      * @param array $sortConditions The ORDER BY conditions.
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @param string|null $orderType Order by type.
      * @param bool $fromSelection Get idea list from selection.
-     * @return array<object> The result entity(s).
      * @throws GenericException
+     * @return array<object> The result entity(s).
      */
     public function getList(
         array $conditions = [],
         array $sortConditions = [],
         ?string $refId = null,
         ?string $orderType = null,
-        bool $fromSelection = false
+        bool $fromSelection = false,
     ): array {
         return $this->fetchList(
             $this->getQuery($conditions, $sortConditions, $refId, $orderType, $fromSelection)
@@ -285,7 +298,8 @@ class IdeaRepository implements RepositoryInterface
     }
 
     /**
-     * Add additional result properties
+     * Add additional result properties.
+     *
      * @param IdeaData $data Idea data
      * @throws GenericException
      */
@@ -299,19 +313,20 @@ class IdeaRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("idea_tag");
         $query->select(["type", "name", "COUNT(participant_id) AS count"])
             ->andWhere(["idea_id" => $data->id])
-            ->order(["type", "name"])
-            ->group(["type", "name"]);
+            ->orderBy(["type", "name"])
+            ->groupBy(["type", "name"]);
 
         $data->tags = $this->fetchList($query, IdeaTagResultData::class);
     }
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $parentId The entity parent ID.
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
-     * @return array<IdeaData> The result entity list.
      * @throws GenericException
+     * @return array<IdeaData> The result entity list.
      */
     public function getAllOrdered(string $parentId, ?string $orderType, ?string $refId = null): array
     {
@@ -322,7 +337,7 @@ class IdeaRepository implements RepositoryInterface
         $query->select(["task_type"])
             ->andWhere(["id" => $parentId]);
         $rows = $query->execute()->fetchAll("assoc");
-        if (is_array($rows) and sizeof($rows) > 0) {
+        if (sizeof($rows) > 0) {
             if (sizeof($rows) === 1) {
                 $taskType = $rows[0]["task_type"];
             }
@@ -346,16 +361,17 @@ class IdeaRepository implements RepositoryInterface
             );
         }
 
-
         $orderTypeList = self::convertToList($orderType);
         if (sizeof($orderTypeList) > 0) {
             return self::addOrderColumn($orderTypeList[0], $resultList, $refId);
         }
+
         return $resultList;
     }
 
     /**
      * Converts a comma-separated string parameter to an array.
+     *
      * @param string|null $queryParameter Comma-separated string parameter
      * @return string[] Converted array
      */
@@ -365,13 +381,16 @@ class IdeaRepository implements RepositoryInterface
             if (str_starts_with($queryParameter, '[') && str_ends_with($queryParameter, ']')) {
                 return explode(',', substr($queryParameter, 1, -1));
             }
+
             return [$queryParameter];
         }
+
         return [];
     }
 
     /**
-     * Convert IdeaSortOrder to db sort column name
+     * Convert IdeaSortOrder to db sort column name.
+     *
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param string|null $refId The referenced taskId for sorting by categories.
      * @return array db sort column name
@@ -413,11 +432,13 @@ class IdeaRepository implements RepositoryInterface
                     break;
             }
         }
+
         return $orderList;
     }
 
     /**
-     * Add grouping Column for IdeaSortOrder
+     * Add grouping Column for IdeaSortOrder.
+     *
      * @param string|null $orderType The order by type (value of IdeaSortOrder).
      * @param array $resultList The database result table.
      * @param string|null $refId The referenced taskId for sorting by categories.
@@ -427,75 +448,93 @@ class IdeaRepository implements RepositoryInterface
     {
         $orderColumn = self::convertOrderType($orderType, $refId);
 
-        if ($orderColumn) {
-            foreach ($resultList as $resultItem) {
-                $orderText = '';
-                if (strtolower($orderType) == IdeaSortOrder::HIERARCHY) {
-                    if (property_exists($resultItem, "category") && isset($resultItem->category)) {
-                        $orderContent = $resultItem->category->name;
-                        $orderText = $resultItem->category->id;
-                    } else {
-                        $orderContent = "undefined";
-                        $orderText = $orderContent;
-                    }
-                } elseif (strtolower($orderType) == IdeaSortOrder::VIEW) {
-                    if (property_exists($resultItem, "order") && isset($resultItem->order)) {
-                        $orderContent = $resultItem->order;
-                    } else {
-                        $orderContent = "undefined";
-                    }
-                } elseif (strtolower($orderType) == IdeaSortOrder::INPUT) {
-                    $orderContent = "-";
-                } elseif (sizeof($orderColumn) == 1) {
-                    $column = $orderColumn[0];
-                    $orderContent = $resultItem->$column;
-                } else {
-                    switch (strtolower($orderType)) {
-                        case IdeaSortOrder::PARTICIPANT:
-                            if (sizeof($resultItem->avatar) > 0) {
-                                $orderContent = "";
-                                for ($i = 0; $i < sizeof($resultItem->avatar); $i++) {
-                                    if ($resultItem->avatar[$i]->color == null) {
-                                        $resultItem->avatar[$i]->color = "#000000";
-                                    }
-                                    if ($resultItem->avatar[$i]->symbol == null) {
-                                        $resultItem->avatar[$i]->symbol = "user";
-                                    }
-                                    $itemAvatar = $resultItem->avatar[$i]->toString();
-                                    if (strlen($orderContent) > 0) {
-                                        $orderContent = "$orderContent $itemAvatar";
-                                    } else {
-                                        $orderContent = $itemAvatar;
-                                    }
-                                }
-                            }
-                            break;
-                    }
-                }
+        if (!$orderColumn) {
+            return $resultList;
+        }
 
+        foreach ($resultList as $resultItem) {
+            $orderText = '';
+            $orderContent = null;
+            if (strtolower($orderType) == IdeaSortOrder::HIERARCHY) {
+                if (property_exists($resultItem, "category") && isset($resultItem->category)) {
+                    $orderContent = $resultItem->category->name;
+                    $orderText = $resultItem->category->id;
+                } else {
+                    $orderContent = "undefined";
+                    $orderText = $orderContent;
+                }
+            } elseif (strtolower($orderType) == IdeaSortOrder::VIEW) {
+                if (property_exists($resultItem, "order") && isset($resultItem->order)) {
+                    $orderContent = $resultItem->order;
+                } else {
+                    $orderContent = "undefined";
+                }
+            } elseif (strtolower($orderType) == IdeaSortOrder::INPUT) {
+                $orderContent = "-";
+            } elseif (sizeof($orderColumn) == 1) {
+                $column = $orderColumn[0];
+                $orderContent = $resultItem->$column;
+            } else {
                 switch (strtolower($orderType)) {
-                    case IdeaSortOrder::TIMESTAMP:
-                        $orderContent = mb_substr($orderContent, 0, strlen($orderContent) - 3);
-                        break;
-                    case IdeaSortOrder::ALPHABETICAL:
-                        $orderContent = mb_substr($orderContent, 0, 1);
+                    case IdeaSortOrder::PARTICIPANT:
+                        $orderContent = self::getAvatarOrderContent($resultItem);
                         break;
                 }
+            }
 
-                $resultItem->orderGroup = $orderContent;
-                $resultItem->orderText = '';
-                if (strtolower($orderType) == IdeaSortOrder::HIERARCHY) {
-                    $resultItem->orderText = $orderText;
-                } else {
-                    foreach ($orderColumn as $column) {
-                        if (property_exists($resultItem, $column) && isset($resultItem->$column)) {
-                            $resultItem->orderText .= json_encode($resultItem->$column);
-                        }
+            switch (strtolower($orderType)) {
+                case IdeaSortOrder::TIMESTAMP:
+                    $orderContent = mb_substr($orderContent, 0, strlen($orderContent) - 3);
+                    break;
+                case IdeaSortOrder::ALPHABETICAL:
+                    $orderContent = mb_substr($orderContent, 0, 1);
+                    break;
+            }
+
+            $resultItem->orderGroup = $orderContent;
+            $resultItem->orderText = '';
+            if (strtolower($orderType) == IdeaSortOrder::HIERARCHY) {
+                $resultItem->orderText = $orderText;
+            } else {
+                foreach ($orderColumn as $column) {
+                    if (property_exists($resultItem, $column) && isset($resultItem->$column)) {
+                        $resultItem->orderText .= json_encode($resultItem->$column);
                     }
                 }
             }
         }
 
         return $resultList;
+    }
+
+    /**
+     * Order group content of the participant avatars of an idea.
+     * Avatars without color or symbol get the default values.
+     *
+     * @param object $resultItem The idea
+     * @return string|null The avatars as text, null if there are no avatars
+     */
+    private static function getAvatarOrderContent(object $resultItem): ?string
+    {
+        if (sizeof($resultItem->avatar) == 0) {
+            return null;
+        }
+        $orderContent = "";
+        for ($i = 0; $i < sizeof($resultItem->avatar); $i++) {
+            if ($resultItem->avatar[$i]->color == null) {
+                $resultItem->avatar[$i]->color = "#000000";
+            }
+            if ($resultItem->avatar[$i]->symbol == null) {
+                $resultItem->avatar[$i]->symbol = "user";
+            }
+            $itemAvatar = $resultItem->avatar[$i]->toString();
+            if (strlen($orderContent) > 0) {
+                $orderContent = "$orderContent $itemAvatar";
+            } else {
+                $orderContent = $itemAvatar;
+            }
+        }
+
+        return $orderContent;
     }
 }

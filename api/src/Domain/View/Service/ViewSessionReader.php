@@ -14,6 +14,7 @@ class ViewSessionReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -30,13 +31,15 @@ class ViewSessionReader
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         if (array_key_exists("sessionId", $data)) {
             $sessionId = $data["sessionId"];
+
             // Fetch data from the database
             return $this->repository->getSessionList($sessionId);
         }
+
         return null;
     }
 }

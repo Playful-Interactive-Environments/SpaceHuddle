@@ -48,6 +48,9 @@ import { Options, Vue } from 'vue-class-component';
 import { Bar, Line } from 'vue-chartjs';
 import { Prop, Watch } from 'vue-property-decorator';
 import * as taskParticipantService from '@/services/task-participant-service';
+import * as taskService from '@/services/task-service';
+import { Task } from '@/types/api/Task';
+import { filterCounted } from '@/utils/moderatorData';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { getRandomColorList } from '@/utils/colors';
@@ -63,7 +66,10 @@ import Highscore from '@/modules/playing/shopit/organisms/Highscore.vue';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
+  allSteps: TaskParticipantIterationStep[] = [];
+  // steps which count in the statistic (without moderator test data)
   steps: TaskParticipantIterationStep[] = [];
+  task: Task | null = null;
 
   colorList: string[] = getRandomColorList(20);
 
@@ -89,12 +95,28 @@ export default class ModuleStatistic extends Vue {
         EndpointAuthorisationType.MODERATOR,
         2 * 60
       );
+      taskService.registerGetTaskById(
+        this.taskId,
+        this.updateTask,
+        EndpointAuthorisationType.MODERATOR,
+        60 * 60
+      );
     }
   }
 
   updateIterationSteps(steps: TaskParticipantIterationStep[]): void {
-    this.steps = steps;
-    if (steps.length > 0) {
+    this.allSteps = steps;
+    this.updateCountedSteps();
+  }
+
+  updateTask(task: Task): void {
+    this.task = task;
+    this.updateCountedSteps();
+  }
+
+  updateCountedSteps(): void {
+    this.steps = filterCounted(this.allSteps, this.task);
+    if (this.steps.length > 0) {
       //todo iteration + step
       //const maxReplays = steps.sort((a, b) => b.iteration - a.iteration)[0].iteration;
       //this.replayColors.push(...getRandomColorList(maxReplays));
@@ -491,6 +513,7 @@ export default class ModuleStatistic extends Vue {
 
   deregisterAll() {
     cashService.deregisterAllGet(this.updateIterationSteps);
+    cashService.deregisterAllGet(this.updateTask);
   }
 
   mounted() {

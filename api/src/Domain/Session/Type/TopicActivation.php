@@ -4,6 +4,7 @@ namespace App\Domain\Session\Type;
 
 /**
  * Topic activation type for the session.
+ *
  * @OA\Schema(
  *   description="Topic activation type for the session",
  *   type="string",

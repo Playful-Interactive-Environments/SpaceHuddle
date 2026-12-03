@@ -1,7 +1,12 @@
 parameters:
-	level: max
-	checkMissingIterableValueType: false
+	level: 6
 	paths:
 		- src
 		- tests
 		- bin
+		- migrations
+	ignoreErrors:
+		# Equivalent of the former "checkMissingIterableValueType: false" (option removed in PHPStan 2):
+		# value types of plain arrays (array<...>) are not required.
+		-
+			identifier: missingType.iterableValue

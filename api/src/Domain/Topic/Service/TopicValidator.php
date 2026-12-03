@@ -29,14 +29,16 @@ class TopicValidator
     }
 
     /**
-     * Convert RepositoryInterface to UserRepository.
-     * @return TopicRepository UserRepository
+     * Get the typed repository.
+     *
+     * @return TopicRepository The repository
      */
     protected function getRepository(): TopicRepository
     {
         if ($this->repository instanceof TopicRepository) {
             return $this->repository;
         }
+        throw new \UnexpectedValueException("Invalid repository type: " . $this->repository::class);
     }
 
     /**
@@ -57,6 +59,7 @@ class TopicValidator
 
     /**
      * Export validator.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -70,11 +73,11 @@ class TopicValidator
                 ->notEmptyString("exportType", "Empty: This field cannot be left empty")
                 ->requirePresence("exportType", message: "Required: This field is required")
                 ->add("exportType", "custom", [
-                        "rule" => function ($value) {
-                            return self::isTypeOption($value, ExportType::class);
-                        },
-                        "message" => "Type: Wrong export type."
-                    ])
+                    "rule" => function ($value) {
+                        return self::isTypeOption($value, ExportType::class);
+                    },
+                    "message" => "Type: Wrong export type.",
+                ])
         );
 
         if (!$this->getRepository()->hasExportData($data["id"])) {

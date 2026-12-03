@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\RoomMember;
 
 use App\Action\Base\AuthorisationActionTrait;

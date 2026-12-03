@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Action\Folder;
 
 use App\Action\Base\AuthorisationActionTrait;

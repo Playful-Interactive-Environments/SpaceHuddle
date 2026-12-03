@@ -1,54 +1,61 @@
 <template>
-  <el-dialog v-model="showDialog" :before-close="handleClose">
+  <el-dialog
+    v-model="showDialog"
+    :before-close="handleClose"
+    width="90%"
+    class="dependency-dialog"
+  >
     <template #header>
       <span class="el-dialog__title">
         {{ $t('moderator.organism.settings.topicDependencySettings.header') }}
       </span>
     </template>
-    <table>
-      <draggable
-        v-for="(row, index) in tableTasks"
-        :key="index"
-        v-model="tableTasks[index]"
-        group="task"
-        item-key="id"
-        @change="dragDone($event, index)"
-        tag="tr"
-        class="dependency-row"
-      >
-        <td
-          v-for="element in row"
-          :id="element.id"
-          :key="element.id"
-          :rowspan="element.dependency.duration"
-          :style="{ '--rowspan': element.dependency.duration }"
+    <div class="table-scroll">
+      <table>
+        <draggable
+          v-for="(row, index) in tableTasks"
+          :key="index"
+          v-model="tableTasks[index]"
+          group="task"
+          item-key="id"
+          @change="dragDone($event, index)"
+          tag="tr"
+          class="dependency-row"
         >
-          <el-card
-            class="task-card"
-            :style="{
-              '--task-color': getColorOfType(element.taskType.toLowerCase()),
-            }"
+          <td
+            v-for="element in row"
+            :id="element.id"
+            :key="element.id"
+            :rowspan="element.dependence.duration"
+            :style="{ '--rowspan': element.dependence.duration }"
           >
-            <el-slider
-              vertical
-              :max="-1"
-              :min="-(element.dependency.duration + 1)"
-              show-stops
-              v-model="element.dependency.durationInvert"
-              :format-tooltip="(value) => -value"
-              :format-value-text="(value) => -value"
-              @change="durationChanged(element, $event)"
-            />
-            <div class="task-card-content">
-              <font-awesome-icon
-                :icon="getIconOfType(element.taskType.toLowerCase())"
+            <el-card
+              class="task-card"
+              :style="{
+                '--task-color': getColorOfType(element.taskType.toLowerCase()),
+              }"
+            >
+              <el-slider
+                vertical
+                :max="-1"
+                :min="-(element.dependence.duration + 1)"
+                show-stops
+                v-model="element.dependence.durationInvert"
+                :format-tooltip="(value) => -value"
+                :format-value-text="(value) => -value"
+                @change="durationChanged(element, $event)"
               />
-              {{ element.name }}
-            </div>
-          </el-card>
-        </td>
-      </draggable>
-    </table>
+              <div class="task-card-content">
+                <font-awesome-icon
+                  :icon="getIconOfType(element.taskType.toLowerCase())"
+                />
+                {{ element.name }}
+              </div>
+            </el-card>
+          </td>
+        </draggable>
+      </table>
+    </div>
   </el-dialog>
 </template>
 
@@ -110,17 +117,17 @@ export default class TopicDependencySettings extends Vue {
     let maxRows = 0;
     const tableTasks: Task[][] = [];
     for (const task of this.tasks) {
-      (task.dependency as any).durationInvert = -task.dependency.duration;
-      const taskEnd = task.dependency.start + task.dependency.duration;
+      (task.dependence as any).durationInvert = -task.dependence.duration;
+      const taskEnd = task.dependence.start + task.dependence.duration;
       if (maxRows < taskEnd) maxRows = taskEnd;
     }
     for (let row = 0; row < maxRows; row++) {
       tableTasks[row] = this.tasks
-        .filter((item) => item.dependency.start === row)
+        .filter((item) => item.dependence.start === row)
         .sort((a, b) => {
-          if (a.dependency.start === b.dependency.start)
-            return b.dependency.duration - a.dependency.duration;
-          return b.dependency.start - a.dependency.start;
+          if (a.dependence.start === b.dependence.start)
+            return b.dependence.duration - a.dependence.duration;
+          return b.dependence.start - a.dependence.start;
         });
     }
     tableTasks[maxRows] = [];
@@ -137,14 +144,14 @@ export default class TopicDependencySettings extends Vue {
 
   dragDone(event: any, rowIndex: number): void {
     if (event.added) {
-      event.added.element.dependency.start = rowIndex;
+      event.added.element.dependence.start = rowIndex;
       taskService.putTask(convertToSaveVersion(event.added.element));
       this.updateTableTasks();
     }
   }
 
   durationChanged(task: Task): void {
-    task.dependency.duration = -(task.dependency as any).durationInvert;
+    task.dependence.duration = -(task.dependence as any).durationInvert;
     taskService.putTask(convertToSaveVersion(task));
     this.updateTableTasks();
   }
@@ -152,6 +159,11 @@ export default class TopicDependencySettings extends Vue {
 </script>
 
 <style lang="scss" scoped>
+// many tasks in one row: the table scrolls horizontally instead of squeezing the cards
+.table-scroll {
+  overflow-x: auto;
+}
+
 table {
   border-collapse: collapse;
   width: 100%;
@@ -181,6 +193,16 @@ table {
   position: absolute;
 }
 
+// the card is as wide as the longest word; long names wrap between words only
 .task-card-content {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+</style>
+
+<style lang="scss">
+// the dialog should use the given percentage of the screen width
+.el-dialog.dependency-dialog {
+  max-width: none;
 }
 </style>

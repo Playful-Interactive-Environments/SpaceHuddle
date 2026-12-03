@@ -3,6 +3,7 @@ interface ApiResponse {
   accessToken?: string;
   tokenType?: string;
   expiresIn?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   parameter: any;
 }
 

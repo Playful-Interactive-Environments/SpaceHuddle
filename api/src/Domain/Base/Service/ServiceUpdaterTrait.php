@@ -4,7 +4,6 @@ namespace App\Domain\Base\Service;
 
 /**
  * Description of the common update service functionality.
- * @package App\Domain\Base\Service
  */
 trait ServiceUpdaterTrait
 {
@@ -12,6 +11,7 @@ trait ServiceUpdaterTrait
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -31,7 +31,7 @@ trait ServiceUpdaterTrait
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         return $this->repository->update((object)$data);
     }

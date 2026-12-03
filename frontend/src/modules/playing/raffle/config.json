@@ -3,6 +3,7 @@
   "type": "main",
   "input": "yes",
   "disablePreview": "true",
+  "inputParticipants": "true",
   "inputFilterTypes": "[\"task\", \"vote\"]",
   "inputFilterModules": "[\"quiz\", \"survey\", \"talk\", \"personalityTest\", \"coolit\", \"findit\", \"moveit\", \"shopit\", \"brainstorming:default\", \"chat\", \"map\", \"missionmap\", \"voting:default\", \"slots\", \"vote\"]",
   "maxInputs": 1,

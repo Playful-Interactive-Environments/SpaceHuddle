@@ -14,11 +14,10 @@ use App\Domain\Participant\Type\AvatarSymbol;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\Topic\Data\TopicData;
 use App\Factory\QueryFactory;
-use Cake\Database\Query;
-use DomainException;
+use Cake\Database\Query\SelectQuery;
 
 /**
- * Repository
+ * Repository.
  */
 class ParticipantRepository implements RepositoryInterface
 {
@@ -44,16 +43,17 @@ class ParticipantRepository implements RepositoryInterface
 
     /**
      * Connect to session.
+     *
      * @param object $data The data to be inserted
-     * @return ParticipantData|null The new created entity
      * @throws GenericException
+     * @return ParticipantData|null The new created entity
      */
     public function connect(object $data): ?ParticipantData
     {
         $query = $this->queryFactory->newSelect("session");
         $query->select(["id"])
             ->andWhere([
-                "connection_key" => $data->sessionKey
+                "connection_key" => $data->sessionKey,
             ]);
         $result = $query->execute()->fetch("assoc");
         if (is_array($result)) {
@@ -61,25 +61,23 @@ class ParticipantRepository implements RepositoryInterface
             if (!isset($data->ip)) {
                 $data->ip = $this->getClientIp();
             }
-            //todo: set unique client ip -> currently not working, several users get the same participant id
-            //$participant = $this->isRegistered($sessionId, $data->ip);
-            $participant = null;
-            if (is_null($participant)) {
-                $data->sessionId = $sessionId;
-                $data->ipHash = self::encryptText($data->ip);
-                $data->browserKey = $this->generateNewConnectionKey("browser_key", $data->sessionKey . ".");
-                $data->color = $this->getRandomColor();
-                $data->symbol = AvatarSymbol::getRandomValue();
+            // todo: set unique client ip -> currently not working, several users get the same participant id
+            // $participant = $this->isRegistered($sessionId, $data->ip);
+            $data->sessionId = $sessionId;
+            $data->ipHash = self::encryptText($data->ip);
+            $data->browserKey = $this->generateNewConnectionKey("browser_key", $data->sessionKey . ".");
+            $data->color = $this->getRandomColor();
+            $data->symbol = AvatarSymbol::getRandomValue();
 
-                $participant = $this->insert($data);
-            }
-            return $participant;
+            return $this->insert($data);
         }
+
         return null;
     }
 
     /**
      * Get a random color for the participant.
+     *
      * @return string The color in hex format
      */
     public function getRandomColor(): string
@@ -90,11 +88,12 @@ class ParticipantRepository implements RepositoryInterface
     /**
      * Create the participant that represents a moderator (session_role) in a session.
      * Moderator participants are the author of content created by moderators. They have no ip_hash.
+     *
      * @param string $sessionId The session ID.
      * @param string|null $color Avatar color (random if null).
      * @param string|null $symbol Avatar symbol.
-     * @return ParticipantData|null The new participant.
      * @throws GenericException
+     * @return ParticipantData|null The new participant.
      */
     public function insertModerator(string $sessionId, ?string $color = null, ?string $symbol = null): ?ParticipantData
     {
@@ -103,50 +102,64 @@ class ParticipantRepository implements RepositoryInterface
             ->andWhere(["id" => $sessionId])
             ->execute()
             ->fetchColumn(0);
-        return $this->insert((object)[
+        $participant = $this->insert((object)[
             "sessionId" => $sessionId,
             "browserKey" => $this->generateNewConnectionKey("browser_key", $connectionKey . "."),
             "color" => $color ?? $this->getRandomColor(),
             "symbol" => $symbol ?? "user",
         ]);
+        if ($participant instanceof ParticipantData) {
+            // set separately: the flag must not be changeable via the participant API
+            $this->queryFactory->newUpdate("participant", ["is_moderator" => 1])
+                ->andWhere(["id" => $participant->id])
+                ->execute();
+            $participant->avatar->isModerator = true;
+        }
+
+        return $participant;
     }
 
     /**
-     * Determine participant IP address
+     * Determine participant IP address.
+     *
      * @return string Client IP
      */
     public function getClientIp(): string
     {
         if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-            //ip from share internet
+            // ip from share internet
             $ip = $_SERVER['HTTP_CLIENT_IP'];
         } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            //ip pass from proxy
+            // ip pass from proxy
             $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
         } else {
             // REMOTE_ADDR is not set on the command line (tests, console)
             $ip = $_SERVER['REMOTE_ADDR'] ?? "127.0.0.1";
         }
+
         return $ip;
     }
 
     /**
      * Reconnect to session.
+     *
      * @param string $browserKey Connection key generated individually for the participant.
-     * @return ParticipantData|null The participant entity
      * @throws GenericException
+     * @return ParticipantData|null The participant entity
      */
     public function reconnect(string $browserKey): ?ParticipantData
     {
         $result = $this->get(["browser_key" => $browserKey]);
         if (!is_object($result)) {
-            throw new DomainException("Entity $this->entityName not found");
+            throw new \DomainException("Entity $this->entityName not found");
         }
+
         return $result;
     }
 
     /**
      * Checks whether the session key exists.
+     *
      * @param string $sessionKey The session key.
      * @return bool True if session key exists.
      */
@@ -156,16 +169,21 @@ class ParticipantRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("session");
         $query->select(["id"])
             ->andWhere([
-                "connection_key" => $sessionKey
+                "connection_key" => $sessionKey,
             ]);
         if (!$authorisation->isUser()) {
-            $query->andWhere(["(max_participants is null OR max_participants > (select count(*) from participant where participant.session_id = session.id))"]);
+            $query->andWhere([
+                "(max_participants is null OR max_participants > "
+                . "(select count(*) from participant where participant.session_id = session.id))",
+            ]);
         }
-        return ($query->execute()->rowCount() > 0);
+
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Checks whether the browser key exists.
+     *
      * @param string $browserKey The browser key.
      * @return bool True if browser key exists.
      */
@@ -174,13 +192,15 @@ class ParticipantRepository implements RepositoryInterface
         $query = $this->queryFactory->newSelect("participant");
         $query->select(["id"])
             ->andWhere([
-                "browser_key" => $browserKey
+                "browser_key" => $browserKey,
             ]);
-        return ($query->execute()->rowCount() > 0);
+
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Checks if the session assigned to the session key is still valid.
+     *
      * @param string $sessionKey The session key.
      * @return bool True if session is valid.
      */
@@ -190,13 +210,15 @@ class ParticipantRepository implements RepositoryInterface
         $query->select(["id"])
             ->andWhere([
                 "connection_key" => $sessionKey,
-                "expiration_date >= current_timestamp()"
+                "expiration_date >= current_timestamp()",
             ]);
-        return ($query->execute()->rowCount() > 0);
+
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Checks if the session assigned to the browser key is still valid.
+     *
      * @param string $browserKey The browser key.
      * @return bool True if session is valid.
      */
@@ -207,13 +229,15 @@ class ParticipantRepository implements RepositoryInterface
             ->innerJoin("session", "session.id = participant.session_id")
             ->andWhere([
                 "participant.browser_key" => $browserKey,
-                "session.expiration_date >= current_timestamp()"
+                "session.expiration_date >= current_timestamp()",
             ]);
-        return ($query->execute()->rowCount() > 0);
+
+        return $query->execute()->rowCount() > 0;
     }
 
     /**
      * Checks if a participant is registered.
+     *
      * @param string|null $sessionId The session's ID.
      * @param string|null $ip The participant's IP hash.
      * @return ParticipantData|null Returns an object if registered, otherwise null.
@@ -224,11 +248,13 @@ class ParticipantRepository implements RepositoryInterface
         if (is_array($result)) {
             return new ParticipantData($result);
         }
+
         return null;
     }
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -252,10 +278,11 @@ class ParticipantRepository implements RepositoryInterface
 
     /**
      * List all tasks for the currently logged-in participant.
+     *
      * @param string $id The entity ID.
-     * @return Query The result query.
+     * @return SelectQuery<mixed> The result query.
      */
-    public function getTaskQuery(string $id): Query
+    public function getTaskQuery(string $id): SelectQuery
     {
         return $this->queryFactory->newSelect("task")
             ->innerJoin("topic", "topic.id = task.topic_id")
@@ -265,12 +292,13 @@ class ParticipantRepository implements RepositoryInterface
                 "participant.id" => $id,
                 "session.expiration_date >= current_timestamp()",
                 "task.is_active = 1",
-                "(task.expiration_time IS NULL OR task.expiration_time >= current_timestamp())"
+                "(task.expiration_time IS NULL OR task.expiration_time >= current_timestamp())",
             ]);
     }
 
     /**
      * List all tasks for the currently logged-in participant.
+     *
      * @param string $id The entity ID.
      * @return array The list of tasks in JSON format.
      */
@@ -283,7 +311,8 @@ class ParticipantRepository implements RepositoryInterface
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param string $id The entity ID.
      * @return ModificationData Modification Data
      */
@@ -291,17 +320,18 @@ class ParticipantRepository implements RepositoryInterface
     {
         $query = $this->getTaskQuery($id)
             ->select(["task.timestamp"])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * List all topics for the current participant.
+     *
      * @param string $id The entity ID.
-     * @return Query The result query.
+     * @return SelectQuery<mixed> The result query.
      */
-    public function getTopicQuery(string $id): Query
+    public function getTopicQuery(string $id): SelectQuery
     {
         return $this->queryFactory->newSelect("topic")
             ->innerJoin("session", "session.id = topic.session_id")
@@ -310,12 +340,13 @@ class ParticipantRepository implements RepositoryInterface
             ])
             ->andWhere([
                 "participant_topic.participant_id" => $id,
-                "session.expiration_date >= current_timestamp()"
+                "session.expiration_date >= current_timestamp()",
             ]);
     }
 
     /**
      * List all topics for the current participant.
+     *
      * @param string $id The entity ID.
      * @return array A list of topics in JSON format.
      */
@@ -323,13 +354,14 @@ class ParticipantRepository implements RepositoryInterface
     {
         $query = $this->getTopicQuery($id)
             ->select(["topic.*"])
-            ->order(["topic.order"]);
+            ->orderBy(["topic.order"]);
 
         return $this->fetchList($query, TopicData::class);
     }
 
     /**
-     * Has entity changes
+     * Has entity changes.
+     *
      * @param string $id The entity ID.
      * @return ModificationData Modification Data
      */
@@ -337,13 +369,14 @@ class ParticipantRepository implements RepositoryInterface
     {
         $query = $this->getTopicQuery($id)
             ->select(["topic.timestamp"])
-            ->order(["timestamp" => "DESC"]);
+            ->orderBy(["timestamp" => "DESC"]);
 
         return $this->getLastModificationTimestamp($query);
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -366,6 +399,7 @@ class ParticipantRepository implements RepositoryInterface
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */

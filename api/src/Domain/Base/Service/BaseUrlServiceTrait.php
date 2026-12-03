@@ -24,13 +24,13 @@ trait BaseUrlServiceTrait
      */
     protected function setUp(
         TransactionInterface $transaction,
-        LoggerFactory $loggerFactory
+        LoggerFactory $loggerFactory,
     ): void {
         $this->transaction = $transaction;
         $this->logger = $loggerFactory
             ->addFileHandler("development.log")
             ->createLogger();
-        //$this->logger->info("test");
+        // $this->logger->info("test");
         /*$this->logger = $loggerFactory
             ->addFileHandler("service.log")
             ->createLogger();*/
@@ -48,7 +48,7 @@ trait BaseUrlServiceTrait
     public function service(
         AuthorisationData $authorisation,
         array $bodyData,
-        array $urlData
+        array $urlData,
     ): array|object|null {
         $this->repository->setAuthorisation($authorisation);
         $this->repository->setLogger($this->logger);
@@ -62,6 +62,7 @@ trait BaseUrlServiceTrait
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -77,7 +78,7 @@ trait BaseUrlServiceTrait
      * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
     }
 }

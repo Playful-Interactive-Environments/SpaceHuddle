@@ -6,12 +6,14 @@ use Selective\ArrayReader\ArrayReader;
 
 /**
  * Represents a category.
+ *
  * @OA\Schema(description="category description")
  */
 class CategoryInfoData
 {
     /**
      * Category id.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -19,6 +21,7 @@ class CategoryInfoData
 
     /**
      * Category name.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -26,6 +29,7 @@ class CategoryInfoData
 
     /**
      * Category color.
+     *
      * @var string|null
      * @OA\Property()
      */
@@ -33,6 +37,7 @@ class CategoryInfoData
 
     /**
      * Variable json parameters depending on the task type.
+     *
      * @var object|null
      * @OA\Property(type="object", format="json")
      */
@@ -52,7 +57,13 @@ class CategoryInfoData
         $this->parameter = (object)json_decode($reader->findString("category_parameter"));
     }
 
-    public function toString() {
+    /**
+     * Convert to string.
+     *
+     * @return string The category name
+     */
+    public function toString(): string
+    {
         return "$this->name";
     }
 }

@@ -7,9 +7,9 @@ namespace App\Domain\Base\Repository;
  */
 trait CleanupTrait
 {
-
     /**
-     * Convert a snake_case text to camelCase
+     * Convert a snake_case text to camelCase.
+     *
      * @param string $text The snake_case text
      * @param bool $capitalizeFirstCharacter If true use PascalCase instead of camelCase
      * @return string camelCase text
@@ -26,18 +26,21 @@ trait CleanupTrait
     }
 
     /**
-     * Convert a camelCase text to snake_case
+     * Convert a camelCase text to snake_case.
+     *
      * @param string $text The camelCase text
      * @return string snake_case text
      */
     protected function camelCaseToSnakeCase(string $text): string
     {
         $str = preg_replace('/(?<=\\w)(?=[A-Z])/', "_$1", $text);
+
         return strtolower($str);
     }
 
     /**
      * Translate input keys to database column names.
+     *
      * @param array $data The entity data
      * @return array<string, string> The column name array
      */
@@ -48,12 +51,15 @@ trait CleanupTrait
         foreach ($keys as $key) {
             $translation[$key] = $this->camelCaseToSnakeCase($key);
         }
+
         return $translation;
     }
 
     /**
      * Unset unused entity properties.
+     *
      * @param array $data Total entity properties.
+     * @param array $exceptionalKeys Keys which are kept even if they are not occupied.
      * @return array Only occupied entity properties.
      */
     protected function unsetUnused(array $data, array $exceptionalKeys): array
@@ -64,6 +70,7 @@ trait CleanupTrait
                 unset($data[$key]);
             }
         }
+
         return $data;
     }
 }

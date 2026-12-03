@@ -8,14 +8,13 @@ use App\Domain\Session\Type\SessionRoleType;
 use Casbin\Enforcer;
 use Casbin\Exceptions\CasbinException;
 use Fig\Http\Message\StatusCodeInterface;
+use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Slim\App;
 use Slim\Routing\RouteContext;
-use App\Factory\LoggerFactory;
-use Psr\Log\LoggerInterface;
 
 /**
  * Authorization middleware using Casbin.
@@ -23,7 +22,7 @@ use Psr\Log\LoggerInterface;
 final class AuthorizationMiddleware
 {
     /**
-     * @var App
+     * @var App<ContainerInterface|null>
      */
     private App $app;
 
@@ -42,21 +41,19 @@ final class AuthorizationMiddleware
      */
     private PermissionService $service;
 
-    //private LoggerInterface $errorLogger;
+    // private LoggerInterface $errorLogger;
 
     /**
-     * @param App $app The Slim app.
+     * @param App<ContainerInterface|null> $app The Slim app.
      * @param Enforcer $enforcer Casbin Enforcer class.
      * @param ResponseFactoryInterface $responseFactory The response factory.
      * @param PermissionService $service The permission service.
-     * @param LoggerFactory $loggerFactory The response factory
      */
     public function __construct(
         App $app,
         Enforcer $enforcer,
         ResponseFactoryInterface $responseFactory,
         PermissionService $service,
-        LoggerFactory $loggerFactory
     ) {
         $this->app = $app;
         $this->enforcer = $enforcer;
@@ -73,12 +70,12 @@ final class AuthorizationMiddleware
      * @param ServerRequestInterface $request PSR-7 request
      * @param RequestHandlerInterface $handler PSR-15 request handler
      *
-     * @return ResponseInterface The response
      * @throws CasbinException
+     * @return ResponseInterface The response
      */
     public function __invoke(
         ServerRequestInterface $request,
-        RequestHandlerInterface $handler
+        RequestHandlerInterface $handler,
     ): ResponseInterface {
         $action = $request->getMethod();
         if ($action == "OPTIONS") {
@@ -124,7 +121,7 @@ final class AuthorizationMiddleware
                     $this->errorLogger && $this->errorLogger->info(json_encode($debugOutput));*/
                     return $this->responseFactory->createResponse()
                         ->withHeader("Content-Type", "application/json")
-                        //->withHeader('Access-Control-Allow-Origin', '*')
+                        // ->withHeader('Access-Control-Allow-Origin', '*')
                         ->withStatus(
                             StatusCodeInterface::STATUS_FORBIDDEN,
                             "User has no rights for this entity."
@@ -139,7 +136,7 @@ final class AuthorizationMiddleware
                 $this->errorLogger && $this->errorLogger->info(json_encode($debugOutput));*/
                 return $this->responseFactory->createResponse()
                     ->withHeader("Content-Type", "application/json")
-                    //->withHeader('Access-Control-Allow-Origin', '*')
+                    // ->withHeader('Access-Control-Allow-Origin', '*')
                     ->withStatus(
                         StatusCodeInterface::STATUS_FORBIDDEN,
                         "User has no rights for this service."
@@ -153,7 +150,7 @@ final class AuthorizationMiddleware
                 $this->errorLogger && $this->errorLogger->info(json_encode($debugOutput));*/
                 return $this->responseFactory->createResponse()
                     ->withHeader("Content-Type", "application/json")
-                    //->withHeader('Access-Control-Allow-Origin', '*')
+                    // ->withHeader('Access-Control-Allow-Origin', '*')
                     ->withStatus(
                         StatusCodeInterface::STATUS_UNAUTHORIZED,
                         "No valid access token specified."
@@ -166,6 +163,7 @@ final class AuthorizationMiddleware
 
     /**
      * Get a URI/path without the base path.
+     *
      * @param string $uriPath URI with including the base path.
      * @return string URI without the base path.
      */

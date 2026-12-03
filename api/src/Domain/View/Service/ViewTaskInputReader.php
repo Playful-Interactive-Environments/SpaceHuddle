@@ -6,7 +6,7 @@ use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ServiceSingleReaderTrait;
 
 /**
- * Read specific topic service
+ * Read specific topic service.
  */
 class ViewTaskInputReader
 {
@@ -15,6 +15,7 @@ class ViewTaskInputReader
 
     /**
      * Validates whether the transferred data is suitable for the service.
+     *
      * @param array $data Data to be verified.
      * @return void
      */
@@ -28,11 +29,11 @@ class ViewTaskInputReader
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $taskId = null;
         if (array_key_exists("taskId", $data)) {
@@ -51,6 +52,7 @@ class ViewTaskInputReader
             // Fetch data from the database
             return $this->repository->getTaskInputDetails($taskId, $order, $refId);
         }
+
         return null;
     }
 }

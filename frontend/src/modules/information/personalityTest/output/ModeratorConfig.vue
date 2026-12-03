@@ -68,7 +68,10 @@ import { CustomInit } from '@/types/ui/CustomParameter';
 import CustomConfig from '@/modules/information/quiz/organisms/CustomConfig.vue';
 import surveyConfig from '@/modules/information/personalityTest/data/survey.json';
 import * as quizService from '@/services/quiz-service';
-import { QuestionType } from '@/modules/information/quiz/types/Question';
+import {
+  Answer,
+  QuestionType,
+} from '@/modules/information/quiz/types/Question';
 import { QuestionnaireType } from '@/modules/information/quiz/types/QuestionnaireType';
 
 @Options({
@@ -98,51 +101,44 @@ export default class ModeratorConfig extends Vue implements CustomInit {
   }
 
   async initCreationData(taskId: string): Promise<void> {
-    for (
-      let i = 0;
-      i < surveyConfig[this.modelValue.test].questions.length;
-      i++
-    ) {
-      const config = surveyConfig[this.modelValue.test].questions[i];
-      quizService
-        .postHierarchy(taskId, {
-          keywords: i.toString(),
-          description: config.question,
-          link: null,
-          image: null, // the datebase64 url of created image
-          parameter: {
-            questionType: config.type,
-            resultType: config.resultType,
-          },
-          order: i,
-        })
-        .then((question) => {
-          if (
-            question.parameter.questionType === QuestionType.ORDER ||
-            question.parameter.questionType === QuestionType.SINGLECHOICE ||
-            question.parameter.questionType === QuestionType.MULTIPLECHOICE
-          ) {
-            const index = parseInt(question.keywords);
-            const options =
-              surveyConfig[this.modelValue.test].questions[index].options;
-            if (options) {
-              for (let j = 0; j < options.length; j++) {
-                quizService.postHierarchy(taskId, {
-                  parentId: question.id,
-                  keywords: j.toString(),
-                  description: options[j].answer,
-                  link: null,
-                  image: null, // the datebase64 url of created image
-                  parameter: {
-                    resultType: options[j].resultType,
-                  },
-                  order: j,
-                });
-              }
-            }
-          }
-        });
+    const questions = surveyConfig[this.modelValue.test].questions;
+    for (let i = 0; i < questions.length; i++) {
+      const config = questions[i];
+      const hasOptions =
+        config.type === QuestionType.ORDER ||
+        config.type === QuestionType.SINGLECHOICE ||
+        config.type === QuestionType.MULTIPLECHOICE;
+      quizService.postQuestion(taskId, {
+        title: i.toString(),
+        description: config.question,
+        questionType: config.type,
+        parameter: {
+          resultType: config.resultType,
+        },
+        order: i,
+        answers:
+          hasOptions && config.options
+            ? config.options.map(
+                (option: { answer: string; resultType?: string }, j: number) =>
+                  this.createAnswer(option.answer, j, option.resultType)
+              )
+            : [],
+      });
     }
+  }
+
+  createAnswer(title: string, order: number, resultType?: string): Answer {
+    return {
+      id: null,
+      questionId: null,
+      title: title,
+      isCorrect: false,
+      order: order,
+      mediaId: null,
+      image: null,
+      link: null,
+      parameter: { resultType: resultType },
+    };
   }
 }
 </script>

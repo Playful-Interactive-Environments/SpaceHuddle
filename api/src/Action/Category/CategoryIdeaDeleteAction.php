@@ -2,7 +2,6 @@
 
 namespace App\Action\Category;
 
-use App\Action\Base\ActionTrait;
 use App\Domain\Category\Service\CategoryIdeaDeleter;
 use App\Responder\Responder;
 use Fig\Http\Message\StatusCodeInterface;

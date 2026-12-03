@@ -16,7 +16,7 @@ return (new PhpCsFixer\Config())
             "array_syntax" => ["syntax" => "short"],
             "cast_spaces" => ["space" => "none"],
             "concat_space" => ["spacing" => "one"],
-            "compact_nullable_typehint" => true,
+            "compact_nullable_type_declaration" => true,
             "declare_equal_normalize" => ["space" => "single"],
             "increment_style" => ["style" => "post"],
             "list_syntax" => ["syntax" => "short"],
@@ -34,6 +34,12 @@ return (new PhpCsFixer\Config())
                 "imports_order" => ["class", "const", "function"]
             ],
             "single_line_throw" => false,
+            // the code base consistently uses double quoted strings
+            "single_quote" => false,
+            // conflicts with phpcs (Squiz.Commenting.FunctionComment.ParamCommentNotCapital)
+            "phpdoc_annotation_without_dot" => false,
+            // do not insert blank lines into the swagger-php (@OA\...) annotations
+            "phpdoc_separation" => ["skip_unlisted_annotations" => true],
         ]
     )
     ->setFinder(

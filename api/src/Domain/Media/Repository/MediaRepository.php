@@ -2,7 +2,6 @@
 
 namespace App\Domain\Media\Repository;
 
-use DomainException;
 use App\Domain\Answer\Repository\AnswerRepository;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
@@ -38,13 +37,18 @@ class MediaRepository implements RepositoryInterface
 
     /**
      * Checks the access role via which the logged-in user may access the entry with the specified primary key.
+     *
      * @param string|null $id Primary key to be checked.
      * @param string|null $detailEntity Detail entity which should be modified
-     * @return string|null Role with which the user is authorised to access the entry.
+     * @param bool $checkReadRole If true, then determine the parent read role.
      * @throws GenericException
+     * @return string|null Role with which the user is authorised to access the entry.
      */
-    public function getAuthorisationRole(?string $id, string | null $detailEntity = null): ?string
-    {
+    public function getAuthorisationRole(
+        ?string $id,
+        ?string $detailEntity = null,
+        bool $checkReadRole = false,
+    ): ?string {
         $parent_id = $this->queryFactory->newSelect("idea_media")
             ->select(["idea_id"])
             ->andWhere(["media_id" => $id])
@@ -52,6 +56,7 @@ class MediaRepository implements RepositoryInterface
         if ($parent_id) {
             $parentRepository = new IdeaRepository($this->queryFactory);
             $parentRepository->setAuthorisation($this->getAuthorisation());
+
             return $parentRepository->getAuthorisationRole(
                 $parent_id,
                 $detailEntity
@@ -65,6 +70,7 @@ class MediaRepository implements RepositoryInterface
         if ($parent_id) {
             $parentRepository = new AnswerRepository($this->queryFactory);
             $parentRepository->setAuthorisation($this->getAuthorisation());
+
             return $parentRepository->getAuthorisationRole(
                 $parent_id,
                 $detailEntity
@@ -78,6 +84,7 @@ class MediaRepository implements RepositoryInterface
         if ($parent_id) {
             $parentRepository = new QuestionRepository($this->queryFactory);
             $parentRepository->setAuthorisation($this->getAuthorisation());
+
             return $parentRepository->getAuthorisationRole(
                 $parent_id,
                 $detailEntity
@@ -91,6 +98,7 @@ class MediaRepository implements RepositoryInterface
         if ($parent_id) {
             $parentRepository = new LevelRepository($this->queryFactory);
             $parentRepository->setAuthorisation($this->getAuthorisation());
+
             return $parentRepository->getAuthorisationRole(
                 $parent_id,
                 $detailEntity
@@ -103,6 +111,7 @@ class MediaRepository implements RepositoryInterface
         if ($parent_id) {
             $parentRepository = new ParticipantRepository($this->queryFactory);
             $parentRepository->setAuthorisation($this->getAuthorisation());
+
             return $parentRepository->getAuthorisationRole(
                 $parent_id,
                 $detailEntity
@@ -114,29 +123,31 @@ class MediaRepository implements RepositoryInterface
 
     /**
      * Get list of entities for the parent ID.
+     *
      * @param string $table The table name.
      * @param string $id The entity table ID.
-     * @return array<object>|null|object The result entity list.
      * @throws GenericException
+     * @return array<object>|object|null The result entity list.
      */
-    public function getTableMedia(string $table, string $id): array|null|object
+    public function getTableMedia(string $table, string $id): array|object|null
     {
-
         $query = $this->queryFactory->newSelect($this->getEntityName());
         $query->select(["media.*"]);
         if ($table === "idea") {
             $query->innerJoin("idea_media", ["idea_media.media_id = media.id"]);
             $query->andWhere(["idea_media.idea_id" => $id]);
+
             return $this->fetchList($query);
-        } else {
-            $query->innerJoin($table, ["media.id = $table.media_id"]);
-            $query->andWhere([$table . ".id" => $id]);
-            return $this->fetchData($query);
         }
+        $query->innerJoin($table, ["media.id = $table.media_id"]);
+        $query->andWhere([$table . ".id" => $id]);
+
+        return $this->fetchData($query);
     }
 
     /**
      * Delete dependent data.
+     *
      * @param string $id Primary key of the linked table entry.
      * @return void
      */
@@ -164,6 +175,7 @@ class MediaRepository implements RepositoryInterface
 
     /**
      * Insert entity row.
+     *
      * @param object $data The data to be inserted
      * @param bool $insertDependencies If false, ignore insertDependencies function
      * @return object|null The new created entity
@@ -171,8 +183,11 @@ class MediaRepository implements RepositoryInterface
     public function insert(object $data, bool $insertDependencies = true): ?object
     {
         $authorisation = $this->getAuthorisation();
-        if (isset($data->participantId) && $authorisation->isParticipant() && $data->participantId !== $authorisation->id) {
-            throw new DomainException("Participants can only change their own avatar.");
+        $isOtherParticipant = isset($data->participantId)
+            && $authorisation->isParticipant()
+            && $data->participantId !== $authorisation->id;
+        if ($isOtherParticipant) {
+            throw new \DomainException("Participants can only change their own avatar.");
         }
         if (isset($data->questionId)) {
             $media_id = $this->queryFactory->newSelect("question")
@@ -183,6 +198,7 @@ class MediaRepository implements RepositoryInterface
 
             if ($media_id) {
                 $data->id = $media_id;
+
                 return $this->update($data);
             }
         }
@@ -195,6 +211,7 @@ class MediaRepository implements RepositoryInterface
 
             if ($media_id) {
                 $data->id = $media_id;
+
                 return $this->update($data);
             }
         }
@@ -207,6 +224,7 @@ class MediaRepository implements RepositoryInterface
 
             if ($media_id) {
                 $data->id = $media_id;
+
                 return $this->update($data);
             }
         }
@@ -229,6 +247,7 @@ class MediaRepository implements RepositoryInterface
 
     /**
      * Include dependent data.
+     *
      * @param string $id Primary key of the linked table entry
      * @param array|object|null $parameter Dependent data to be included.
      * @return void
@@ -238,31 +257,32 @@ class MediaRepository implements RepositoryInterface
         if (is_object($parameter) && isset($parameter->ideaId)) {
             $this->queryFactory->newInsert("idea_media", [
                 "media_id" => $id,
-                "idea_id" => $parameter->ideaId
+                "idea_id" => $parameter->ideaId,
             ])->execute();
         }
         if (is_object($parameter) && isset($parameter->questionId)) {
             $this->queryFactory->newUpdate("question", [
                 "media_id" => $id,
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ])->andWhere(["id" => $parameter->questionId])->execute();
         }
         if (is_object($parameter) && isset($parameter->answerId)) {
             $this->queryFactory->newUpdate("answer", [
                 "media_id" => $id,
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ])->andWhere(["id" => $parameter->answerId])->execute();
         }
         if (is_object($parameter) && isset($parameter->participantId)) {
             $this->queryFactory->newUpdate("participant", [
                 "media_id" => $id,
-                "timestamp" => date('Y-m-d H:i:s')
+                "timestamp" => date('Y-m-d H:i:s'),
             ])->andWhere(["id" => $parameter->participantId])->execute();
         }
     }
 
     /**
      * Convert to array.
+     *
      * @param object $data The entity data
      * @return array<string, mixed> The array
      */
@@ -275,12 +295,13 @@ class MediaRepository implements RepositoryInterface
             "description" => $data->description ?? null,
             "data" => $data->data ?? null,
             "url" => $data->url ?? null,
-            "timestamp" => $data->timestamp ?? date("Y-m-d H:i:s")
+            "timestamp" => $data->timestamp ?? date("Y-m-d H:i:s"),
         ];
     }
 
     /**
-     * List of columns to be cloned
+     * List of columns to be cloned.
+     *
      * @return array<string> The array
      */
     protected function cloneColumns(): array
@@ -290,7 +311,7 @@ class MediaRepository implements RepositoryInterface
             "name",
             "description",
             "data",
-            "url"
+            "url",
         ];
     }
 }

@@ -204,11 +204,11 @@ INSERT INTO mig_moderator (session_id, user_id, participant_id)
 SELECT session_id, user_id, UUID() FROM v1_session_role;
 
 -- same defaults as ParticipantRepository::insertModerator (symbol "user", random color)
-INSERT INTO participant (id, session_id, browser_key, color, symbol, language, ip_hash, timestamp)
+INSERT INTO participant (id, session_id, browser_key, color, symbol, language, ip_hash, is_moderator, timestamp)
 SELECT m.participant_id, m.session_id, UUID(),
        CONCAT('#', LPAD(HEX(FLOOR(RAND() * 205)), 2, '0'), LPAD(HEX(FLOOR(RAND() * 205)), 2, '0'),
               LPAD(HEX(FLOOR(RAND() * 205)), 2, '0')),
-       'user', u.language, NULL, r.modification_date
+       'user', u.language, NULL, 1, r.modification_date
 FROM mig_moderator m
 JOIN v1_session_role r ON r.session_id = m.session_id AND r.user_id = m.user_id
 JOIN `user` u ON u.id = m.user_id;
@@ -511,9 +511,14 @@ LEFT JOIN mig_media lnk ON lnk.idea_id = i.id AND lnk.source = 'link';
 -- 9. vote (votes on ideas), level_result from highscore votes, votes without v2 target
 -- --------------------------------------------------------
 
-INSERT INTO vote (id, task_id, idea_id, participant_id, rating, detail_rating, parameter, creation_date, timestamp)
-SELECT v.id, v.task_id, v.idea_id, v.participant_id, v.rating, v.detail_rating, v.parameter, v.timestamp,
-       v.modification_date
+-- missionmap: $.points -> vote.points, the remaining keys (explanation) stay in parameter
+INSERT INTO vote (id, task_id, idea_id, participant_id, rating, detail_rating, points, parameter, creation_date,
+                  timestamp)
+SELECT v.id, v.task_id, v.idea_id, v.participant_id, v.rating, v.detail_rating,
+       CAST(JSON_VALUE(v.parameter, '$.points') AS SIGNED),
+       CASE WHEN JSON_EXISTS(v.parameter, '$.points') THEN JSON_REMOVE(v.parameter, '$.points')
+            ELSE v.parameter END,
+       v.timestamp, v.modification_date
 FROM v1_vote v
 JOIN mig_idea k ON k.idea_id = v.idea_id AND k.kind = 'idea'
 WHERE v.participant_id IS NOT NULL;
@@ -538,6 +543,29 @@ SELECT v.idea_id, v.participant_id, 0, v.rating, 0, NULL, COALESCE(ROUND(v.detai
        v.modification_date
 FROM v1_vote v
 JOIN mig_level_vote lv ON lv.vote_id = v.id AND lv.rn = 1;
+
+-- moveit / shopit highscores: votes without idea. moveit: vehicle in $.vehicle, shopit: one highscore per participant.
+-- The latest vote per participant and vehicle becomes the level_result of the generated vehicle level resp. of the
+-- generated run level ('#run', shopit) of the task (inserted with the generated levels, section 11)
+CREATE TABLE mig_vehicle_vote (
+    vote_id CHAR(36) NOT NULL PRIMARY KEY,
+    task_id CHAR(36) NOT NULL,
+    participant_id CHAR(36) NOT NULL,
+    vehicle VARCHAR(255) NOT NULL,
+    rn INT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO mig_vehicle_vote (vote_id, task_id, participant_id, vehicle, rn)
+SELECT id, task_id, participant_id, vehicle,
+       ROW_NUMBER() OVER (PARTITION BY task_id, participant_id, vehicle ORDER BY modification_date DESC, id)
+FROM (SELECT v.id, v.task_id, v.participant_id, v.modification_date,
+             IF(mt.family = 'shopit', '#run',
+                LEFT(CONCAT_WS('/', JSON_VALUE(v.parameter, '$.vehicle.category'),
+                               JSON_VALUE(v.parameter, '$.vehicle.type')), 255)) AS vehicle
+      FROM v1_vote v
+      JOIN mig_task mt ON mt.task_id = v.task_id AND mt.family IN ('moveit', 'shopit')
+      JOIN v1_participant p ON p.id = v.participant_id
+      WHERE v.idea_id IS NULL
+        AND (mt.family = 'shopit' OR JSON_VALUE(v.parameter, '$.vehicle.category') IS NOT NULL)) x;
 
 -- --------------------------------------------------------
 -- 10. choice_question / choice_answer (current answers of the quiz family)
@@ -607,9 +635,14 @@ WHERE NOT EXISTS (SELECT 1 FROM mig_choice c WHERE c.participant_id = ls.partici
 
 INSERT INTO choice_question (id, participant_id, question_id, value, hints, is_correct, points, creation_date, timestamp)
 SELECT c.choice_id, c.participant_id, c.question_id, c.value, 0,
-       CASE UPPER(ls.state) WHEN 'CORRECT' THEN 1 WHEN 'WRONG' THEN 0 ELSE NULL END,
+       -- free answers carry their own result ($.isCorrect of the answer idea), otherwise the tracking state
+       CASE
+           WHEN JSON_EXISTS(fi.parameter, '$.isCorrect') THEN JSON_VALUE(fi.parameter, '$.isCorrect') IN ('true', '1')
+           ELSE CASE UPPER(ls.state) WHEN 'CORRECT' THEN 1 WHEN 'WRONG' THEN 0 ELSE NULL END
+       END,
        COALESCE(ls.points, 0), c.creation_date, c.timestamp
 FROM mig_choice c
+LEFT JOIN v1_idea fi ON fi.id = c.choice_id AND c.source = 'free' AND JSON_VALID(fi.parameter)
 LEFT JOIN mig_last_step ls ON ls.participant_id = c.participant_id AND ls.question_id = c.question_id;
 
 -- chosen answers of a)
@@ -645,13 +678,14 @@ SELECT 'vote', v.id,
                    'timestamp', v.timestamp, 'modification_date', v.modification_date)
 FROM v1_vote v
 LEFT JOIN mig_idea k ON k.idea_id = v.idea_id
-WHERE v.participant_id IS NULL OR v.idea_id IS NULL
+WHERE v.id NOT IN (SELECT vote_id FROM mig_vehicle_vote WHERE rn = 1)
+  AND (v.participant_id IS NULL OR v.idea_id IS NULL
    OR k.kind IS NULL OR k.kind IN ('free_answer', 'game', 'raffle')
    OR (k.kind = 'level' AND v.id NOT IN (SELECT vote_id FROM mig_level_vote WHERE rn = 1))
    OR (k.kind = 'answer' AND v.id NOT IN (
         SELECT x.id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY participant_id, idea_id
                                                          ORDER BY modification_date DESC, id) rn
-                          FROM v1_vote) x WHERE x.rn = 1));
+                          FROM v1_vote) x WHERE x.rn = 1)));
 -- vote parameters of choices (quiz votes normally have none)
 INSERT INTO migration_leftover (table_name, row_id, parameter)
 SELECT 'vote', v.id, JSON_OBJECT('parameter', JSON_EXTRACT(v.parameter, '$'), 'choice_id', c.choice_id)
@@ -775,7 +809,10 @@ CREATE TABLE mig_generated_level (
 INSERT INTO mig_generated_level (task_id, gkey, level_id)
 SELECT task_id, vehicle, UUID()
 FROM (SELECT DISTINCT task_id, vehicle FROM mig_trace WHERE level_id IS NULL AND vehicle IS NOT NULL) v;
-INSERT INTO mig_generated_level (task_id, gkey, level_id)
+INSERT IGNORE INTO mig_generated_level (task_id, gkey, level_id)
+SELECT task_id, vehicle, UUID()
+FROM (SELECT DISTINCT task_id, vehicle FROM mig_vehicle_vote WHERE rn = 1) v;
+INSERT IGNORE INTO mig_generated_level (task_id, gkey, level_id)
 SELECT task_id, '#run', UUID()
 FROM (SELECT DISTINCT task_id FROM mig_trace WHERE level_id IS NULL AND vehicle IS NULL) r;
 
@@ -788,8 +825,10 @@ SELECT g.level_id, g.task_id, NULL,
           JSON_OBJECT('generated', 'v1-migration', 'vehicle',
                       JSON_OBJECT('category', SUBSTRING_INDEX(g.gkey, '/', 1),
                                   'type', IF(LOCATE('/', g.gkey) > 0, SUBSTRING(g.gkey, LOCATE('/', g.gkey) + 1), NULL)))),
-       (SELECT MIN(t.timestamp) FROM mig_trace t WHERE t.task_id = g.task_id),
-       (SELECT MAX(t.timestamp) FROM mig_trace t WHERE t.task_id = g.task_id)
+       COALESCE((SELECT MIN(t.timestamp) FROM mig_trace t WHERE t.task_id = g.task_id),
+                (SELECT MIN(v.timestamp) FROM v1_vote v WHERE v.task_id = g.task_id), NOW()),
+       COALESCE((SELECT MAX(t.timestamp) FROM mig_trace t WHERE t.task_id = g.task_id),
+                (SELECT MAX(v.modification_date) FROM v1_vote v WHERE v.task_id = g.task_id), NOW())
 FROM mig_generated_level g
 JOIN mig_task mt ON mt.task_id = g.task_id;
 
@@ -797,6 +836,17 @@ UPDATE mig_trace t
 JOIN mig_generated_level g ON g.task_id = t.task_id AND g.gkey = t.vehicle
 SET t.level_id = g.level_id
 WHERE t.level_id IS NULL;
+
+-- moveit / shopit highscore votes -> level_result of the vehicle / run level (stars = rating, parameter = highscore)
+INSERT INTO level_result (level_id, participant_id, count, stars, points, has_won, playtime, parameter, timestamp)
+SELECT g.level_id, vv.participant_id, 0, v.rating, 0, NULL, 0,
+       JSON_MERGE_PATCH(COALESCE(v.parameter, '{}'),
+                        JSON_OBJECT('v1VoteId', v.id, 'v1VoteTimestamp', v.timestamp, 'v1DetailRating', v.detail_rating)),
+       v.modification_date
+FROM mig_vehicle_vote vv
+JOIN v1_vote v ON v.id = vv.vote_id
+JOIN mig_generated_level g ON g.task_id = vv.task_id AND g.gkey = vv.vehicle
+WHERE vv.rn = 1;
 UPDATE mig_trace t
 JOIN mig_generated_level g ON g.task_id = t.task_id AND g.gkey = '#run'
 SET t.level_id = g.level_id
@@ -829,6 +879,26 @@ ON DUPLICATE KEY UPDATE
     has_won = VALUES(has_won),
     timestamp = GREATEST(level_result.timestamp, VALUES(timestamp));
 
+-- coolit highscores of v1 votes saved before moleculeHitCount & co. were added to the vote:
+-- take the counters from the trace step of the highscore run (same normalisedTime)
+UPDATE level_result r
+JOIN (
+    SELECT r2.level_id, r2.participant_id, MIN(t.id) AS trace_id
+    FROM level_result r2
+    JOIN level_trace t ON t.level_id = r2.level_id AND t.participant_id = r2.participant_id
+    WHERE JSON_VALUE(r2.parameter, '$.normalisedTime') IS NOT NULL
+      AND JSON_VALUE(r2.parameter, '$.moleculeHitCount') IS NULL
+      AND JSON_VALUE(t.parameter, '$.state.moleculeHitCount') IS NOT NULL
+      AND ABS(JSON_VALUE(t.parameter, '$.state.normalisedTime') - JSON_VALUE(r2.parameter, '$.normalisedTime')) < 0.01
+    GROUP BY r2.level_id, r2.participant_id
+) m ON m.level_id = r.level_id AND m.participant_id = r.participant_id
+JOIN level_trace t ON t.id = m.trace_id
+SET r.parameter = JSON_SET(r.parameter,
+    '$.moleculeHitCount', JSON_VALUE(t.parameter, '$.state.moleculeHitCount') + 0,
+    '$.moleculeDecreaseCount', JSON_VALUE(t.parameter, '$.state.moleculeDecreaseCount') + 0,
+    '$.moleculeMovedCount', JSON_VALUE(t.parameter, '$.state.moleculeMovedCount') + 0,
+    '$.moleculeEmitCount', JSON_VALUE(t.parameter, '$.state.moleculeEmitCount') + 0);
+
 -- --------------------------------------------------------
 -- 12. task_state (+ raffle winners), task_input
 -- --------------------------------------------------------
@@ -841,12 +911,17 @@ SELECT s.task_id, s.participant_id, s.count, 0,
        UPPER(COALESCE(s.state, '')) = 'FINISHED', NULL,
        CASE
            WHEN UPPER(COALESCE(s.state, 'IN_PROGRESS')) NOT IN ('IN_PROGRESS', 'FINISHED')
-               THEN JSON_SET(COALESCE(JSON_REMOVE(s.parameter, '$.gameplayResult.stars', '$.gameplayResult.points'), '{}'),
-                             '$.v1State', s.state)
-           ELSE JSON_REMOVE(s.parameter, '$.gameplayResult.stars', '$.gameplayResult.points')
+               THEN JSON_SET(COALESCE(s.rest_parameter, '{}'), '$.v1State', s.state)
+           ELSE s.rest_parameter
        END,
        s.modification_date
-FROM v1_task_participant_state s;
+-- MariaDB: JSON_REMOVE returns NULL if the parent of a nested path is missing,
+-- so stars / points are only removed if there is a gameplayResult
+FROM (SELECT v.*,
+             IF(JSON_EXISTS(v.parameter, '$.gameplayResult'),
+                JSON_REMOVE(v.parameter, '$.gameplayResult.stars', '$.gameplayResult.points'),
+                v.parameter) AS rest_parameter
+      FROM v1_task_participant_state v) s;
 
 INSERT INTO task_state (task_id, participant_id, call_count, result_count, stars, points, is_finished, has_won,
                         parameter, timestamp)

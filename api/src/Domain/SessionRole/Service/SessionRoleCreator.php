@@ -3,7 +3,7 @@
 namespace App\Domain\SessionRole\Service;
 
 use App\Domain\Base\Repository\GenericException;
-use App\Domain\Base\Service\MailTrait;
+use App\Domain\Base\Service\MailTokenTrait;
 use App\Domain\Base\Service\ServiceCreatorTrait;
 
 /**
@@ -13,18 +13,18 @@ class SessionRoleCreator
 {
     use ServiceCreatorTrait;
     use SessionRoleServiceJwtTrait;
-    use MailTrait;
+    use MailTokenTrait;
 
     /**
      * Executes the repository instructions assigned to the service.
      *
      * @param array $data Input data from the request.
      *
-     * @return array|object|null Repository answer.
      * @throws GenericException
+     * @return array|object|null Repository answer.
      */
     protected function serviceExecution(
-        array $data
+        array $data,
     ): array|object|null {
         $email = $data["username"];
         $sessionId = $data["sessionId"];
