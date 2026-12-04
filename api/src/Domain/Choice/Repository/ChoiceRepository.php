@@ -248,16 +248,6 @@ class ChoiceRepository implements RepositoryInterface
     }
 
     /**
-     * Chosen answers are deleted by the foreign key (ON DELETE CASCADE).
-     *
-     * @param string $id Choice id
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-    }
-
-    /**
      * Convert to array.
      *
      * @param object $data The entity data

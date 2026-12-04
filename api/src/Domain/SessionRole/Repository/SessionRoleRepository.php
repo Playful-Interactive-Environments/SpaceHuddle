@@ -2,7 +2,6 @@
 
 namespace App\Domain\SessionRole\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\EncryptTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
@@ -67,23 +66,6 @@ class SessionRoleRepository implements RepositoryInterface
     }
 
     /**
-     * Has entity changes.
-     *
-     * @param array $conditions The WHERE conditions to add with AND.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationByConditions(array $conditions = []): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["session_role.timestamp"])
-            ->andWhere($conditions)
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
      * Get entity by ID.
      *
      * @param string $id The entity ID.
@@ -118,26 +100,6 @@ class SessionRoleRepository implements RepositoryInterface
     public function getAll(string $parentId): array
     {
         return $this->getList(["session_role.session_id" => $parentId]);
-    }
-
-    /**
-     * Has entity changes.
-     *
-     * @param string $id The entity ID.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationById(string $id): ModificationData
-    {
-        $authorisation = $this->getAuthorisation();
-        if ($authorisation->isUser()) {
-            return $this->lastModificationByConditions([
-                "session_role.session_id" => $id,
-                "session_role.user_id" => $authorisation->id,
-            ]);
-        }
-
-        return ModificationData::getEmpty();
     }
 
     /**

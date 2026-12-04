@@ -2,7 +2,6 @@
 
 namespace App\Domain\Participant\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\EncryptTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\KeyGeneratorTrait;
@@ -253,30 +252,6 @@ class ParticipantRepository implements RepositoryInterface
     }
 
     /**
-     * Delete dependent data.
-     *
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        // Dependent rows are removed by the foreign keys (ON DELETE CASCADE / SET NULL):
-        // task_state, vote, choice_question, level_result, level_trace, idea_tag, room_member, session_role,
-        // tutorial_participant and chat (as target) are deleted; idea, level and chat (as author) keep their rows.
-        // Only the avatar media has no foreign key to the participant.
-        $mediaId = $this->queryFactory->newSelect("participant")->select(["media_id"])
-            ->andWhere(["id" => $id])->execute()->fetchColumn(0);
-        if ($mediaId) {
-            $this->queryFactory->newUpdate("participant", ["media_id" => null])
-                ->andWhere(["id" => $id])
-                ->execute();
-            $this->queryFactory->newDelete("media")
-                ->andWhere(["id" => $mediaId])
-                ->execute();
-        }
-    }
-
-    /**
      * List all tasks for the currently logged-in participant.
      *
      * @param string $id The entity ID.
@@ -311,21 +286,6 @@ class ParticipantRepository implements RepositoryInterface
     }
 
     /**
-     * Has entity changes.
-     *
-     * @param string $id The entity ID.
-     * @return ModificationData Modification Data
-     */
-    public function getTasksModification(string $id): ModificationData
-    {
-        $query = $this->getTaskQuery($id)
-            ->select(["task.timestamp"])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
      * List all topics for the current participant.
      *
      * @param string $id The entity ID.
@@ -357,21 +317,6 @@ class ParticipantRepository implements RepositoryInterface
             ->orderBy(["topic.order"]);
 
         return $this->fetchList($query, TopicData::class);
-    }
-
-    /**
-     * Has entity changes.
-     *
-     * @param string $id The entity ID.
-     * @return ModificationData Modification Data
-     */
-    public function getTopicsModification(string $id): ModificationData
-    {
-        $query = $this->getTopicQuery($id)
-            ->select(["topic.timestamp"])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**

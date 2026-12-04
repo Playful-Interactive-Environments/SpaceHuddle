@@ -2,7 +2,6 @@
 
 namespace App\Domain\Session\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\EncryptTrait;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\KeyGeneratorTrait;
@@ -215,50 +214,6 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Has entity changes.
-     *
-     * @param array $conditions The WHERE conditions to add with AND.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function hasChangesByConditions(array $conditions = []): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = [
-            "session_permission.user_id" => $authorisation->id,
-            "session_permission.user_type" => $authorisation->type,
-        ];
-        if (is_null($authorisation->id)) {
-            $authorisation_conditions = [
-                "allow_anonymous" => 1,
-            ];
-        } else {
-            $query->innerJoin("session_permission", "session_permission.session_id = session.id");
-        }
-        $query->select(["timestamp"])
-            ->andWhere($authorisation_conditions);
-        if (sizeof($conditions) > 0) {
-            $query->andWhere($conditions);
-        }
-        $query->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Has changes for the parent ID.
-     *
-     * @param string $parentId The entity parent ID.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationByParentId(string $parentId): ModificationData
-    {
-        return $this->lastModificationByConditions([]);
-    }
-
-    /**
      * Get session infos.
      *
      * @param SessionData $data Session data
@@ -357,24 +312,6 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * Get last modification date of entities for the connection keys.
-     *
-     * @param array $keys The entity connection keys.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function getListByKeysModification(array $keys): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["timestamp"])
-            ->andWhere(["expiration_date >= current_timestamp()"])
-            ->whereInList("connection_key", $keys)
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
      * Get list of participants for the session ID.
      *
      * @param string $sessionId The session ID.
@@ -421,24 +358,6 @@ class SessionRepository implements RepositoryInterface
             ->orderBy(["participant.timestamp" => "DESC"]);
 
         return $this->fetchList($query, ParticipantInfoData::class);
-    }
-
-    /**
-     * Get last modification date of participants for the session ID.
-     *
-     * @param string $sessionId The session ID.
-     * @return ModificationData Modification Data
-     */
-    public function getParticipantsModification(string $sessionId): ModificationData
-    {
-        $query = $this->queryFactory->newSelect("participant");
-        $query->select(["participant.timestamp"])
-            ->andWhere([
-                "session_id" => $sessionId,
-            ])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**
@@ -611,43 +530,19 @@ class SessionRepository implements RepositoryInterface
      */
     protected function deleteDependencies(string $id): void
     {
-        $query = $this->queryFactory->newSelect("participant");
-        $query->select(["id"]);
-        $query->andWhere(["session_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        $participant = new ParticipantRepository($this->queryFactory);
-        foreach ($result as $resultItem) {
-            $participantId = $resultItem["id"];
-            $participant->deleteById($participantId);
-        }
-
-        $query = $this->queryFactory->newSelect("topic");
-        $query->select(["id"]);
-        $query->andWhere(["session_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
+        // Participants, roles, tags, rooms, chats and folder links are deleted by the foreign keys
+        // (ON DELETE CASCADE), unused media by deleteOrphanedMedia().
+        // The topics are deleted via the repository, so that the business rules of the task deletion
+        // (e.g. idea copies in other sessions) are applied.
+        $topics = $this->queryFactory->newSelect("topic")
+            ->select(["id"])
+            ->andWhere(["session_id" => $id])
+            ->execute()
+            ->fetchAll("assoc");
         $topic = new TopicRepository($this->queryFactory);
-        foreach ($result as $resultItem) {
-            $topicId = $resultItem["id"];
+        foreach (array_column($topics, "id") as $topicId) {
             $topic->deleteById($topicId);
         }
-
-        $this->queryFactory->newDelete("room")
-            ->andWhere(["session_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("session_role")
-            ->andWhere(["session_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("session_tag")
-            ->andWhere(["session_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("folder_session")
-            ->andWhere(["session_id" => $id])
-            ->execute();
     }
 
     /**
@@ -856,25 +751,6 @@ class SessionRepository implements RepositoryInterface
         }
 
         return $result;
-    }
-
-    /**
-     * Get the active session task displayed on the public screen.
-     *
-     * @param string $sessionId The session id.
-     * @return ModificationData Modification Data
-     */
-    public function getPublicScreenModification(string $sessionId): ModificationData
-    {
-        $query = $this->queryFactory->newSelect("task");
-        $query->select(["task.timestamp"])
-            ->innerJoin("session", "task.id = session.public_screen_task_id")
-            ->andWhere([
-                "session.id" => $sessionId,
-            ])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**

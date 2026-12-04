@@ -2,7 +2,6 @@
 
 namespace App\Domain\RoomMember\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Participant\Data\AvatarData;
@@ -58,33 +57,6 @@ class RoomMemberRepository implements RepositoryInterface
             ->orderBy($sortConditions);
 
         return $query;
-    }
-
-    /**
-     * Last modification of the members of a room.
-     *
-     * @param array<string, mixed> $conditions Conditions
-     * @return ModificationData Modification
-     */
-    public function lastModificationByConditions(array $conditions = []): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["room_member.timestamp"])
-            ->andWhere($conditions)
-            ->orderBy(["room_member.timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
-     * Last modification of the members of a room.
-     *
-     * @param string $id Room id
-     * @return ModificationData Modification
-     */
-    public function lastModificationById(string $id): ModificationData
-    {
-        return $this->lastModificationByConditions(["room_member.room_id" => $id]);
     }
 
     /**

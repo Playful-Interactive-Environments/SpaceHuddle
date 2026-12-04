@@ -116,13 +116,6 @@ function getScopesFromData(url: string, data: any): string[] {
   return collect('sessionId', 'session');
 }
 
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-interface ModificationData {
-  lastModification: number;
-  callTimestamp: number;
-  rowCount: number;
-}
-
 interface DataQuery<TOut> {
   executeCall(): Promise<TOut>;
 }
@@ -164,17 +157,6 @@ class GetCall<TIn = any, TOut = any> implements DataQuery<TOut> {
     if (this.dataPreparation) return await this.dataPreparation(result);
     return result as TOut;
   }
-
-  /*async requestModificationTimestamp(): Promise<ModificationData> {
-    const { data: result } = await getApiEndpoint(
-      this.authHeaderType
-    ).get<ModificationData>(
-      this.urlParameter.length === 0
-        ? `${this.url}lastModification/`
-        : `${this.url}lastModification/?${this.urlParameter}`
-    );
-    return result;
-  }*/
 }
 
 //eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -229,9 +211,7 @@ class Callback<T = any> {
 }
 
 export class CashEntry<TIn = any, TOut = any> {
-  lastModification: number;
   callTimestamp: number;
-  rowCount: number;
   data: TOut | any | null;
   isRefreshing: boolean;
   valid: boolean;
@@ -268,9 +248,7 @@ export class CashEntry<TIn = any, TOut = any> {
     dataPreparation: ((data: TIn) => Promise<TOut>) | null = null
   ) {
     this.callbackList = [];
-    this.lastModification = -2;
     this.callTimestamp = -1;
-    this.rowCount = 0;
     this.data = null;
     this.isRefreshing = true;
     this.valid = false;
@@ -339,21 +317,6 @@ export class CashEntry<TIn = any, TOut = any> {
     this.changeLoop();
   }
 
-  /*async isCashValid(): Promise<boolean> {
-    //await until(() => !this.isRefreshing);
-    if (!this.valid) return false;
-    const timestamp = Date.now();
-    if (this.callTimestamp >= timestamp - this.maxDelaySeconds) {
-      return true;
-    }
-    const modificationData: ModificationData =
-      await this.parameter.requestModificationTimestamp();
-    return (
-      this.lastModification === modificationData.lastModification &&
-      this.rowCount === modificationData.rowCount
-    );
-  }*/
-
   async getData(): Promise<TOut> {
     const timestamp = Date.now();
     await until(() => !this.isRefreshing);
@@ -368,10 +331,6 @@ export class CashEntry<TIn = any, TOut = any> {
       if (delta < maxDelay && this.valid) {
         return this.data;
       }
-      /*this.isRefreshing = true;
-      if (await this.isCashValid()) {
-        return this.data;
-      }*/
     }
     const valid = await this.executeCall();
     if (!valid) {
@@ -397,8 +356,6 @@ export class CashEntry<TIn = any, TOut = any> {
       return false;
     }
     this.data = data;
-    if (Array.isArray(this.data)) this.rowCount = this.data.length;
-    else this.rowCount = 1;
     if (this.scopesFromData) {
       this.scopes = getScopesFromData(this.parameter.url, this.data);
     }

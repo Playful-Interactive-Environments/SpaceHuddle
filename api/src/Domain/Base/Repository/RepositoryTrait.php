@@ -19,7 +19,6 @@ trait RepositoryTrait
     use DeleteTrait;
     use CheckTrait;
     use AuthorisationTrait;
-    use ModificationTrait;
     use ActingParticipantTrait;
 
     protected QueryFactory $queryFactory;

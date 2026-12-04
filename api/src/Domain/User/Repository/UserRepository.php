@@ -353,38 +353,23 @@ final class UserRepository implements RepositoryInterface
      */
     protected function deleteDependencies(string $id): void
     {
-        $query = $this->queryFactory->newSelect("session_role");
-        $query->select(["session_id"]);
-        $query->andWhere([
-            "user_id" => $id,
-            "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)],
-        ]);
-
-        $result = $query->execute()->fetchAll("assoc");
+        // Roles and tutorial progress are deleted by the foreign keys (ON DELETE CASCADE).
+        // Sessions in which the user is the only owner / moderator are deleted.
+        $roles = "'" . strtoupper(SessionRoleType::OWNER) . "', '" . strtoupper(SessionRoleType::MODERATOR) . "'";
+        $sessions = $this->queryFactory->newSelect("session_role")
+            ->select(["session_id"])
+            ->andWhere(["user_id" => $id])
+            ->andWhere("session_role.role IN ($roles)")
+            ->andWhere("NOT EXISTS (SELECT 1 FROM session_role AS other
+                WHERE other.session_id = session_role.session_id
+                AND other.user_id <> session_role.user_id
+                AND other.role IN ($roles))")
+            ->execute()
+            ->fetchAll("assoc");
         $session = new SessionRepository($this->queryFactory);
-        foreach ($result as $resultItem) {
-            $sessionId = $resultItem["session_id"];
-
-            $query = $this->queryFactory->newSelect("session_role");
-            $query->select(["session_id"]);
-            $query->andWhere([
-                "session_id" => $sessionId,
-                "role in" => [strtoupper(SessionRoleType::OWNER), strtoupper(SessionRoleType::MODERATOR)],
-            ]);
-            $itemCount = $query->execute()->rowCount();
-
-            if ($itemCount === 1) {
-                $session->deleteById($sessionId);
-            }
+        foreach (array_column($sessions, "session_id") as $sessionId) {
+            $session->deleteById($sessionId);
         }
-
-        $this->queryFactory->newDelete("session_role")
-            ->andWhere(["user_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("tutorial")
-            ->andWhere(["user_id" => $id])
-            ->execute();
     }
 
     /**

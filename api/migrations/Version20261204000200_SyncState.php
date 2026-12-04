@@ -236,7 +236,8 @@ final class Version20261204000200_SyncState extends AbstractMigration
             scope varchar(48) NOT NULL,
             revision bigint unsigned NOT NULL,
             PRIMARY KEY (session_id, scope),
-            KEY sync_state_revision (session_id, revision)
+            KEY sync_state_revision (session_id, revision),
+            CONSTRAINT sync_state_session FOREIGN KEY (session_id) REFERENCES session (id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         foreach ($this->triggers() as $sql) {
             $this->addSql($sql);

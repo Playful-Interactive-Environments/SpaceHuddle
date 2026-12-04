@@ -94,8 +94,8 @@ class TaskStateRepository implements RepositoryInterface
               AND level_trace.participant_id = task_state.participant_id
               AND level_trace.step IS NULL";
         $query->select([
-            "run_count" => $query->newExpr("($runs)"),
-            "run_done_count" => $query->newExpr("($runs AND level_trace.state <> 'in_progress')"),
+            "run_count" => $query->expr("($runs)"),
+            "run_done_count" => $query->expr("($runs AND level_trace.state <> 'in_progress')"),
         ]);
 
         return $query;

@@ -93,47 +93,6 @@ class QuestionRepository implements RepositoryInterface
     }
 
     /**
-     * Delete dependent data.
-     *
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        $mediaId = $this->queryFactory->newSelect("question")->select(["media_id"])
-            ->andWhere(["id" => $id])->execute()->fetchColumn(0);
-        if ($mediaId) {
-            $this->queryFactory->newUpdate("question", ["media_id" => null])
-                ->andWhere(["id" => $id])
-                ->execute();
-            $this->queryFactory->newDelete("media")
-                ->andWhere(["id" => $mediaId])
-                ->execute();
-        }
-
-        $mediaIdList = array_column(
-            $this->queryFactory->newSelect("answer")
-                ->select(["media_id"])
-                ->andWhere(["question_id" => $id])
-                ->whereNotNull("media_id")
-                ->execute()
-                ->fetchAll("assoc"),
-            "media_id"
-        );
-
-        if (sizeof($mediaIdList) > 0) {
-            $this->queryFactory->newUpdate("answer", ["media_id" => null])
-                ->andWhere(["question_id" => $id])
-                ->execute();
-            $this->queryFactory->newDelete("media")
-                ->whereInList("media.id", $mediaIdList)
-                ->execute();
-        }
-
-        // answers, choices and chosen answers are deleted by the foreign keys (ON DELETE CASCADE)
-    }
-
-    /**
      * Include dependent data.
      *
      * @param string $oldId Old table primary key

@@ -2,15 +2,12 @@
 
 namespace App\Domain\Task\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Idea\Repository\IdeaRepository;
-use App\Domain\Level\Repository\LevelRepository;
 use App\Domain\Module\Repository\ModuleRepository;
 use App\Domain\Question\Repository\QuestionRepository;
-use App\Domain\Room\Repository\RoomRepository;
 use App\Domain\Task\Data\InputData;
 use App\Domain\Task\Data\TaskData;
 use App\Domain\Task\Type\TaskType;
@@ -180,28 +177,6 @@ class TaskRepository implements RepositoryInterface
     }
 
     /**
-     * Has changes for the parent ID.
-     *
-     * @param string $parentId The entity parent ID.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationByParentId(string $parentId): ModificationData
-    {
-        $conditions = [$this->getParentIdName() => $parentId];
-        $authorisation = $this->getAuthorisation();
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["timestamp"])
-            ->andWhere($conditions)
-            ->orderBy(["timestamp" => "DESC"]);
-        if ($authorisation->isParticipant()) {
-            $query->innerJoin("participant_task", "participant_task.id = task.id");
-        }
-
-        return $this->getLastModificationTimestamp($query);
-    }
-
-    /**
      * Get list of dependent entities for the task ID.
      *
      * @param string $id The entity dependent task ID.
@@ -225,26 +200,6 @@ class TaskRepository implements RepositoryInterface
             });
 
         return $this->fetchList($query);
-    }
-
-    /**
-     * Get last modification date of dependent entities for the task ID.
-     *
-     * @param string $id The entity dependent task ID.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function getDependentModification(string $id): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select([
-            "task.timestamp",
-        ])
-            ->innerJoin("task_input", "task_input.task_id = task.id")
-            ->andWhere(["task_input.input_task_id" => $id])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**
@@ -613,87 +568,48 @@ class TaskRepository implements RepositoryInterface
      */
     protected function deleteDependencies(string $id): void
     {
-        $this->queryFactory->newDelete("task_state")
-            ->andWhere(["task_id" => $id])
-            ->execute();
+        // Modules, inputs, ideas, votes, selections, questions, levels, participant states and room assignments
+        // are deleted by the foreign keys (ON DELETE CASCADE), unused media by deleteOrphanedMedia().
+        // Only the business rules which the foreign keys can not express remain here.
 
-        $this->queryFactory->newDelete("task_input")
-            ->andWhere(["task_id" => $id])
-            ->execute();
-
+        // tasks which use this task as input (deleted if they have no input left)
         $this->removeInputDependency($id);
 
-        $this->queryFactory->newDelete("module")
+        // ideas of this task which are used as single input or copied (reference) in other tasks
+        $ideas = $this->queryFactory->newSelect("idea")
+            ->select(["id"])
             ->andWhere(["task_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("vote")
-            ->andWhere(["task_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("idea_selection")
-            ->andWhere(["task_id" => $id])
-            ->execute();
-
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select(["id"]);
-        $query->andWhere(["task_id" => $id]);
-        $ideas = array_column($query->execute()->fetchAll("assoc"), "id");
+            ->andWhere(function ($exp) {
+                return $exp->or([
+                    "EXISTS (SELECT 1 FROM task_input WHERE task_input.input_idea_id = idea.id)",
+                    "EXISTS (SELECT 1 FROM idea AS idea_copy
+                        WHERE idea_copy.reference_id = idea.id AND idea_copy.task_id <> idea.task_id)",
+                ]);
+            })
+            ->execute()
+            ->fetchAll("assoc");
         if (count($ideas) > 0) {
             $idea = new IdeaRepository($this->queryFactory);
-            foreach ($ideas as $ideaId) {
+            foreach (array_column($ideas, "id") as $ideaId) {
                 $idea->deleteById($ideaId);
             }
         }
 
-        $query = $this->queryFactory->newSelect("question");
-        $query->select(["id"]);
-        $query->andWhere(["task_id" => $id]);
-        $questions = array_column($query->execute()->fetchAll("assoc"), "id");
-        if (count($questions) > 0) {
-            $question = new QuestionRepository($this->queryFactory);
-            foreach ($questions as $questionId) {
-                $question->deleteById($questionId);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("level");
-        $query->select(["id"]);
-        $query->andWhere(["task_id" => $id]);
-        $levels = array_column($query->execute()->fetchAll("assoc"), "id");
-        if (count($levels) > 0) {
-            $level = new LevelRepository($this->queryFactory);
-            foreach ($levels as $levelId) {
-                $level->deleteById($levelId);
-            }
-        }
-
-        $query = $this->queryFactory->newSelect("room_task");
-        $query->select(["room_id"]);
-        $query->andWhere(["task_id" => $id]);
-        $rooms = array_column($query->execute()->fetchAll("assoc"), "room_id");
-
-        $this->queryFactory->newDelete("room_task")
+        // rooms which only contain this task
+        $rooms = $this->queryFactory->newSelect("room_task")
+            ->select(["room_id"])
             ->andWhere(["task_id" => $id])
-            ->execute();
+            ->andWhere("NOT EXISTS (SELECT 1 FROM room_task AS other
+                WHERE other.room_id = room_task.room_id AND other.task_id <> room_task.task_id)")
+            ->execute()
+            ->fetchAll("assoc");
         if (count($rooms) > 0) {
-            $room = new RoomRepository($this->queryFactory);
-            foreach ($rooms as $roomId) {
-                $query = $this->queryFactory->newSelect("room_task");
-                $query->select(["task_id"]);
-                $query->andWhere(["room_id" => $roomId]);
-
-                $taskCount = $query->execute()->rowCount();
-                if ($taskCount == 0) {
-                    $room->deleteById($roomId);
-                }
-            }
+            $this->queryFactory->newDelete("room")
+                ->whereInList("id", array_column($rooms, "room_id"))
+                ->execute();
         }
 
-        $this->queryFactory->newUpdate("topic", ["active_task_id" => null, "timestamp" => date('Y-m-d H:i:s')])
-            ->andWhere(["active_task_id" => $id])
-            ->execute();
-
+        // explicit update (instead of ON DELETE SET NULL) so that the trigger informs the public screen
         $this->queryFactory->newUpdate(
             "session",
             ["public_screen_task_id" => null, "timestamp" => date('Y-m-d H:i:s')]

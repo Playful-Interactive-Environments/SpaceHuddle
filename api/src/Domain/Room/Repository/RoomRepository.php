@@ -203,17 +203,6 @@ class RoomRepository implements RepositoryInterface
     }
 
     /**
-     * Delete dependent data.
-     *
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        // room_task, room_member and chat are deleted by the foreign keys (ON DELETE CASCADE)
-    }
-
-    /**
      * Clone the task list of the room. Tasks cloned in the same batch are mapped to their copy.
      *
      * @param string $oldId Old room id

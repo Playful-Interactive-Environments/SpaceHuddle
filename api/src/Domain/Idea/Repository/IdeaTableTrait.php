@@ -2,8 +2,6 @@
 
 namespace App\Domain\Idea\Repository;
 
-use App\Domain\Base\Data\ModificationData;
-use App\Domain\Base\Repository\GenericException;
 use App\Domain\Media\Data\MediaData;
 use App\Domain\Media\Repository\MediaRepository;
 use App\Domain\Task\Repository\TaskRepository;
@@ -49,29 +47,6 @@ trait IdeaTableTrait
         }
 
         return $result;
-    }
-
-    /**
-     * Has entity changes.
-     *
-     * @param array $conditions The WHERE conditions to add with AND.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationByConditions(array $conditions = []): ModificationData
-    {
-        $authorisation = $this->getAuthorisation();
-        $authorisation_conditions = $this->getAuthorisationCondition($authorisation);
-
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["idea.timestamp"])
-            ->innerJoin("task", "task.id = idea.task_id")
-            ->andWhere($authorisation_conditions)
-            ->andWhere(["task.task_type" => $this->taskType])
-            ->andWhere($conditions)
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**
@@ -156,54 +131,22 @@ trait IdeaTableTrait
      */
     protected function deleteDependencies(string $id): void
     {
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select(["id"]);
-        $query->andWhere(["reference_id" => $id]);
+        // Votes, hierarchy, selections, tags and media links are deleted by the foreign keys (ON DELETE CASCADE),
+        // unused media by deleteOrphanedMedia().
 
-        $references = $query->execute()->fetchAll("assoc");
-        foreach ($references as $reference) {
-            $parentId = $reference["id"];
-            if ($parentId) {
-                // ideas that reference the deleted idea (copies) are deleted as well
-                $this->deleteById($parentId);
-            }
+        // ideas that reference the deleted idea (copies) are deleted as well
+        $references = $this->queryFactory->newSelect("idea")
+            ->select(["id"])
+            ->andWhere(["reference_id" => $id])
+            ->execute()
+            ->fetchAll("assoc");
+        foreach (array_column($references, "id") as $referenceId) {
+            $this->deleteById($referenceId);
         }
 
+        // tasks which use the idea as input (deleted if they have no input left)
         $task = new TaskRepository($this->queryFactory);
         $task->removeInputDependency(null, $id);
-
-        $this->queryFactory->newDelete("vote")
-            ->andWhere(["idea_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("hierarchy")
-            ->andWhere(["category_idea_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("hierarchy")
-            ->andWhere(["sub_idea_id" => $id])
-            ->execute();
-
-        $this->queryFactory->newDelete("idea_selection")
-            ->andWhere(["idea_id" => $id])
-            ->execute();
-
-        $mediaIdList = array_column($this->queryFactory->newSelect("idea_media")->select(["media_id"])
-            ->andWhere(["idea_id" => $id])->execute()->fetchAll("assoc"), "media_id");
-
-        $this->queryFactory->newDelete("idea_media")
-            ->andWhere(["idea_id" => $id])
-            ->execute();
-
-        if (sizeof($mediaIdList) > 0) {
-            $this->queryFactory->newDelete("media")
-                ->whereInList("media.id", $mediaIdList)
-                ->execute();
-        }
-
-        $this->queryFactory->newDelete("idea_tag")
-            ->andWhere(["idea_id" => $id])
-            ->execute();
     }
 
     /**

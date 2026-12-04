@@ -33,7 +33,7 @@ class SyncRepository
      *
      * @param AuthorisationData $authorisation The logged-in user or participant.
      * @param int $since Revision (microseconds) of the last request; 0 = only the current revision.
-     * @return array{revision: int, changes: array<string, int>} Current revision and changed scopes
+     * @return array{revision: int, changes: object} Current revision and changed scopes (object, so that JSON has {} if empty)
      */
     public function getChanges(AuthorisationData $authorisation, int $since): array
     {

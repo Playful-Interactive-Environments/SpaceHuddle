@@ -2,7 +2,6 @@
 
 namespace App\Domain\Hierarchy\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
@@ -135,23 +134,6 @@ class HierarchyRepository implements RepositoryInterface
             ->orderBy($sortConditions);
 
         return $query;
-    }
-
-    /**
-     * Has entity changes.
-     *
-     * @param array $conditions The WHERE conditions to add with AND.
-     * @throws GenericException
-     * @return ModificationData Modification Data
-     */
-    public function lastModificationByConditions(array $conditions = []): ModificationData
-    {
-        $query = $this->queryFactory->newSelect($this->getEntityName());
-        $query->select(["timestamp"])
-            ->andWhere($conditions)
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**

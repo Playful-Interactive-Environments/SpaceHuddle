@@ -33,26 +33,6 @@ class AnswerRepository implements RepositoryInterface
     }
 
     /**
-     * Delete dependent data.
-     *
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        $mediaId = $this->queryFactory->newSelect("answer")->select(["media_id"])
-            ->andWhere(["id" => $id])->execute()->fetchColumn(0);
-        if ($mediaId) {
-            $this->queryFactory->newUpdate("answer", ["media_id" => null])
-                ->andWhere(["id" => $id])
-                ->execute();
-            $this->queryFactory->newDelete("media")
-                ->andWhere(["id" => $mediaId])
-                ->execute();
-        }
-    }
-
-    /**
      * Include dependent data.
      *
      * @param string $oldId Old table primary key

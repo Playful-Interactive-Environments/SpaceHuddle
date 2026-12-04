@@ -25,7 +25,6 @@ class IdeaRepository implements RepositoryInterface
         IdeaTableTrait::cloneDependencies insteadof RepositoryTrait;
         IdeaTableTrait::cloneColumns insteadof RepositoryTrait;
         IdeaTableTrait::formatDatabaseInput insteadof RepositoryTrait;
-        IdeaTableTrait::lastModificationByConditions insteadof RepositoryTrait;
     }
 
     /**

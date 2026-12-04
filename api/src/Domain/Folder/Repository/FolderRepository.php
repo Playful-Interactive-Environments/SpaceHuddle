@@ -119,29 +119,6 @@ class FolderRepository implements RepositoryInterface
     }
 
     /**
-     * Delete dependent data.
-     *
-     * @param string $id Primary key of the linked table entry.
-     * @return void
-     */
-    protected function deleteDependencies(string $id): void
-    {
-        $query = $this->queryFactory->newSelect("folder");
-        $query->select(["id"]);
-        $query->andWhere(["parent_id" => $id]);
-
-        $result = $query->execute()->fetchAll("assoc");
-        foreach ($result as $resultItem) {
-            $subFolderId = $resultItem["id"];
-            $this->deleteById($subFolderId);
-        }
-
-        $this->queryFactory->newDelete("folder_session")
-            ->andWhere(["folder_id" => $id])
-            ->execute();
-    }
-
-    /**
      * Convert to array.
      *
      * @param object $data The entity data

@@ -2,7 +2,6 @@
 
 namespace App\Domain\Category\Repository;
 
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
@@ -25,7 +24,6 @@ class CategoryRepository implements RepositoryInterface
         IdeaTableTrait::cloneDependencies insteadof RepositoryTrait;
         IdeaTableTrait::cloneColumns insteadof RepositoryTrait;
         IdeaTableTrait::formatDatabaseInput insteadof RepositoryTrait;
-        IdeaTableTrait::lastModificationByConditions insteadof RepositoryTrait;
     }
 
     /**
@@ -128,30 +126,6 @@ class CategoryRepository implements RepositoryInterface
             ->orderBy(["hierarchy.order"]);
 
         return $this->fetchList($query, IdeaData::class);
-    }
-
-    /**
-     * Get last modification date of ideas for the category ID.
-     *
-     * @param string $categoryId The category ID.
-     * @return ModificationData Modification Data
-     */
-    public function getIdeasModification(string $categoryId): ModificationData
-    {
-        $taskType = strtoupper(TaskType::BRAINSTORMING);
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.timestamp",
-        ])
-            ->innerJoin("task", "task.id = idea.task_id")
-            ->innerJoin("hierarchy", "hierarchy.sub_idea_id = idea.id")
-            ->andWhere([
-                "task.task_type" => $taskType,
-                "hierarchy.category_idea_id" => $categoryId,
-            ])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**

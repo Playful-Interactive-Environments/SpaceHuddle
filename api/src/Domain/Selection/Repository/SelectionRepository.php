@@ -2,8 +2,6 @@
 
 namespace App\Domain\Selection\Repository;
 
-use App\Data\AuthorisationData;
-use App\Domain\Base\Data\ModificationData;
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Repository\RepositoryInterface;
 use App\Domain\Base\Repository\RepositoryTrait;
@@ -102,31 +100,6 @@ class SelectionRepository implements RepositoryInterface
             $orderType,
             true
         );
-    }
-
-    /**
-     * Get last modification date of ideas for the selection ID.
-     *
-     * @param string $taskId The selection ID.
-     * @param AuthorisationData|null $authorisation Authorisation data
-     * @return ModificationData Modification Data
-     */
-    public function getIdeasModification(
-        string $taskId,
-        ?AuthorisationData $authorisation = null,
-    ): ModificationData {
-        $query = $this->queryFactory->newSelect("idea");
-        $query->select([
-            "idea.timestamp",
-        ])
-            ->innerJoin("idea_selection", "idea_selection.idea_id = idea.id")
-            ->andWhere([
-                // "task.task_type" => $taskType,
-                "idea_selection.task_id" => $taskId,
-            ])
-            ->orderBy(["timestamp" => "DESC"]);
-
-        return $this->getLastModificationTimestamp($query);
     }
 
     /**
