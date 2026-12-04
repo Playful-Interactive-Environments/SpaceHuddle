@@ -216,17 +216,15 @@ class TaskData
         $this->participantCount = $reader->findInt("participant_count");
         $this->dependence = new DependenceData($data);
 
-        if ($expirationTime) {
-            $expirationTime = strtotime($expirationTime);
-            if ($expirationTime) {
-                $now = strtotime("now");
-                $this->remainingTime = $expirationTime - $now;
-                if ($this->remainingTime < 0) {
-                    $this->remainingTime = 0;
-                }
+        $this->remainingTime = null;
+        $expirationTimestamp = $expirationTime ? strtotime($expirationTime) : false;
+        if ($expirationTimestamp) {
+            $this->remainingTime = $expirationTimestamp - strtotime("now");
+            if ($this->remainingTime <= 0) {
+                // the timer has expired: the task is switched off automatically (as status "off" without timer)
+                $this->remainingTime = null;
+                $this->isActive = false;
             }
-        } else {
-            $this->remainingTime = null;
         }
 
         $this->syncPublicParticipant = $reader->findString("synchro_task") !== null;

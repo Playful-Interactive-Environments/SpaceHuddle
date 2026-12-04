@@ -125,6 +125,8 @@ export interface Choice {
   participantId: string;
   // free answer (text, number, rating, ...)
   value: string | null;
+  // title of a long free answer (displayed like the keywords of an idea)
+  title: string | null;
   // chosen answer options
   answers: ChosenAnswer[];
   hints: number;
@@ -149,6 +151,8 @@ export interface ChoiceAnswerInput {
  */
 export interface ChoiceInput {
   value?: string;
+  // empty string removes the title
+  title?: string;
   answers?: ChoiceAnswerInput[];
   isCorrect?: boolean | null;
   points?: number;

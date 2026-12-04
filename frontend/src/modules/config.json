@@ -104,12 +104,12 @@
        },  
        "brainhex": {  
            "publicScreen": "output/PublicScreen",  
-           "participant": "output/Participant",  
+           "participant": "output/Participant",  "participantFinished": "output/ParticipantFinished",  
            "moderatorContent": "output/ModeratorContent",  
            "moderatorConfig": "output/ModeratorConfig",  
            "moduleStatistic": "output/ModuleStatistic",  
            "locales": "de,en,",  
-             "icon": "brainhex",  "iconPrefix": "fac",  "type": "main",  "input": "no",  "syncPublicParticipant": false,  "finishManuel": false,  
+             "icon": "brainhex",  "iconPrefix": "fac",  "type": "main",  "input": "no",  "syncPublicParticipant": false,  "finishManuel": false,  "displayFinished": true,  
            "path": "information/brainhex"  
        },  
        "default": {  

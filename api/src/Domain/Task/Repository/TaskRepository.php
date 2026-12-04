@@ -152,7 +152,7 @@ class TaskRepository implements RepositoryInterface
                 ->innerJoin("module", ["module.task_id = task.id", "module.order = 0"])
                 ->andWhere([
                     "(task_state.is_finished IS NULL OR task_state.is_finished != 1 OR
-                    module.name = 'personalityTest' OR
+                    module.name IN ('personalityTest', 'brainhex') OR
                     task.task_type = '$voting')",
                 ]);
         }

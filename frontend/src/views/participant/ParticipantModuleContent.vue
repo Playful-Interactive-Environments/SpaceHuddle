@@ -74,7 +74,8 @@
         task &&
         state &&
         state.state === TaskParticipantStatesType.FINISHED &&
-        !task.parameter.displayFinished
+        !task.parameter.displayFinished &&
+        hasFinishedComponent
       "
       :task-id="taskId"
       :module-id="moduleId"
@@ -151,6 +152,8 @@ export default class ParticipantModuleContent extends Vue {
   TaskParticipantStatesType = TaskParticipantStatesType;
   moduleName = '';
   componentLoadIndex = 0;
+  // does the module have an own view for participants who have finished the task?
+  hasFinishedComponent = false;
   componentLoadingState: ComponentLoadingState = ComponentLoadingState.NONE;
   useFullSize = false;
   backgroundClass = '';
@@ -416,6 +419,7 @@ export default class ParticipantModuleContent extends Vue {
         if (this.$options.components && component) {
           this.$options.components['ParticipantFinishedModuleComponent'] =
             component;
+          this.hasFinishedComponent = true;
           this.componentLoadIndex++;
         }
       });

@@ -1,7 +1,7 @@
 import { apiExecutePut } from '@/services/api';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TimerEntity } from '@/types/enum/TimerEntity';
-import { convertToSaveVersion } from '@/types/api/Task';
+import { convertTaskToApi, convertToSaveVersion } from '@/types/api/Task';
 import TaskStates from '@/types/enum/TaskStates';
 import * as cashService from '@/services/cash-service';
 
@@ -19,8 +19,13 @@ export const update = async (
         data = {
           id: data.id,
           state: data.state,
+          remainingTime: data.remainingTime,
         };
       }
+      // API v2 stores the state as isActive (on / off), the timer as expiration time;
+      // a task that is switched off has no timer
+      data = convertTaskToApi(data);
+      if (data.isActive === false) data.remainingTime = null;
     }
     const result = await apiExecutePut<any>(
       `/${entity}`,

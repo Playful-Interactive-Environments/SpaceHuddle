@@ -1487,6 +1487,8 @@ export default class PlayLevel extends Vue {
     if (this.vehicleXPosition > this.gameWidth + this.vehicleWidth / 2) {
       this.setRandomAnimation();
       setTimeout(() => {
+        // the level may have been left in the meantime: the textures of the vehicle are then already unloaded
+        if (!this.active) return;
         this.vehicleIsActive = true;
         if (this.vehicleSprite) this.vehicleSprite.play();
       }, 1000 + Math.random() * 10000);
@@ -1731,6 +1733,7 @@ export default class PlayLevel extends Vue {
       this.vehicleInitStart = true;
       setTimeout(async () => {
         await until(() => !!this.vehicleStylesheets);
+        if (!this.active) return;
         this.vehicleIsActive = true;
         this.vehicleSprite = this.$refs.vehicle as PIXI.AnimatedSprite;
         if (this.vehicleSprite) this.vehicleSprite.play();
@@ -1753,6 +1756,7 @@ export default class PlayLevel extends Vue {
 
   unmounted(): void {
     this.stopCar();
+    this.vehicleSprite = null;
     this.active = false;
     clearInterval(this.interval);
     this.deregisterAll();

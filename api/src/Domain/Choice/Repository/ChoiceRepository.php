@@ -270,6 +270,8 @@ class ChoiceRepository implements RepositoryInterface
             "participant_id" => $data->participantId ?? null,
             "question_id" => $data->questionId ?? null,
             "value" => isset($data->value) ? (string)$data->value : null,
+            // an empty title removes the title (the update ignores null)
+            "title" => isset($data->title) ? (string)$data->title : null,
             "hints" => $data->hints ?? null,
             "is_correct" => isset($data->isCorrect) ? $this->convertBoolToTinyInt((bool)$data->isCorrect) : null,
             "points" => $data->points ?? null,

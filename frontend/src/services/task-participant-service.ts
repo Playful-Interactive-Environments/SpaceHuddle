@@ -254,11 +254,19 @@ export const postParticipantIteration = async (
   taskId: string,
   data: Partial<TaskParticipantIteration>
 ): Promise<TaskParticipantIteration> => {
-  return await apiExecutePost<TaskParticipantIteration>(
+  const result = await apiExecutePost<TaskParticipantIteration>(
     traceUrl(taskId),
     { state: data.state, parameter: data.parameter },
     EndpointAuthorisationType.PARTICIPANT
   );
+  // The run is posted to /trace, the lists are read from /trace/runs and /trace/steps (v1: same url).
+  // A new TrackingManager (e.g. move it after each game) would otherwise get the cached lists of the previous run.
+  await Promise.all([
+    cashService.refreshCash(runsUrl(taskId)),
+    cashService.refreshCash(stepsUrl(taskId)),
+    cashService.refreshCash(finalStepsUrl(taskId)),
+  ]);
+  return result;
 };
 
 export const putParticipantIteration = async (

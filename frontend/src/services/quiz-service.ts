@@ -716,6 +716,7 @@ export const getAnswerResults = (
 /**
  * Result of a question with free answers (choice.value): one entry per distinct value (sorted
  * alphabetically) with the number of participants. isCorrect is set if the question has a correct answer.
+ * If a participant entered a title for a long answer, the title is the result title and the value its description.
  */
 export const getValueResults = (
   question: Question,
@@ -734,6 +735,10 @@ export const getValueResults = (
       groups[value] = emptyResult(value, value, 0, question.hasCorrectAnswer);
       groups[value].isCorrect =
         question.correctAnswer !== null && value === question.correctAnswer;
+    }
+    if (choice.title && !groups[value].description) {
+      groups[value].title = choice.title;
+      groups[value].description = value;
     }
     addChoice(groups[value], choice);
   }

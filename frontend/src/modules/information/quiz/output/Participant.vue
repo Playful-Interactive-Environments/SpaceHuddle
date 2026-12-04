@@ -283,6 +283,26 @@
           v-model="textResult"
           :disabled="true"
         ></el-input>
+        <div
+          v-if="
+            activeQuestionType === QuestionType.TEXT &&
+            quizState !== QuestionState.RESULT_ANSWER &&
+            showTitleInput
+          "
+          class="answer-title"
+        >
+          <el-input
+            v-model="activeAnswer.titleValue"
+            :maxlength="MAX_KEYWORDS_LENGTH"
+            :placeholder="$t('module.information.quiz.participant.titleInfo')"
+            v-on:change="inputChanged"
+            v-on:input="inputChanged"
+          ></el-input>
+          <span class="info">
+            {{ $t('module.information.quiz.participant.remainingCharacters') }}:
+            {{ MAX_KEYWORDS_LENGTH - (activeAnswer.titleValue ?? '').length }}
+          </span>
+        </div>
         <div v-else-if="activeQuestionType === QuestionType.IMAGE">
           <ImagePicker
             v-model:link="activeAnswer.link"
@@ -360,10 +380,13 @@ import { TrackingManager } from '@/types/tracking/TrackingManager';
 import { delay, until } from '@/utils/wait';
 import IdeaMediaViewer from '@/components/moderator/molecules/IdeaMediaViewer.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import { MAX_KEYWORDS_LENGTH } from '@/types/api/Idea';
 
 interface AnswerValue {
   numValue: number | null;
   textValue: string | null;
+  // title of a long text answer
+  titleValue: string | null;
   link: string | null;
   image: string | null;
   selectionList: string[];
@@ -422,6 +445,7 @@ export default class Participant extends Vue {
   activeAnswer: AnswerValue = {
     numValue: null,
     textValue: null,
+    titleValue: null,
     link: null,
     image: null,
     selectionList: [],
@@ -433,6 +457,7 @@ export default class Participant extends Vue {
   QuestionPhase = QuestionPhase;
   QuestionType = QuestionType;
   QuestionState = QuestionState;
+  MAX_KEYWORDS_LENGTH = MAX_KEYWORDS_LENGTH;
   orderAnswers: PublicAnswerData[] = [];
   dragging = false;
   dragOptions = {
@@ -758,12 +783,14 @@ export default class Participant extends Vue {
       if (!answerValue) answerValue = '...';
     }
     const value = answerValue !== null ? answerValue.toString() : '';
+    const title = this.answerTitle;
     const choice = this.ownChoice;
     if (choice) {
       if (value !== '') {
-        if (choice.value !== value) {
+        if (choice.value !== value || (choice.title ?? '') !== title) {
           this.ownChoice = await quizService.putChoice(this.taskId, choice, {
             value: value,
+            title: title,
           });
           hasChanges = true;
         }
@@ -773,6 +800,7 @@ export default class Participant extends Vue {
         this.activeAnswer.isSaved = false;
         this.activeAnswer.numValue = null;
         this.activeAnswer.textValue = null;
+        this.activeAnswer.titleValue = null;
         this.activeAnswer.link = null;
         this.activeAnswer.image = null;
         hasChanges = true;
@@ -781,7 +809,7 @@ export default class Participant extends Vue {
       this.ownChoice = await quizService.postChoice(
         this.taskId,
         this.activeQuestionId,
-        { value: value }
+        title ? { value: value, title: title } : { value: value }
       );
       hasChanges = true;
     }
@@ -826,6 +854,21 @@ export default class Participant extends Vue {
     this.ownAnswerList[this.activeQuestionId] =
       this.activeAnswer.selectionList.join(', ');
     return hasChanges;
+  }
+
+  get showTitleInput(): boolean {
+    return (
+      (this.activeAnswer.textValue ?? '').trim().length > MAX_KEYWORDS_LENGTH
+    );
+  }
+
+  /**
+   * Title of a long text answer (analogous to the keywords of an idea); empty for short answers.
+   */
+  get answerTitle(): string {
+    if (this.activeQuestionType !== QuestionType.TEXT || !this.showTitleInput)
+      return '';
+    return (this.activeAnswer.titleValue ?? '').trim();
   }
 
   async inputChanged(): Promise<void> {
@@ -1109,11 +1152,13 @@ export default class Participant extends Vue {
         this.activeQuestionType === QuestionType.IMAGE
       ) {
         this.activeAnswer.textValue = choice.value;
+        this.activeAnswer.titleValue = choice.title ?? null;
       } else if (isNumberQuestion(this.activeQuestionType)) {
         this.activeAnswer.numValue = parseNumber(choice.value);
       }
     } else {
       this.activeAnswer.textValue = null;
+      this.activeAnswer.titleValue = null;
       this.activeAnswer.numValue = null;
       this.activeAnswer.link = null;
       this.activeAnswer.image = null;
@@ -1185,6 +1230,7 @@ export default class Participant extends Vue {
     this.ownChoice = null;
     this.activeAnswer.isSaved = false;
     this.activeAnswer.textValue = null;
+    this.activeAnswer.titleValue = null;
     this.activeAnswer.numValue = null;
     this.activeAnswer.link = null;
     this.activeAnswer.image = null;
@@ -1198,6 +1244,7 @@ export default class Participant extends Vue {
       const answer = this.storedAnswerList[this.activeQuestionIndex];
       this.activeAnswer.isSaved = false;
       this.activeAnswer.textValue = answer.textValue;
+      this.activeAnswer.titleValue = answer.titleValue;
       this.activeAnswer.numValue = answer.numValue;
       this.activeAnswer.link = answer.link;
       this.activeAnswer.image = answer.image;
@@ -1373,6 +1420,16 @@ export default class Participant extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.answer-title {
+  margin-top: 0.5rem;
+
+  .info {
+    display: block;
+    text-align: right;
+    font-size: var(--font-size-small);
+  }
+}
+
 .el-space::v-deep(.el-space__item) {
   width: 100%;
 }

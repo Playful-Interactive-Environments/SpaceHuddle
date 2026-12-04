@@ -14,7 +14,6 @@
         :key="index"
         :idea="item"
         :canBeChanged="false"
-        :show-keyword="false"
         :isSharable="false"
         v-model:collapseIdeas="filter.collapseIdeas"
       >
@@ -91,7 +90,7 @@ import Color from 'colorjs.io';
 import { v4 as uuidv4 } from 'uuid';
 import { delay } from '@/utils/wait';
 import * as themeColors from '@/utils/themeColors';
-import { Idea } from '@/types/api/Idea';
+import { Idea, MAX_KEYWORDS_LENGTH } from '@/types/api/Idea';
 import IdeaFilterBase, {
   defaultFilterData,
   FilterData,
@@ -100,6 +99,25 @@ import * as ideaService from '@/services/idea-service';
 import IdeaSortOrder from '@/types/enum/IdeaSortOrder';
 import { SortOrderOption } from '@/types/api/OrderGroup';
 import { convertAvatarToString } from '@/types/api/Participant';
+
+/**
+ * Title and collapsible text of a free answer, analogous to an idea card:
+ * long answers show the title of the participant (or the shortened answer) and the full answer as description.
+ */
+const getAnswerCardText = (
+  result: QuestionResult
+): { keywords: string; description: string } => {
+  if (result.description)
+    return { keywords: result.title, description: result.description };
+  if (result.title.length <= MAX_KEYWORDS_LENGTH)
+    return { keywords: result.title, description: '' };
+  const shortText = result.title.slice(0, MAX_KEYWORDS_LENGTH);
+  const wordEnd = shortText.lastIndexOf(' ');
+  return {
+    keywords: `${wordEnd > 0 ? shortText.slice(0, wordEnd) : shortText} …`,
+    description: result.title,
+  };
+};
 
 interface ChartLegend {
   color: string;
@@ -233,12 +251,13 @@ export default class QuizResult extends Vue {
   get filteredResults(): Idea[] {
     let list = ideaService.filterIdeas(
       this.results.map((item) => {
+        const text = getAnswerCardText(item);
         return {
           id: item.id,
           state: 'NEW',
           timestamp: item.timestamp ?? '',
-          description: item.title,
-          keywords: item.title,
+          description: text.description,
+          keywords: text.keywords,
           image: null,
           imageTimestamp: null,
           link: null,

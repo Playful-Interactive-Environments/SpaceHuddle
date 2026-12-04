@@ -232,7 +232,12 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { ElMessageBox } from 'element-plus';
-import { getModuleConfig, getModuleConfigWithoutWait } from '@/modules';
+import {
+  getModuleConfig,
+  getModuleConfigWithoutWait,
+  hasModule,
+} from '@/modules';
+import ModuleComponentType from '@/modules/ModuleComponentType';
 
 @Options({
   components: {
@@ -475,7 +480,32 @@ export default class ParticipantOverview extends Vue {
     });
   }
 
-  updateTasks(tasks: Task[], topicId: string): void {
+  /**
+   * Tasks whose modules have no participant view (e.g. selection, categorisation) can not be
+   * released for participants and are never displayed (also not counted for the task dependencies).
+   */
+  async filterParticipantTasks(tasks: Task[]): Promise<Task[]> {
+    const hasParticipantView = await Promise.all(
+      tasks.map(async (task) => {
+        const taskType = task.taskType.toLowerCase();
+        for (const module of task.modules) {
+          if (
+            await hasModule(
+              ModuleComponentType.PARTICIPANT,
+              taskType,
+              module.name
+            )
+          )
+            return true;
+        }
+        return false;
+      })
+    );
+    return tasks.filter((task, index) => hasParticipantView[index]);
+  }
+
+  async updateTasks(tasks: Task[], topicId: string): Promise<void> {
+    tasks = await this.filterParticipantTasks(tasks);
     const topic = this.topics.find((topic) => topic.id === topicId);
     if (topic) {
       topic.tasks = tasks;

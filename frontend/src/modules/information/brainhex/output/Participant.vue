@@ -114,97 +114,17 @@
         v-on:change="inputChanged"
       ></el-rate>
     </div>
-    <div
-      id="submitScreen"
-      class="markdown"
+    <ParticipantResult
       v-if="submitScreen && playerTypes.length > 0"
-    >
-      <div>
-        {{ $t('module.information.brainhex.participant.primary') }}:
-        {{
-          $t(`module.information.brainhex.enum.playerType.${playerTypes[0]}`)
-        }}
-      </div>
-      <div>
-        {{ $t('module.information.brainhex.participant.secondary') }}:
-        {{
-          $t(`module.information.brainhex.enum.playerType.${playerTypes[1]}`)
-        }}
-      </div>
-      <el-image
-        :src="`/assets/games/brainhex/${playerTypes[0]}${playerTypes[1]}.png`"
-      />
-      <div>
-        {{ $t('module.information.brainhex.participant.youLike') }}
-        {{
-          $t(`module.information.brainhex.result.${playerTypes[0]}.description`)
-        }}
-        {{ $t('module.information.brainhex.participant.asWell') }}
-        {{
-          $t(
-            `module.information.brainhex.result.${playerTypes[1]}.description`
-          )
-        }}.
-      </div>
-      <div v-if="playerTypeExceptions.length > 0">
-        {{ $t('module.information.brainhex.participant.dislike') }}
-        <ul>
-          <li v-for="item in playerTypeExceptions" :key="item">
-            {{ $t(`module.information.brainhex.result.${item}.exception`) }}:
-            {{
-              $t(
-                `module.information.brainhex.result.${item}.exceptionDescription`
-              )
-            }}
-          </li>
-        </ul>
-      </div>
-      <div v-else>
-        {{ $t('module.information.brainhex.participant.noDislike') }}
-      </div>
-      <div>
-        {{ $t('module.information.brainhex.participant.score') }}
-      </div>
-      <div>
-        <div v-for="item of Object.keys(playerTypeValues)" :key="item">
-          <el-link
-            @click="
-              () => {
-                dialogPlayerType = item;
-                showPlayType = true;
-              }
-            "
-          >
-            {{ $t(`module.information.brainhex.enum.playerType.${item}`) }}:
-          </el-link>
-          {{ playerTypeValues[item] }}
-        </div>
-      </div>
-    </div>
+      :player-types="playerTypes"
+      :player-type-exceptions="playerTypeExceptions"
+      :player-type-values="playerTypeValues"
+    />
     <div id="submitScreen" v-if="activeAnswer.isSaved">
       <span>{{
         $t('module.information.brainhex.participant.thanksIndividual')
       }}</span>
     </div>
-    <el-dialog v-model="showPlayType">
-      <template #header>
-        <h1>
-          {{
-            $t(
-              `module.information.brainhex.enum.playerType.${dialogPlayerType}`
-            )
-          }}
-        </h1>
-      </template>
-      <el-image :src="`/assets/games/brainhex/${dialogPlayerType}.png`" />
-      <div>
-        {{
-          $t(
-            `module.information.brainhex.result.${dialogPlayerType}.detailDescription`
-          )
-        }}
-      </div>
-    </el-dialog>
   </ParticipantModuleDefaultContainer>
 </template>
 
@@ -244,6 +164,7 @@ import {
   calculatePlayerTypeValues,
   PlayerType,
 } from '@/modules/information/brainhex/types/PlayerType';
+import ParticipantResult from '@/modules/information/brainhex/organisms/ParticipantResult.vue';
 
 interface AnswerValue {
   numValue: number | null;
@@ -256,6 +177,7 @@ interface AnswerValue {
     FontAwesomeIcon,
     ParticipantModuleDefaultContainer,
     draggable,
+    ParticipantResult,
   },
 })
 export default class Participant extends Vue {
@@ -296,9 +218,6 @@ export default class Participant extends Vue {
     disabled: false,
     ghostClass: 'ghost',
   };
-
-  showPlayType = false;
-  dialogPlayerType: PlayerType = PlayerType.ACHIEVER;
 
   submitScreen = false;
 
@@ -865,8 +784,14 @@ export default class Participant extends Vue {
   updateState(): void {
     if (this.trackingManager.state) {
       if (this.trackingManager.isFinished()) {
-        this.questionCount =
-          this.trackingManager.state.parameter.answeredQuestionCount;
+        const result = this.trackingManager.state.parameter;
+        this.questionCount = result.answeredQuestionCount;
+        // stored evaluation, so that the result can be viewed again
+        if (result.playerTypes) this.playerTypes = result.playerTypes;
+        if (result.playerTypeExceptions)
+          this.playerTypeExceptions = result.playerTypeExceptions;
+        if (result.playerTypeValues)
+          this.playerTypeValues = result.playerTypeValues;
         this.submitScreen = true;
       }
     }

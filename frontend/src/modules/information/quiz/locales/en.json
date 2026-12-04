@@ -48,6 +48,8 @@
     "submit": "Save",
     "waiting": "Please wait. Questions and answers are being loaded.",
     "imageKeywords": "image caption",
+    "titleInfo": "Title of your answer",
+    "remainingCharacters": "remaining characters",
     "good": "fully applies",
     "bad": "strongly disagree",
     "yes": "Yes",

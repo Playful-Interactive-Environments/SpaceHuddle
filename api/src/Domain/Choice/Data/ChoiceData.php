@@ -46,6 +46,14 @@ class ChoiceData
     public ?string $value;
 
     /**
+     * Title of a long free answer (displayed like the keywords of an idea); null if the value is short.
+     *
+     * @var string|null
+     * @OA\Property()
+     */
+    public ?string $title;
+
+    /**
      * Chosen answer options (with rating = position for order questions).
      *
      * @var array<AnswerData>
@@ -105,6 +113,7 @@ class ChoiceData
         $this->questionId = $reader->findString("question_id");
         $this->participantId = $reader->findString("participant_id");
         $this->value = $reader->findString("value");
+        $this->title = $reader->findString("title");
         $this->hints = $reader->findInt("hints", 0) ?? 0;
         $this->isCorrect = $reader->findBool("is_correct");
         $this->points = $reader->findInt("points", 0) ?? 0;

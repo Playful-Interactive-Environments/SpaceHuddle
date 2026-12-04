@@ -38,6 +38,8 @@ class ChoiceValidator
         return $validator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
             ->requirePresence("id", "update", "Required: This field is required")
+            ->allowEmptyString("title")
+            ->maxLength("title", 255, "Too long: Maximal 255 characters")
             ->requirePresence(
                 "answer",
                 function (array $context) {

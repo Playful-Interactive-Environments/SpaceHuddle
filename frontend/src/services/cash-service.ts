@@ -429,10 +429,10 @@ export function deregisterAllGet(
   }
 }
 
-export function refreshCash(url: string): void {
+export async function refreshCash(url: string): Promise<void> {
   const key = url.split('?')[0];
   if (key in dataCash) {
-    dataCash[key].refreshData();
+    await dataCash[key].refreshData();
   }
 }
 
