@@ -89,6 +89,7 @@ use App\Action\Participant\ParticipantReadTaskAction;
 use App\Action\Participant\ParticipantReadTopicAction;
 use App\Action\Participant\ParticipantReconnectAction;
 use App\Action\Participant\ParticipantUpdateAction;
+use App\Action\Sync\SyncReadAction;
 use App\Action\PreflightAction;
 use App\Action\Question\QuestionCreateAction;
 use App\Action\Question\QuestionDeleteAction;
@@ -219,6 +220,9 @@ return function (App $app) {
             $app->put("/invitation/{token}[/]", UserConfirmInvitationAction::class);
         }
     );
+
+    // change feed for the synchronisation of the frontends
+    $app->get("/sync[/]", SyncReadAction::class)->add(JwtAuthMiddleware::class);
 
     $app->group(
         "/participant",

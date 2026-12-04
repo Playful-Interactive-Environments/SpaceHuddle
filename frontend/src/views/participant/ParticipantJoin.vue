@@ -16,6 +16,7 @@
         <ValidationForm
           :form-data="formData"
           submit-label-key="participant.view.join.submit"
+          :loading="loading"
           v-on:submitDataValid="connectToSession"
         >
           <el-form-item prop="browserKey" v-if="browserKeyIsSet">
@@ -52,6 +53,7 @@ import { Participant, ConnectState } from '@/types/api/Participant';
 import * as participantService from '@/services/participant-service';
 import * as authService from '@/services/auth-service';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
+import { AxiosError } from 'axios';
 import ValidationForm from '@/components/shared/molecules/ValidationForm.vue';
 import { ValidationRuleDefinition, defaultFormRules } from '@/utils/formRules';
 import { ValidationData, ValidationRule } from '@/types/ui/ValidationRule';
@@ -70,6 +72,7 @@ export default class ParticipantJoin extends Vue {
   @Prop({ default: '' }) readonly connectionKey!: string;
   recentlyUsedKeys: SessionInfo[] = [];
   theme = process.env.VUE_APP_THEME;
+  loading = false;
 
   textColorClass(): string {
     return this.theme == 'ecopolis' ? 'dark' : 'white';
@@ -155,24 +158,19 @@ export default class ParticipantJoin extends Vue {
       connectionKey = connectionKey.slice(0, -4);
     }
 
-    if (connectionKey.includes('.')) {
-      participantService
-        .reconnect(connectionKey)
-        .then((queryResult) => {
-          this.handleConnectionResult(queryResult);
-        })
-        .catch((error) => {
-          this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
-        });
-    } else {
-      participantService
-        .connect(connectionKey)
-        .then((queryResult) => {
-          this.handleConnectionResult(queryResult);
-        })
-        .catch((error) => {
-          this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
-        });
+    if (this.loading) return;
+    this.loading = true;
+    try {
+      const queryResult = connectionKey.includes('.')
+        ? await participantService.reconnect(connectionKey)
+        : await participantService.connect(connectionKey);
+      this.handleConnectionResult(queryResult);
+    } catch (error) {
+      this.formData.stateMessage = getSingleTranslatedErrorMessage(
+        error as AxiosError
+      );
+    } finally {
+      this.loading = false;
     }
   }
 

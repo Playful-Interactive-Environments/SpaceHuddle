@@ -635,6 +635,7 @@ export default class Participant extends Vue {
           EndpointAuthorisationType.PARTICIPANT,
           60 * 60
         );
+        this.prefetchNextQuestion(newValue.id);
       }
     }
   }
@@ -768,6 +769,20 @@ export default class Participant extends Vue {
       this.activeAnswer.numValue = answer.numValue;
       this.activeAnswer.selectionList = [];
     }
+  }
+
+  /**
+   * Load the own answer of the following question in the background,
+   * so that the next question is displayed without waiting.
+   */
+  prefetchNextQuestion(questionId: string): void {
+    const index = this.questions.findIndex((item) => item.id === questionId);
+    const next = index > -1 ? this.questions[index + 1] : null;
+    if (next?.id)
+      quizService.prefetchQuestionChoices(
+        next.id,
+        EndpointAuthorisationType.PARTICIPANT
+      );
   }
 
   questions: Question[] = [];

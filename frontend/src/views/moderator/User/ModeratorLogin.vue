@@ -11,6 +11,7 @@
         <ValidationForm
           :form-data="formData"
           submit-label-key="moderator.view.login.submit"
+          :loading="loading"
           v-on:submitDataValid="save"
         >
           <el-form-item
@@ -108,6 +109,7 @@ import { RouteName } from '@/types/enum/RouteName';
 export default class ModeratorLogin extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   displayConfirm = false;
+  loading = false;
 
   formData: ValidationData = {
     email: '',
@@ -121,6 +123,8 @@ export default class ModeratorLogin extends Vue {
   }
 
   async save(): Promise<void> {
+    if (this.loading) return;
+    this.loading = true;
     try {
       const result = await userService.loginUser(
         this.formData.email,
@@ -144,6 +148,8 @@ export default class ModeratorLogin extends Vue {
         this.formData.stateMessage = getSingleTranslatedErrorMessage(error);
         this.displayConfirm = getSingleErrorKey(error).includes('NotConfirmed');
       }
+    } finally {
+      this.loading = false;
     }
   }
 

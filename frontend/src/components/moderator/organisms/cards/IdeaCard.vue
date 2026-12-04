@@ -380,19 +380,38 @@ export default class IdeaCard extends Vue {
         let isLongText = false;
         const titleControl: HTMLElement = this.$refs.title as HTMLElement;
         if (titleControl && !this.fixHeight) {
-          if (titleControl.clientHeight > 70) isLongText = true;
+          if (this.contentHeight(titleControl) > 70) isLongText = true;
         }
         const descriptionControl: HTMLElement = this.$refs
           .description as HTMLElement;
         if (descriptionControl && !this.fixHeight) {
-          if (descriptionControl.clientHeight > 70) isLongText = true;
+          if (this.contentHeight(descriptionControl) > 70) isLongText = true;
         }
+        const wasLongText = this.isLongText;
         this.isLongText = isLongText;
-        this.limitedTextLength =
-          this.isLongText && this.collapseIdeas !== CollapseIdeas.expandAll;
+        // keep the state the user has chosen if the text was already long before the update
+        if (!wasLongText || this.collapseIdeas !== CollapseIdeas.custom)
+          this.limitedTextLength =
+            this.isLongText && this.collapseIdeas !== CollapseIdeas.expandAll;
+        else if (!this.isLongText) this.limitedTextLength = false;
         this.lengthIsCalculating = false;
       }, 100);
     }
+  }
+
+  /**
+   * Height of the whole text, also if it is currently shortened to three lines (line clamp).
+   * clientHeight of a shortened text is always small, so the collapse arrow got lost after an update.
+   */
+  contentHeight(control: HTMLElement): number {
+    const childHeights = Array.from(control.children).map(
+      (child) => (child as HTMLElement).offsetHeight ?? 0
+    );
+    return Math.max(
+      control.clientHeight,
+      control.scrollHeight,
+      ...childHeights
+    );
   }
 
   updateData(newIdea: Idea): void {

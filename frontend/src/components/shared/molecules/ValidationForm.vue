@@ -13,6 +13,7 @@
       v-if="useDefaultSubmit"
       :form-state-message="formData.stateMessage"
       :submit-label-key="submitLabelKey"
+      :disabled="loading"
     />
     <slot name="afterSubmit"></slot>
   </el-form>
@@ -44,6 +45,8 @@ export default class ValidationForm extends Vue implements ValidationMethods {
   @Prop({ default: { stateMessage: '' } }) formData!: ValidationData;
   @Prop({ default: 'submit' }) submitLabelKey!: string;
   @Prop({ default: true }) useDefaultSubmit!: boolean;
+  /** Shows a loading indicator on the submit button while the submitted data is processed. */
+  @Prop({ default: false }) loading!: boolean;
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   submitCheckActive = false;
 

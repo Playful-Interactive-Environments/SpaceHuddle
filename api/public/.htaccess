@@ -1,6 +1,8 @@
 # Redirect to front controller
 RewriteEngine On
 # RewriteBase /
+# Lightweight change feed (bypasses the Slim application, see sync.php)
+RewriteRule ^sync/?$ sync.php [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [QSA,L]

@@ -85,6 +85,8 @@ import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
 })
 export default class TaskInfo extends Vue {
   @Prop() taskId!: string;
+  /** Already loaded task data (e.g. from the task list), saves one request per task. */
+  @Prop({ default: null }) task!: Task | null;
   @Prop({ default: false }) isParticipant!: boolean;
   @Prop({ default: true }) shortenDescription!: boolean;
   @Prop({ default: true }) showType!: boolean;
@@ -101,13 +103,23 @@ export default class TaskInfo extends Vue {
   @Watch('taskId', { immediate: true })
   async onTaskIdChanged(): Promise<void> {
     this.deregisterAll();
-    if (this.taskId) {
+    if (this.task) {
+      this.updateTask(this.task);
+    } else if (this.taskId) {
       taskService.registerGetTaskById(
         this.taskId,
         this.updateTask,
         this.authHeaderTyp,
         60 * 60
       );
+    }
+  }
+
+  @Watch('task')
+  onTaskChanged(): void {
+    if (this.task) {
+      this.deregisterAll();
+      this.updateTask(this.task);
     }
   }
 

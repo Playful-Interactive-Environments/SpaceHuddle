@@ -7,6 +7,7 @@ import {
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as cashService from '@/services/cash-service';
+import * as syncService from '@/services/sync-service';
 import { convertState } from '@/services/task-participant-service';
 import { Task } from '@/types/api/Task';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
@@ -136,6 +137,31 @@ const convertQuestion = (question: ApiQuestion): Question => {
   };
 };
 
+/**
+ * Loaded media (image data can be large): reused when the question list is reloaded.
+ * Cleared when the change feed reports changed questions / media (task config group).
+ */
+const mediaCache: { [mediaId: string]: Promise<ApiMedia | null> } = {};
+syncService.onChanges((changes) => {
+  if (Object.keys(changes).some((scope) => scope.endsWith(':config'))) {
+    for (const key of Object.keys(mediaCache)) delete mediaCache[key];
+  }
+});
+
+const getMedia = (
+  mediaId: string,
+  authHeaderType: EndpointAuthorisationType
+): Promise<ApiMedia | null> => {
+  if (!(mediaId in mediaCache)) {
+    mediaCache[mediaId] = apiExecuteGetHandled<ApiMedia | null>(
+      `/${EndpointType.MEDIA}/${mediaId}/`,
+      null,
+      authHeaderType
+    );
+  }
+  return mediaCache[mediaId];
+};
+
 /** load image / link of the media of the items */
 const loadMedia = async <T extends MediaItem>(
   items: T[],
@@ -145,11 +171,7 @@ const loadMedia = async <T extends MediaItem>(
     items
       .filter((item) => item.mediaId)
       .map(async (item) => {
-        const media = await apiExecuteGetHandled<ApiMedia | null>(
-          `/${EndpointType.MEDIA}/${item.mediaId}/`,
-          null,
-          authHeaderType
-        );
+        const media = await getMedia(item.mediaId as string, authHeaderType);
         item.image = media?.data ?? null;
         item.link = media?.url ?? null;
       })
@@ -182,6 +204,7 @@ const saveMedia = async (
   authHeaderType: EndpointAuthorisationType
 ): Promise<void> => {
   if (!item.id) return;
+  if (item.mediaId) delete mediaCache[item.mediaId];
   const url = `/${type}/${item.id}/${EndpointType.MEDIA}/`;
   if (item.image) {
     await apiExecutePost<ApiMedia>(
@@ -494,6 +517,21 @@ export const registerGetQuestionChoices = (
     [],
     authHeaderType,
     maxDelaySeconds,
+    sortChoices
+  );
+};
+
+/**
+ * Load the choices of a question in advance (e.g. the next question of the participant).
+ */
+export const prefetchQuestionChoices = (
+  questionId: string,
+  authHeaderType = EndpointAuthorisationType.MODERATOR
+): void => {
+  cashService.prefetchGet<Choice[], Choice[]>(
+    choicesUrl(questionId),
+    [],
+    authHeaderType,
     sortChoices
   );
 };

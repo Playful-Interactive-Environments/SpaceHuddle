@@ -41,7 +41,11 @@
         </div>
       </div>
     </template>
-    <el-collapse v-model="openTabs">
+    <el-collapse
+      v-model="openTabs"
+      v-loading="!topicsLoaded"
+      class="participant-overview__topics"
+    >
       <el-collapse-item
         v-for="topic in filteredTopics"
         :key="topic.id"
@@ -101,6 +105,7 @@
                     <TaskInfo
                       class="media-content"
                       :taskId="task.id"
+                      :task="task"
                       :auth-header-typ="EndpointAuthorisationType.PARTICIPANT"
                     />
                     <el-dropdown
@@ -158,6 +163,7 @@
           <TaskInfo
             class="media-content"
             :taskId="task.id"
+            :task="task"
             :auth-header-typ="EndpointAuthorisationType.PARTICIPANT"
           />
           <el-dropdown v-if="hasFinishCheckMark(task)" class="media-right">
@@ -253,6 +259,7 @@ import ModuleComponentType from '@/modules/ModuleComponentType';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class ParticipantOverview extends Vue {
   topics: Topic[] = [];
+  topicsLoaded = false;
   TaskType = TaskType;
   sessionName = '';
   sessionDescription = '';
@@ -363,6 +370,7 @@ export default class ParticipantOverview extends Vue {
   }
 
   updateTopics(topics: Topic[]): void {
+    this.topicsLoaded = true;
     if (topics.length === this.topics.length) return;
     const deletedTopics = this.topics
       .filter((tOld) => {
@@ -565,6 +573,10 @@ export default class ParticipantOverview extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.participant-overview__topics {
+  min-height: 5rem;
+}
+
 .el-button.fullwidth {
   margin: 0 1rem 1rem;
   width: calc(100% - 2rem);
