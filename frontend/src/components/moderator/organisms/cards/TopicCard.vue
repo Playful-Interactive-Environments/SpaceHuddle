@@ -168,7 +168,7 @@ import * as themeColors from '@/utils/themeColors';
   components: { ToolTip, TopicStatistic, TutorialStep, TopicSettings },
   emits: ['topicDeleted'],
 })
-export default class TopicCard extends Vue {
+class TopicCard extends Vue {
   @Prop({ default: '' }) readonly sessionId!: string;
   @Prop() topic!: Topic;
   @Prop({ default: true }) readonly canModify!: boolean;
@@ -258,6 +258,8 @@ export default class TopicCard extends Vue {
     }
   }
 }
+
+export default TopicCard;
 </script>
 
 <style lang="scss" scoped>

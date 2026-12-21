@@ -359,10 +359,10 @@
   >
     <template #header>
       {{ $t('moderator.view.topicDetails.statistic') }}
-      "{{ dialogTask.name }}"
+      "{{ dialogTask?.name }}"
     </template>
-    <TaskStatistic :task-id="dialogTask.id" />
-    <ModuleStatisticComponent :task-id="dialogTask.id" />
+    <TaskStatistic :task-id="dialogTask?.id" />
+    <ModuleStatisticComponent :task-id="dialogTask?.id" />
   </el-dialog>
   <ParticipantSettings
     v-if="isModerator"
@@ -469,7 +469,7 @@ import AnalyticsTopicView from '@/components/moderator/organisms/analytics/Analy
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorTopicDetails extends Vue {
+class ModeratorTopicDetails extends Vue {
   @Prop() readonly sessionId!: string;
   @Prop() readonly topicId!: string;
   @Prop() readonly taskId!: string;
@@ -963,7 +963,7 @@ export default class ModeratorTopicDetails extends Vue {
     contentType = contentType || '';
     const sliceSize = 512;
     const byteCharacters = window.atob(content); //method which converts base64 to binary
-    const byteArrays: Uint8Array[] = [];
+    const byteArrays: Uint8Array<ArrayBuffer>[] = [];
     for (let offset = 0; offset < byteCharacters.length; offset += sliceSize) {
       const slice = byteCharacters.slice(offset, offset + sliceSize);
       const byteNumbers = new Array(slice.length);
@@ -978,6 +978,8 @@ export default class ModeratorTopicDetails extends Vue {
     }); //statement which creates the blob
   }
 }
+
+export default ModeratorTopicDetails;
 </script>
 
 <style lang="scss" scoped>
@@ -1010,13 +1012,13 @@ export default class ModeratorTopicDetails extends Vue {
   border-bottom: unset;
 }
 
-.el-collapse::v-deep(.el-collapse-item) {
+.el-collapse:deep(.el-collapse-item) {
   border-radius: var(--border-radius-xs);
   margin-top: 0.5rem;
   background-color: var(--color-background);
 }
 
-.el-collapse::v-deep(.el-collapse-item__header) {
+.el-collapse:deep(.el-collapse-item__header) {
   --header-radius: calc(var(--border-radius-xs) - 2px);
   padding: 0.5rem 1rem;
   background-color: var(--module-color);
@@ -1031,19 +1033,19 @@ export default class ModeratorTopicDetails extends Vue {
   }
 }
 
-.el-collapse::v-deep(.el-collapse-item__wrap) {
+.el-collapse:deep(.el-collapse-item__wrap) {
   border-bottom: unset;
 }
 
-.el-collapse::v-deep(.el-collapse-item__content) {
+.el-collapse:deep(.el-collapse-item__content) {
   padding: 0.5rem;
 }
 
-.el-collapse::v-deep(.taskType) {
+.el-collapse:deep(.taskType) {
   width: 100%;
 }
 
-.el-collapse::v-deep(.taskCategory) {
+.el-collapse:deep(.taskCategory) {
   padding-left: 0.5rem;
 }
 
@@ -1055,7 +1057,7 @@ export default class ModeratorTopicDetails extends Vue {
   width: 100%;
 }
 
-.el-space::v-deep(.el-space__item) {
+.el-space:deep(.el-space__item) {
   width: 100%;
 }
 
@@ -1063,11 +1065,11 @@ export default class ModeratorTopicDetails extends Vue {
   margin-bottom: unset;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 0.5rem 0.8rem;
 }
 
-.el-card::v-deep(.person) {
+.el-card:deep(.person) {
   font-weight: var(--font-weight-semibold);
   font-size: 0.7rem;
   color: var(--module-color);
@@ -1075,7 +1077,7 @@ export default class ModeratorTopicDetails extends Vue {
   padding: 0.3rem;
 }
 
-.el-card::v-deep(.separator) {
+.el-card:deep(.separator) {
   color: var(--module-color);
   font-weight: var(--font-weight-semibold);
 }
@@ -1095,13 +1097,13 @@ export default class ModeratorTopicDetails extends Vue {
 }
 
 .add--column.add,
-.add--column.add::v-deep(.el-card__body) {
+.add--column.add:deep(.el-card__body) {
   min-height: unset;
   padding: 0.1rem;
   flex-direction: row;
 }
 
-.module-info::v-deep(.media-right) {
+.module-info:deep(.media-right) {
   margin-left: 0.2rem;
 }
 
@@ -1110,7 +1112,7 @@ export default class ModeratorTopicDetails extends Vue {
   border-color: var(--module-color);
   background-color: var(--module-color);
 
-  .module-info::v-deep(.module-info__type) {
+  .module-info:deep(.module-info__type) {
     color: white;
   }
 }
@@ -1162,7 +1164,7 @@ p {
   }
 }
 
-.main-layout::v-deep(.customContentLayout) {
+.main-layout:deep(.customContentLayout) {
   display: flex;
   flex-direction: column;
   align-items: stretch;

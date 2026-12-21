@@ -106,7 +106,7 @@ import { RouteName } from '@/types/enum/RouteName';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorLogin extends Vue {
+class ModeratorLogin extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   displayConfirm = false;
   loading = false;
@@ -116,7 +116,7 @@ export default class ModeratorLogin extends Vue {
     password: '',
   };
 
-  theme = process.env.VUE_APP_THEME;
+  theme = import.meta.env.VUE_APP_THEME;
 
   textColorClass(): string {
     return this.theme == 'ecopolis' ? 'dark' : 'white';
@@ -158,12 +158,13 @@ export default class ModeratorLogin extends Vue {
       ElMessage({
         message: (this as any).$t('moderator.view.login.confirmSend'),
         type: 'success',
-        center: true,
         showClose: true,
       });
     });
   }
 }
+
+export default ModeratorLogin;
 </script>
 
 <style lang="scss" scoped>

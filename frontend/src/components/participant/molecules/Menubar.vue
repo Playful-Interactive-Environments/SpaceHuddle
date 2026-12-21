@@ -29,7 +29,7 @@ import * as cashService from '@/services/cash-service';
 @Options({
   components: {},
 })
-export default class Menubar extends Vue {
+class Menubar extends Vue {
   sessionId = '';
 
   mounted(): void {
@@ -41,7 +41,7 @@ export default class Menubar extends Vue {
   }
 
   getIconName(): string[] {
-    return process.env.VUE_APP_THEME == 'ecopolis'
+    return import.meta.env.VUE_APP_THEME == 'ecopolis'
       ? ['fac', 'EcopolisLogoWithName']
       : ['fac', 'logoWithName'];
   }
@@ -74,6 +74,8 @@ export default class Menubar extends Vue {
     }
   }
 }
+
+export default Menubar;
 </script>
 
 <style lang="scss" scoped>

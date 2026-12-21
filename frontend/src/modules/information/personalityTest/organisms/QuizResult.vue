@@ -22,6 +22,10 @@
             },
             stacked: true,
           },
+          // answer axis (yAxisID '1'): correct and incorrect in one bar per answer
+          '1': {
+            stacked: true,
+          },
         },
         plugins: {
           legend: {
@@ -41,6 +45,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -69,7 +75,7 @@ type ResultColumn = 'countParticipant' | 'ratingSum' | 'detailRatingSum';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class QuizResult extends Vue {
+class QuizResult extends Vue {
   @Prop({ default: [] }) readonly results!: QuestionResult[];
   @Prop({ default: false }) readonly update!: boolean;
   @Prop({ default: QuestionType.MULTIPLECHOICE })
@@ -250,7 +256,9 @@ export default class QuizResult extends Vue {
           bottomLeft: 5,
         },
         borderSkipped: false,
-        yAxisID: 1,
+        // as string: chart.js (>= 4.5) groups bars by the axis id keys (strings);
+        // a numeric id is not found and shifts every bar by one category
+        yAxisID: '1',
         color: themeColors.getContrastColor(),
       };
     });
@@ -336,13 +344,15 @@ export default class QuizResult extends Vue {
       if (this.$refs.chartRef) {
         const chartRef = this.$refs.chartRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartData;
+          chartRef.chart.data = toRaw(this.chartData);
           chartRef.chart.update();
         }
       }
     }
   }
 }
+
+export default QuizResult;
 </script>
 
 <style lang="scss" scoped>

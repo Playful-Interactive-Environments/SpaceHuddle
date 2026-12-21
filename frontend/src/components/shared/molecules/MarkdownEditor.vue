@@ -32,6 +32,7 @@
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { MdEditor } from 'md-editor-v3';
+import 'md-editor-v3/lib/style.css';
 
 @Options({
   components: {
@@ -39,9 +40,7 @@ import { MdEditor } from 'md-editor-v3';
   },
   emits: ['update:modelValue'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class MarkdownEditor extends Vue {
+class MarkdownEditor extends Vue {
   @Prop({ default: '' }) modelValue!: string;
   @Prop({ default: '' }) placeholder!: string;
 
@@ -57,6 +56,8 @@ export default class MarkdownEditor extends Vue {
     this.$emit('update:modelValue', this.value);
   }
 }
+
+export default MarkdownEditor;
 </script>
 
 <style lang="scss" scoped>

@@ -1,5 +1,9 @@
-import { FeatureCollection } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import * as turf from '@turf/turf';
+import type {
+  Feature as GeoJSONFeature,
+  LineString as GeoJSONLineString,
+} from 'geojson';
 import { LngLatBounds } from 'maplibre-gl';
 
 export enum DrivingDirection {
@@ -27,12 +31,12 @@ export function getRouteObject(
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export function getRoute(
-  routePath: FeatureCollection | turf.Feature<turf.LineString>
-): turf.Feature<turf.LineString> {
+  routePath: FeatureCollection | GeoJSONFeature<GeoJSONLineString>
+): GeoJSONFeature<GeoJSONLineString> {
   if ('features' in routePath) {
     const pathPoints = (routePath.features[0].geometry as any).coordinates as [
       number,
-      number
+      number,
     ][];
     return turf.lineString(pathPoints);
   }
@@ -44,7 +48,7 @@ export function getRouteStartPoint(
 ): [number, number] {
   const pathPoints = (routePath.features[0].geometry as any).coordinates as [
     number,
-    number
+    number,
   ][];
   return pathPoints[0];
 }
@@ -54,7 +58,7 @@ export function getRouteEndPoint(
 ): [number, number] {
   const pathPoints = (routePath.features[0].geometry as any).coordinates as [
     number,
-    number
+    number,
   ][];
   return pathPoints[pathPoints.length - 1];
 }
@@ -102,10 +106,10 @@ export function distancePointToStart(
 }
 
 export function getSubRoute(
-  routePath: FeatureCollection | turf.Feature<turf.LineString>,
+  routePath: FeatureCollection | GeoJSONFeature<GeoJSONLineString>,
   point1: [number, number],
   point2: [number, number]
-): turf.Feature<turf.LineString> {
+): GeoJSONFeature<GeoJSONLineString> {
   const line = getRoute(routePath);
   const start = turf.point(point1);
   const stop = turf.point(point2);
@@ -125,7 +129,7 @@ const removeSameNeighbors = (list: [number, number][]) => {
 };
 
 export function getSubRouteCoordinates(
-  routePath: FeatureCollection | turf.Feature<turf.LineString>,
+  routePath: FeatureCollection | GeoJSONFeature<GeoJSONLineString>,
   point1: [number, number],
   point2: [number, number]
 ): [number, number][] {
@@ -141,10 +145,10 @@ export function getSubRouteCoordinates(
 }
 
 export function getSubRouteFromDist(
-  routePath: FeatureCollection | turf.Feature<turf.LineString>,
+  routePath: FeatureCollection | GeoJSONFeature<GeoJSONLineString>,
   startDist: number,
   endDist: number
-): turf.Feature<turf.LineString> | null {
+): GeoJSONFeature<GeoJSONLineString> | null {
   const pathLength = turf.length(routePath);
   if (startDist < 0) startDist = 0;
   if (endDist > pathLength) endDist = pathLength;
@@ -160,7 +164,7 @@ export function getSubRouteFromDist(
 export function getRouteAfterPoint(
   routePath: FeatureCollection,
   point: [number, number]
-): turf.Feature<turf.LineString> {
+): GeoJSONFeature<GeoJSONLineString> {
   const endPoint = getRouteEndPoint(routePath);
   const line = getRoute(routePath);
   const start = turf.point(point);
@@ -173,7 +177,7 @@ export function getRouteAfterPoint(
 export function getRouteBeforePoint(
   routePath: FeatureCollection,
   point: [number, number]
-): turf.Feature<turf.LineString> {
+): GeoJSONFeature<GeoJSONLineString> {
   const startPoint = getRouteStartPoint(routePath);
   const line = getRoute(routePath);
   const start = turf.point(startPoint);
@@ -350,7 +354,7 @@ export function isCornerPoint(
     if (subRoute) {
       const subCoordinates = subRoute.geometry.coordinates as [
         number,
-        number
+        number,
       ][];
       const convertedCoordinates = convertCoordinates(subCoordinates);
       return isCornerAlongSegment(convertedCoordinates);

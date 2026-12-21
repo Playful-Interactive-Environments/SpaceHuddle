@@ -45,6 +45,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -58,7 +60,7 @@ import * as themeColors from '@/utils/themeColors';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: false }) readonly timerEnded!: boolean;
@@ -101,12 +103,14 @@ export default class PublicScreen extends Vue {
     if (this.$refs.chartRef) {
       const chartRef = this.$refs.chartRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartData;
+        chartRef.chart.data = toRaw(this.chartData);
         chartRef.chart.update();
       }
     }
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style scoped lang="scss">

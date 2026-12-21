@@ -44,7 +44,7 @@
         <el-input
           type="textarea"
           v-model="formData.description"
-          rows="3"
+          :rows="3"
           :placeholder="
             $t('moderator.organism.settings.topicSettings.descriptionExample')
           "
@@ -83,7 +83,7 @@ import * as cashService from '@/services/cash-service';
   },
   emits: ['topicUpdated', 'update:showModal', 'update:topicId'],
 })
-export default class TopicSettings extends Vue {
+class TopicSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop({ default: false }) showModal!: boolean;
   @Prop({}) sessionId!: string;
@@ -219,6 +219,8 @@ export default class TopicSettings extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TopicSettings;
 </script>
 
 <style lang="scss" scoped></style>

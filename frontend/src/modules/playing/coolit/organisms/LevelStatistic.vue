@@ -42,6 +42,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -69,7 +70,7 @@ import { LevelWorkflowType } from '@/types/game/LevelWorkflowType';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LevelStatistic extends Vue {
+class LevelStatistic extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: null }) readonly levelId!: string | null;
   allSteps: TaskParticipantIterationStep[] = [];
@@ -483,4 +484,6 @@ export default class LevelStatistic extends Vue {
     this.deregisterAll();
   }
 }
+
+export default LevelStatistic;
 </script>

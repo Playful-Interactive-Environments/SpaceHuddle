@@ -5,7 +5,6 @@ import { Emitter } from 'mitt';
 import { EventType } from '@/types/enum/EventType';
 import * as cashService from '@/services/cash-service';
 
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 const tutorialUrl = `/tutorial_steps/`;
 
 export const registerGetList = (
@@ -34,13 +33,7 @@ export const registerGetList = (
   );
 };
 
-export const deregisterGetList = (
-  callback: (result: Tutorial[]) => void
-): void => {
-  cashService.deregisterGet(tutorialUrl, callback);
-};
-
-export const postStep = async (
+const postStep = async (
   data: Tutorial,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<Tutorial> => {
@@ -53,7 +46,7 @@ export const postStep = async (
 
 export const reactivateTutorial = async (
   type: string,
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
   eventBus: Emitter<Record<EventType, unknown>>
 ): Promise<void> => {
   const tutorialSteps = cashService.getCash(tutorialUrl);
@@ -73,8 +66,11 @@ export const addTutorialStep = async (
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   eventBus: Emitter<Record<EventType, unknown>>
 ): Promise<Tutorial[]> => {
-  await postStep(data, authHeaderType);
   const tutorialSteps = cashService.getCash(tutorialUrl) as Tutorial[];
+  // a step without name can not be stored (api answers 400), e.g. when the
+  // active tutorial page index is outside the list of steps
+  if (!data.step) return tutorialSteps;
+  await postStep(data, authHeaderType);
   if (tutorialSteps) {
     tutorialSteps.push(data);
     cashService.refreshCallback(tutorialUrl);

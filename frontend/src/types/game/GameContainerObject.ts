@@ -9,14 +9,14 @@ export enum GameContainerObjectType {
 
 export interface IGameContainerObject {
   gameContainerObject: GameContainerObject;
-  setGameContainer(gameContainer: GameContainer): void;
+  setGameContainer(gameContainer: InstanceType<typeof GameContainer>): void;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class GameContainerObject {
   pixiObject: PIXI.Container & IGameContainerObject;
 
-  gameContainer!: GameContainer;
+  gameContainer!: InstanceType<typeof GameContainer>;
   readonly gameContainerObjectType: GameContainerObjectType;
 
   isAddedCall: (container) => void;
@@ -69,7 +69,7 @@ export default class GameContainerObject {
   //#endregion properties
 
   //#region calculate
-  setGameContainer(gameContainer: GameContainer): void {
+  setGameContainer(gameContainer: InstanceType<typeof GameContainer>): void {
     this.gameContainer = gameContainer;
   }
   //#endregion calculate
@@ -87,7 +87,9 @@ export default class GameContainerObject {
         parent = parent.parent;
         if (Object.hasOwn(parent, 'gameContainer')) break;
       }
-      const gameContainer = (parent as any).gameContainer as GameContainer;
+      const gameContainer = (parent as any).gameContainer as InstanceType<
+        typeof GameContainer
+      >;
       if (gameContainer) {
         this.pixiObject.setGameContainer(gameContainer);
         switch (this.gameContainerObjectType) {

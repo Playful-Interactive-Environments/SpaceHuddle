@@ -56,9 +56,7 @@ import FromSubmitItem from '@/components/shared/molecules/FromSubmitItem.vue';
   },
   emits: ['update:showModal', 'update:link', 'imageChanged'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LinkSettings extends Vue {
+class LinkSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -108,6 +106,8 @@ export default class LinkSettings extends Vue {
     this.$emit('imageChanged', null);
   }
 }
+
+export default LinkSettings;
 </script>
 
 <style lang="scss" scoped>

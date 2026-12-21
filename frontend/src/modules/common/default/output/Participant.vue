@@ -21,7 +21,7 @@ import * as cashService from '@/services/cash-service';
     ParticipantModuleDefaultContainer,
   },
 })
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -58,10 +58,12 @@ export default class Participant extends Vue {
     this.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
-.fill::v-deep(.el-loading-mask) {
+.fill:deep(.el-loading-mask) {
   background-color: unset;
 }
 </style>

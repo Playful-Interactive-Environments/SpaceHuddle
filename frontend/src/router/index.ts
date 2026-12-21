@@ -1,24 +1,34 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
 import { getRoutes } from '@/modules';
 
-import ParticipantJoin from '@/views/participant/ParticipantJoin.vue';
-import ParticipantOverview from '@/views/participant/ParticipantOverview.vue';
-import Home from '@/views/shared/Home.vue';
-import ModeratorLogin from '@/views/moderator/User/ModeratorLogin.vue';
-import ModeratorRegister from '@/views/moderator/User/ModeratorRegister.vue';
-import ModeratorSessionDetails from '@/views/moderator/ModeratorSessionDetails.vue';
-import ModeratorTopicDetails from '@/views/moderator/ModeratorTopicDetails.vue';
-import ModeratorSessionOverview from '@/views/moderator/ModeratorSessionOverview.vue';
-import ModeratorProfile from '@/views/moderator/User/ModeratorProfile.vue';
-import ConfirmEmail from '@/views/moderator/User/ConfirmEmail.vue';
-import ChangePassword from '@/views/moderator/User/ChangePassword.vue';
-import ForgetPassword from '@/views/moderator/User/ForgetPassword.vue';
-import ResetPassword from '@/views/moderator/User/ResetPassword.vue';
-import UserList from '@/views/moderator/Admin/UserList.vue';
-import NotFound from '@/views/shared/NotFound.vue';
-import PublicScreen from '@/views/PublicScreen.vue';
-import ParticipantModuleContent from '@/views/participant/ParticipantModuleContent.vue';
-import Imprint from '@/views/shared/Imprint.vue';
+const ParticipantJoin = () => import('@/views/participant/ParticipantJoin.vue');
+const ParticipantOverview = () =>
+  import('@/views/participant/ParticipantOverview.vue');
+const Home = () => import('@/views/shared/Home.vue');
+const ModeratorLogin = () =>
+  import('@/views/moderator/User/ModeratorLogin.vue');
+const ModeratorRegister = () =>
+  import('@/views/moderator/User/ModeratorRegister.vue');
+const ModeratorSessionDetails = () =>
+  import('@/views/moderator/ModeratorSessionDetails.vue');
+const ModeratorTopicDetails = () =>
+  import('@/views/moderator/ModeratorTopicDetails.vue');
+const ModeratorSessionOverview = () =>
+  import('@/views/moderator/ModeratorSessionOverview.vue');
+const ModeratorProfile = () =>
+  import('@/views/moderator/User/ModeratorProfile.vue');
+const ConfirmEmail = () => import('@/views/moderator/User/ConfirmEmail.vue');
+const ChangePassword = () =>
+  import('@/views/moderator/User/ChangePassword.vue');
+const ForgetPassword = () =>
+  import('@/views/moderator/User/ForgetPassword.vue');
+const ResetPassword = () => import('@/views/moderator/User/ResetPassword.vue');
+const UserList = () => import('@/views/moderator/Admin/UserList.vue');
+const NotFound = () => import('@/views/shared/NotFound.vue');
+const PublicScreen = () => import('@/views/PublicScreen.vue');
+const ParticipantModuleContent = () =>
+  import('@/views/participant/ParticipantModuleContent.vue');
+const Imprint = () => import('@/views/shared/Imprint.vue');
 
 import {
   getUserRole,
@@ -27,7 +37,7 @@ import {
   isUser,
   removeAccessToken,
 } from '@/services/auth-service';
-import app from '@/main';
+import { activeI18n } from '@/i18n';
 import { ElMessage } from 'element-plus';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { useI18n } from 'vue-i18n';
@@ -209,7 +219,7 @@ getRoutes().then((moduleRoutes) => {
 });
 
 const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: routes,
   /*scrollBehavior(to, from, savedPosition): Promise<any | false | void> {
     return new Promise((resolve) => {
@@ -224,16 +234,11 @@ const router = createRouter({
   },*/
 });
 
-router.beforeEach((to, from, next) => {
-  //if (!to.name && !allRoutesLoaded) {
+router.beforeEach(async (to) => {
   if (!allRoutesLoaded) {
-    setTimeout(() => {
-      next({
-        path: to.path,
-        query: to.query,
-      });
-    }, 200);
-    return;
+    // module routes are added asynchronously: retry once they may be there
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return { path: to.path, query: to.query };
   }
   if (to.query.locale) {
     const locale = to.query.locale as string;
@@ -260,14 +265,14 @@ router.beforeEach((to, from, next) => {
     let errorMessage = 'authorisationExpired';
     if (isAuthenticated()) errorMessage = 'incorrectAuthorisationType';
     ElMessage({
-      message: app.config.globalProperties.$t(`error.route.${errorMessage}`),
+      message: (activeI18n?.global as any).t(`error.route.${errorMessage}`),
       type: 'error',
-      center: true,
       showClose: true,
     });
     removeAccessToken();
-    next({ name: 'home' });
-  } else next();
+    return { name: 'home' };
+  }
+  return true;
 });
 
 export default router;

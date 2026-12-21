@@ -58,7 +58,7 @@ export interface GameObjectEvents extends ContainerEvents {
       left: number;
       bottom: number;
       top: number;
-    }
+    },
   ];
   size_changed: [[number, number]];
   collision: [
@@ -67,7 +67,7 @@ export interface GameObjectEvents extends ContainerEvents {
     objectBody: Matter.Body,
     collisionBody: Matter.Body,
     hitPoint: [number, number],
-    hitPointScreen: [number, number]
+    hitPointScreen: [number, number],
   ];
   hold: [GameObject];
   release: [GameObject];
@@ -93,8 +93,7 @@ export type GameObjectComponent = DefineComponent<
   VNodeProps & AllowedPixiProps,
   Readonly<GameObjectProps> & {
     [key in keyof GameObjectEvents as `on${Capitalize<key>}`]?:
-      | ((...args: GameObjectEvents[key]) => any)
-      | undefined;
+      ((...args: GameObjectEvents[key]) => any) | undefined;
   },
   any
 >;

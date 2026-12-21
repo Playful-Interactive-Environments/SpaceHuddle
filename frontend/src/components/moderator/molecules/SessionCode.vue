@@ -33,7 +33,7 @@ import { copyToClipboard } from '@/utils/date';
   components: { TutorialStep },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SessionCode extends Vue {
+class SessionCode extends Vue {
   @Prop({ default: 'default' }) buttonType!: string;
   @Prop({ default: true }) hasSharing!: boolean;
   @Prop({ default: '' }) code!: string;
@@ -58,6 +58,8 @@ export default class SessionCode extends Vue {
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   }
 }
+
+export default SessionCode;
 </script>
 
 <style lang="scss" scoped>

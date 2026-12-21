@@ -74,7 +74,7 @@ export const getFilterForTask = (task: Task): FilterData => {
   emits: ['change', 'update'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class IdeaFilter extends Vue {
+class IdeaFilter extends Vue {
   @Prop({
     default: { ...defaultFilterData },
   })
@@ -301,15 +301,16 @@ export default class IdeaFilter extends Vue {
         }`
       ),
       type: this.syncToPublicScreen ? 'success' : 'error',
-      center: true,
       showClose: true,
     });
   }
 }
+
+export default IdeaFilter;
 </script>
 
 <style lang="scss" scoped>
-.el-input::v-deep(.el-input__prefix-inner) {
+.el-input:deep(.el-input__prefix-inner) {
   padding: 0 0.5rem;
   margin: auto;
 }

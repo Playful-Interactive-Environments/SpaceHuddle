@@ -189,7 +189,7 @@
       </el-collapse-item>
     </el-collapse>
     <!--<router-link
-      :to="`/public-screen/${this.sessionId}/${EndpointAuthorisationType.PARTICIPANT}`"
+      :to="`/public-screen/${sessionId}/${EndpointAuthorisationType.PARTICIPANT}`"
     >
       <el-button class="fullwidth">
         <template #icon>
@@ -257,7 +257,7 @@ import ModuleComponentType from '@/modules/ModuleComponentType';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantOverview extends Vue {
+class ParticipantOverview extends Vue {
   topics: Topic[] = [];
   topicsLoaded = false;
   TaskType = TaskType;
@@ -277,7 +277,7 @@ export default class ParticipantOverview extends Vue {
   startingPoints = 0;
 
   get showCoins(): boolean {
-    return JSON.parse(process.env.VUE_APP_SHOW_COINS);
+    return JSON.parse(import.meta.env.VUE_APP_SHOW_COINS);
   }
 
   getStateForTask(taskId: string): TaskParticipantState | undefined {
@@ -570,6 +570,8 @@ export default class ParticipantOverview extends Vue {
     await participantService.changeLanguage(locale);
   }
 }
+
+export default ParticipantOverview;
 </script>
 
 <style lang="scss" scoped>
@@ -583,11 +585,11 @@ export default class ParticipantOverview extends Vue {
   justify-content: flex-start;
 }
 
-.el-button.fullwidth::v-deep(.el-icon) {
+.el-button.fullwidth:deep(.el-icon) {
   margin-right: 5.6rem;
 }
 
-.participant-overview::v-deep(.el-main) {
+.participant-overview:deep(.el-main) {
   display: block;
 
   .el-collapse {
@@ -695,18 +697,18 @@ export default class ParticipantOverview extends Vue {
   width: 100%;
 }
 
-.el-collapse::v-deep(.el-collapse-item) {
+.el-collapse:deep(.el-collapse-item) {
   border-radius: 1rem;
   background-color: white;
   //background-color: var(--color-transparent-dark);
   margin: 1rem;
 }
 
-.el-collapse::v-deep(.el-collapse-item__wrap) {
+.el-collapse:deep(.el-collapse-item__wrap) {
   border: unset;
 }
 
-.el-collapse::v-deep(.el-collapse-item__content) {
+.el-collapse:deep(.el-collapse-item__content) {
   padding-bottom: unset;
 }
 
@@ -768,7 +770,7 @@ table {
   }
 }
 
-.task-card.el-card::v-deep(.el-card__body) {
+.task-card.el-card:deep(.el-card__body) {
   padding: 0;
 }
 
@@ -785,7 +787,7 @@ table {
   border-radius: 0 0 1rem 1rem;
 }
 
-.default-theme.media::v-deep(h3) {
+.default-theme.media:deep(h3) {
   word-break: break-word;
 }
 

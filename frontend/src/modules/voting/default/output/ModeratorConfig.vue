@@ -27,7 +27,7 @@ import * as cashService from '@/services/cash-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue {
+class ModeratorConfig extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
 
@@ -70,4 +70,6 @@ export default class ModeratorConfig extends Vue {
     this.deregisterAll();
   }
 }
+
+export default ModeratorConfig;
 </script>

@@ -37,7 +37,7 @@ import * as importService from '@/modules/information/personalityTest/utils/impo
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -97,6 +97,8 @@ export default class Participant extends Vue {
     if (this.trackingManager) this.trackingManager.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped></style>

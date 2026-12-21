@@ -47,4 +47,12 @@ final class Transaction implements TransactionInterface
     {
         $this->connection->rollback();
     }
+
+    /**
+     * Is a transaction open?
+     */
+    public function inTransaction(): bool
+    {
+        return $this->connection->inTransaction();
+    }
 }

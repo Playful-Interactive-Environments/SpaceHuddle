@@ -1,5 +1,5 @@
 <template>
-  <div v-if="task && this.questions.length > 0">
+  <div v-if="task && questions.length > 0">
     <h1 class="heading heading--medium">
       {{ $t('module.information.personalityTest.description.title') }}
     </h1>
@@ -8,7 +8,7 @@
       {{
         $t(
           `module.information.personalityTest.${test}.questions.${convertToI18nKey(
-            editQuestion.description
+            editQuestion.description ?? ''
           )}.text`
         )
       }}
@@ -51,10 +51,10 @@
 
     <ProcessTimeline
       v-model="questions"
-      v-model:publicScreen="publicQuestion"
       v-model:activeItem="editQuestion"
       :entityName="TimerEntity.TASK"
       :canDisablePublicTimeline="true"
+      :hasPublicSlider="false"
       :isLinkedToDetails="true"
       keyPropertyName="id"
       :hasParticipantToggle="false"
@@ -85,7 +85,6 @@
       accentColor="var(--color-informing)"
       @homeClicked="homeClicked"
       @resultClicked="resultClicked"
-      @changePublicScreen="changePublicScreen"
     >
     </ProcessTimeline>
   </div>
@@ -102,7 +101,7 @@ import ProcessTimeline, {
 } from '@/components/moderator/organisms/Timeline/ProcessTimeline.vue';
 import * as cashService from '@/services/cash-service';
 import { TimerEntity } from '@/types/enum/TimerEntity';
-import { convertToSaveVersion, Task } from '@/types/api/Task';
+import { Task } from '@/types/api/Task';
 import {
   Choice,
   Question,
@@ -129,13 +128,15 @@ import { filterCounted } from '@/utils/moderatorData';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare convertToI18nKey: typeof convertToI18nKey;
+
   ResultChartType = ResultChartType;
   @Prop() readonly taskId!: string;
   task: Task | null = null;
   test = '';
   questions: Question[] = [];
-  publicQuestion: Question | null = null;
   editQuestion: Question | null = null;
   choices: Choice[] = [];
   trackingResult: TaskParticipantIterationStep[] = [];
@@ -198,21 +199,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     );
   }
 
-  async changePublicScreen(
-    publicQuestion: Question | null,
-    area: TimelineArea
-  ): Promise<void> {
-    if (this.task) {
-      const task = this.task;
-      task.activeQuestionId = publicQuestion?.id ?? null;
-      task.parameter['activeArea'] = area;
-      await taskService.putTask({
-        ...convertToSaveVersion(task),
-        activeQuestionId: task.activeQuestionId,
-      });
-    }
-  }
-
   homeClicked(): void {
     this.activeArea = TimelineArea.left;
     this.editQuestion = null;
@@ -236,13 +222,11 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
         20
       );
     }
-    this.initPublicQuestion();
   }
 
   updateQuestions(questions: Question[]): void {
     if (this.questions.length === 0) {
       this.questions = questions;
-      this.initPublicQuestion();
       this.editQuestion = this.questions[0];
     }
   }
@@ -253,14 +237,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   updateFinalResult(result: TaskParticipantIterationStep[]): void {
     this.trackingResult = result;
-  }
-
-  initPublicQuestion(): void {
-    const activeQuestionId = this.task?.activeQuestionId;
-    const publicQuestion: Question | undefined = this.questions.find(
-      (question) => question.id === activeQuestionId
-    );
-    if (publicQuestion) this.publicQuestion = publicQuestion;
   }
 
   async reloadTaskSettings(): Promise<void> {
@@ -278,6 +254,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped lang="scss">

@@ -87,7 +87,7 @@ import * as ideaService from '@/services/idea-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   getCategoryColor = getCategoryColor;
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -256,6 +256,8 @@ export default class PublicScreen extends Vue {
     this.deregisterAll();
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -291,7 +293,7 @@ export default class PublicScreen extends Vue {
   background-color: var(--color-background);
 }
 
-.sticky-header::v-deep(.column) {
+.sticky-header:deep(.column) {
   background-color: var(--color-background);
   .el-card,
   .item {
@@ -304,11 +306,11 @@ export default class PublicScreen extends Vue {
   min-width: 10rem;
 }
 
-.column::v-deep(.el-card) {
+.column:deep(.el-card) {
   height: unset;
 }
 
-.column::v-deep(.item) {
+.column:deep(.item) {
   height: unset;
 }
 

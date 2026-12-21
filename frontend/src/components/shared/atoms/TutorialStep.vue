@@ -51,7 +51,7 @@ const reservedTutorialSteps: {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TutorialStep extends Vue {
+class TutorialStep extends Vue {
   @Prop({ default: '' }) step!: string;
   @Prop({ default: '' }) type!: string;
   @Prop({ default: 0 }) order!: number;
@@ -121,7 +121,6 @@ export default class TutorialStep extends Vue {
   }
 
   @Watch('disableTutorial', { immediate: true, deep: true })
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   onDisableTutorialChanged(): void {
     if (!this.disableTutorial) {
       if (!reservedTutorialSteps[this.stepKey]) {
@@ -259,6 +258,8 @@ export default class TutorialStep extends Vue {
     this.eventBus.emit(EventType.SKIP_TUTORIAL, this.type);
   }
 }
+
+export default TutorialStep;
 </script>
 
 <style lang="scss" scoped>

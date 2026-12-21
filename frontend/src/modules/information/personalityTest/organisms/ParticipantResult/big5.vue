@@ -80,6 +80,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Big5Value } from '@/modules/information/personalityTest/types/Big5Type';
@@ -96,7 +98,7 @@ import * as themeColors from '@/utils/themeColors';
   emits: [],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantResult extends Vue {
+class ParticipantResult extends Vue {
   @Prop() readonly test!: string;
   @Prop() readonly resultValue!: Big5Value;
 
@@ -160,13 +162,15 @@ export default class ParticipantResult extends Vue {
       if (this.$refs.chartRef) {
         const chartRef = this.$refs.chartRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartData;
+          chartRef.chart.data = toRaw(this.chartData);
           chartRef.chart.update();
         }
       }
     }
   }
 }
+
+export default ParticipantResult;
 </script>
 
 <style lang="scss" scoped>
@@ -179,7 +183,7 @@ export default class ParticipantResult extends Vue {
   text-align: left;
 }
 
-.markdown .el-image::v-deep(img) {
+.markdown .el-image:deep(img) {
   max-height: unset;
   padding: unset;
 }

@@ -67,11 +67,11 @@ import { RouteName } from '@/types/enum/RouteName';
     ValidationForm,
   },
 })
-export default class ParticipantJoin extends Vue {
+class ParticipantJoin extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop({ default: '' }) readonly connectionKey!: string;
   recentlyUsedKeys: SessionInfo[] = [];
-  theme = process.env.VUE_APP_THEME;
+  theme = import.meta.env.VUE_APP_THEME;
   loading = false;
 
   textColorClass(): string {
@@ -205,6 +205,8 @@ export default class ParticipantJoin extends Vue {
     return false;
   }
 }
+
+export default ParticipantJoin;
 </script>
 
 <style lang="scss" scoped>

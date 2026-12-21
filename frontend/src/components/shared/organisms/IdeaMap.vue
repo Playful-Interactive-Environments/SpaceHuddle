@@ -136,7 +136,7 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class IdeaMap extends Vue {
+class IdeaMap extends Vue {
   @Prop({ default: [] }) readonly ideas!: Idea[];
   @Prop({ default: {} }) readonly parameter!: any;
   @Prop({ default: () => true }) readonly canChangePosition!: (
@@ -341,7 +341,7 @@ export default class IdeaMap extends Vue {
 
       const bounds = turf.envelope(points).geometry.coordinates[0] as [
         number,
-        number
+        number,
       ][];
       const min = bounds[0];
       const max = bounds[2];
@@ -456,12 +456,11 @@ export default class IdeaMap extends Vue {
     }
   }
 }
+
+export default IdeaMap;
 </script>
 
 <style lang="scss" scoped>
-@import '~maplibre-gl/dist/maplibre-gl.css';
-@import '~vue-maplibre-gl/dist/vue-maplibre-gl.css';
-
 .mapSpace {
   position: relative;
   height: 100%;
@@ -497,7 +496,7 @@ export default class IdeaMap extends Vue {
   }
 }
 
-.highlight::v-deep(path) {
+.highlight:deep(path) {
   stroke: var(--color-informing-light);
   stroke-width: 5rem;
   stroke-linecap: round;

@@ -20,8 +20,7 @@
 import { Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TutorialStep extends Vue {
+class TutorialStep extends Vue {
   @Prop({ default: 1200 }) showAfter!: number;
   @Prop({ default: 'top' }) placement!: string;
   @Prop({ default: '' }) text!: string;
@@ -29,6 +28,8 @@ export default class TutorialStep extends Vue {
   @Prop({ default: 'hover' }) trigger!: string;
   @Prop({ default: false }) disabled!: boolean;
 }
+
+export default TutorialStep;
 </script>
 
 <style lang="scss" scoped></style>

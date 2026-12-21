@@ -28,7 +28,7 @@ final class Version20260102000200_V2Data extends AbstractMigration
     ];
 
     private const HELPER_TABLES = [
-        "mig_seq", "mig_task", "mig_idea", "mig_moderator", "mig_media", "mig_task_selection", "mig_selection",
+        "mig_seq", "mig_brainhex_task", "mig_task", "mig_idea", "mig_moderator", "mig_media", "mig_task_selection", "mig_selection",
         "mig_level_vote", "mig_last_step", "mig_choice", "mig_trace", "mig_run_first", "mig_run_level",
         "mig_generated_level", "mig_input", "mig_vehicle_vote",
     ];

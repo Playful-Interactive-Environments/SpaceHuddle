@@ -57,7 +57,7 @@ import * as cashService from '@/services/cash-service';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   ideas: Idea[] = [];
   addIdea: any = {
@@ -114,7 +114,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.ideas.push(newIdea);
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(): Promise<void> {
     this.ideas.forEach((idea, index) => {
       idea.order = index;
@@ -122,6 +121,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     });
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped></style>

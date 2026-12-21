@@ -111,8 +111,7 @@ import ModeratorNavigationLayout from '@/components/moderator/organisms/layout/M
   components: { ModeratorNavigationLayout },
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class UserList extends Vue {
+class UserList extends Vue {
   userList: UserState[] = [];
   maxHeight = 100;
 
@@ -138,6 +137,8 @@ export default class UserList extends Vue {
     });
   }
 }
+
+export default UserList;
 </script>
 
 <style lang="scss" scoped>

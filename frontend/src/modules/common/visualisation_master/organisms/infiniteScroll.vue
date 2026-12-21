@@ -59,7 +59,7 @@ import {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: null }) readonly taskParameter!: any;
@@ -90,10 +90,12 @@ export default class PublicScreen extends Vue {
     }
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
-.el-carousel::v-deep(.el-carousel__item) {
+.el-carousel:deep(.el-carousel__item) {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -112,7 +114,7 @@ export default class PublicScreen extends Vue {
   max-height: 500px;
 }
 
-.el-carousel::v-deep(.el-carousel__mask) {
+.el-carousel:deep(.el-carousel__mask) {
   background-color: unset;
 }
 
@@ -121,13 +123,13 @@ export default class PublicScreen extends Vue {
   height: 100%;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.el-card::v-deep(.card__text) {
+.el-card:deep(.card__text) {
   flex-basis: auto;
   flex-grow: 1;
   flex-shrink: 1;

@@ -119,10 +119,15 @@
       v-model:width="gameWidth"
       v-model:height="gameHeight"
       background-texture="/assets/games/moveit/road02.png"
-      :collisionsFilter="(collision: Matter.Collision) => {
-            return collision.bodyA.isStatic !== collision.bodyB.isStatic &&
-            collision.bodyA.collisionFilter.group === collision.bodyB.collisionFilter.group;
-          }"
+      :collisionsFilter="
+        (collision: Matter.Collision) => {
+          return (
+            collision.bodyA.isStatic !== collision.bodyB.isStatic &&
+            collision.bodyA.collisionFilter.group ===
+              collision.bodyB.collisionFilter.group
+          );
+        }
+      "
       :border-category="isFull ? boarderDisabledCategory : 1"
       :combined-active-collision-to-chain="true"
       :use-object-pooling="false"
@@ -150,6 +155,7 @@
             @size_changed="containerSizeChanged"
           >
             <sprite
+              v-if="dumpsterTexture"
               :anchor="0.5"
               :width="containerWidth"
               :height="containerHeight"
@@ -221,6 +227,9 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
+import GameContainer from '@/components/shared/atoms/game/GameContainer.vue';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Line } from 'vue-chartjs';
@@ -287,11 +296,12 @@ interface ParticleStateExtended extends ParticleState {
 @Options({
   methods: { center },
   components: {
+    GameContainer,
     Line,
   },
   emits: ['finished'],
 })
-export default class CleanUpParticles extends Vue {
+class CleanUpParticles extends Vue {
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: { category: 'car', type: 'sport' } })
   readonly vehicle!: vehicleCalculation.Vehicle;
@@ -390,10 +400,27 @@ export default class CleanUpParticles extends Vue {
     return color.toString();
   }
 
+  /**
+   * Particles that are in play: not in the pool and inside the play area (just emitted
+   * particles without game object yet count too, they appear immediately).
+   * Particles that left the play area without being moved to the pool (e.g. dragged out
+   * quickly; sleep-if-not-visible makes them static, so outsideDrawingSpace is no longer
+   * called) are moved to the pool here and counted as outside. Otherwise they stayed
+   * "active" invisibly and the background showed full (orange) without visible particles.
+   */
   calculateActiveParticle(): void {
-    this.activeParticle = this.cleanupParticles.filter(
-      (item) => !item.gameObject || !item.gameObject.physcics.isSleeping
-    );
+    this.activeParticle = this.cleanupParticles.filter((item) => {
+      if (!item.gameObject) return true;
+      const physics = item.gameObject.physcics;
+      if (physics.isSleeping || !physics.body) return false;
+      if (physics.isVisible(item.gameObject.transformation.displayWidth))
+        return true;
+      if (physics.body.collisionFilter.mask === this.particleCategory) {
+        physics.moveToPool();
+        this.particleState[item.name].outsideCount++;
+      }
+      return false;
+    });
   }
 
   get activeParticleCount(): number {
@@ -464,7 +491,7 @@ export default class CleanUpParticles extends Vue {
     if (this.$refs.chartRef) {
       const chartRef = this.$refs.chartRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartData;
+        chartRef.chart.data = toRaw(this.chartData);
         chartRef.chart.update();
       }
     }
@@ -718,12 +745,15 @@ export default class CleanUpParticles extends Vue {
     const index = this.cleanupParticles.indexOf(particle);
     if (index > -1) this.cleanupParticles.splice(index, 1);
     this.particleState[particleObject.options.name as string].collectedCount++;
+    this.calculateActiveParticle();
   }
 
   particleCollected(particleObject: GameObject): void {
     if (particleObject.physcics.isSleeping) return;
     particleObject.physcics.moveToPool();
     this.particleState[particleObject.options.name as string].collectedCount++;
+    // background colour (fill level) follows immediately, not only at the next step
+    this.calculateActiveParticle();
   }
 
   outsideDrawingSpace(particleObject: GameObject): void {
@@ -733,6 +763,7 @@ export default class CleanUpParticles extends Vue {
     ) {
       particleObject.physcics.moveToPool();
       this.particleState[particleObject.options.name as string].outsideCount++;
+      this.calculateActiveParticle();
     }
   }
 
@@ -807,6 +838,8 @@ export default class CleanUpParticles extends Vue {
     drawingParticle.highlighted = value;
   }
 }
+
+export default CleanUpParticles;
 </script>
 
 <style scoped lang="scss">

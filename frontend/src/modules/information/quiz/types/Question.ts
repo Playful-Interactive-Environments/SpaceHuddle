@@ -48,7 +48,7 @@ export enum QuestionResultStorage {
 export interface QuestionParameter {
   // personalityTest: result type the question / answer option counts for
   resultType?: string;
-  // brainhex: player type the question / answer option counts for
+  // former brainhex module (not offered any more): player type the question / answer option counts for
   playerType?: string;
 }
 
@@ -70,7 +70,7 @@ export interface Answer {
 }
 
 /**
- * Question of a quiz, survey, talk, brainhex or personality test (table question).
+ * Question of a quiz, survey, talk or personality test (table question).
  */
 export interface Question {
   // null as long as the question is not saved

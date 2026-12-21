@@ -17,12 +17,12 @@ import VueMarkdown from 'vue-markdown-render';
   },
   emits: ['update:modelValue'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class MarkdownRender extends Vue {
+class MarkdownRender extends Vue {
   // null / undefined (e.g. empty text columns of API v2) render as empty text; markdown-it throws on them
   @Prop({ default: '' }) source!: string | null;
 }
+
+export default MarkdownRender;
 </script>
 
 <style lang="scss" scoped></style>

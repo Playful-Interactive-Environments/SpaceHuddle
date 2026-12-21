@@ -70,8 +70,7 @@ import * as cashService from '@/services/cash-service';
 @Options({
   components: {},
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleCount extends Vue {
+class ModuleCount extends Vue {
   @Prop() session!: Session;
   participants: ParticipantInfo[] = [];
   users: SessionRole[] = [];
@@ -111,6 +110,8 @@ export default class ModuleCount extends Vue {
     this.session.userCount = this.users.length;
   }
 }
+
+export default ModuleCount;
 </script>
 
 <style lang="scss" scoped>
@@ -154,7 +155,7 @@ export default class ModuleCount extends Vue {
   max-height: calc(var(--app-height) / 2);
 }
 
-.participant-list::v-deep(.el-space__item) {
+.participant-list:deep(.el-space__item) {
   padding-top: 0.5rem;
   padding-right: 0.5rem;
 }

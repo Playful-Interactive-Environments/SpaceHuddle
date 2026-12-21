@@ -37,8 +37,8 @@
           "
           ref="avatar"
           class="avatar"
-          :icon="winner.symbol"
-          :style="{ color: winner.color }"
+          :icon="winner?.symbol"
+          :style="{ color: winner?.color }"
         ></font-awesome-icon>
       </div>
       <Application
@@ -50,8 +50,8 @@
         <container
           v-for="ball of displayBalls"
           :key="ball.avatar?.id"
-          :x="ball.body.position.x"
-          :y="ball.body.position.y"
+          :x="ball.body?.position.x ?? 0"
+          :y="ball.body?.position.y ?? 0"
         >
           <Graphics @render="(graphic) => drawBall(graphic, ball)" />
         </container>
@@ -61,6 +61,7 @@
 </template>
 
 <script lang="ts">
+import initCustomPixiRenderer from '@/utils/game/customPixiRenderer';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Avatar } from '@/types/api/Participant';
@@ -88,14 +89,19 @@ enum MachineState {
 }
 
 @Options({
+  // registers the custom pixi elements (GameObject, SpriteConverter, ...) once.
+  // Not at module level: customPixiRenderer -> GameObject -> GameContainer is a
+  // circular import, so the call has to wait until all modules are evaluated.
+  beforeCreate() {
+    initCustomPixiRenderer();
+  },
   components: {
     FontAwesomeIcon,
     Application,
   },
   emits: ['update:modelValue', 'lotteryDone'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LotteryMachine extends Vue {
+class LotteryMachine extends Vue {
   @Prop() readonly options!: Avatar[];
   @Prop({ default: 300 }) readonly diameter!: number;
   @Prop({ default: false }) readonly modelValue!: boolean;
@@ -251,13 +257,13 @@ export default class LotteryMachine extends Vue {
       const x = oldBall?.body
         ? oldBall.body.position.x
         : oldBall
-        ? oldBall.x
-        : Math.sin(alpha) * radius + this.diameter / 2;
+          ? oldBall.x
+          : Math.sin(alpha) * radius + this.diameter / 2;
       const y = oldBall?.body
         ? oldBall.body.position.y
         : oldBall
-        ? oldBall.y
-        : Math.cos(alpha) * radius + this.diameter / 2;
+          ? oldBall.y
+          : Math.cos(alpha) * radius + this.diameter / 2;
 
       return {
         avatar: item,
@@ -330,6 +336,8 @@ export default class LotteryMachine extends Vue {
     this.$emit('lotteryDone', this.winner);
   }
 }
+
+export default LotteryMachine;
 </script>
 
 <style lang="scss" scoped>
@@ -410,7 +418,9 @@ export default class LotteryMachine extends Vue {
   bottom: 0;
   transform-origin: 0 0;
   transform: rotate(0);
-  transition: bottom 1s, transform 0.75s ease-in;
+  transition:
+    bottom 1s,
+    transform 0.75s ease-in;
 }
 .lottery-machine .lottery-ball.animation-up {
   bottom: calc(var(--diameter) * 1.175);

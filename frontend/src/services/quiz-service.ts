@@ -27,7 +27,7 @@ import {
 
 /*
  * Questions, answer options and answers of the participants of the quiz family (quiz, survey, talk,
- * brainhex, personalityTest):
+ * personalityTest):
  * - question: /task/{taskId}/questions, /question (incl. its answer options)
  * - answer option: /question/{questionId}/answers, /answer
  * - answer of a participant (choice_question + choice_answer): /task/{taskId}/choices,
@@ -36,13 +36,7 @@ import {
  */
 
 /** modules whose content is stored as question / answer / choice */
-export const QUIZ_MODULES = [
-  'quiz',
-  'survey',
-  'talk',
-  'brainhex',
-  'personalityTest',
-];
+const QUIZ_MODULES = ['quiz', 'survey', 'talk', 'personalityTest'];
 
 /** true if the task contains a module of the quiz family */
 export const isQuizTask = (task: Task | null | undefined): boolean =>
@@ -277,17 +271,6 @@ export const registerGetQuestions = (
   );
 };
 
-export const deregisterGetQuestions = (
-  taskId: string,
-  callback: (questions: Question[]) => void
-): void => {
-  cashService.deregisterGet(questionsUrl(taskId), callback);
-};
-
-export const refreshQuestions = (taskId: string): void => {
-  cashService.refreshCash(questionsUrl(taskId));
-};
-
 /**
  * Create a question. Answer options in data.answers are created together with the question
  * (incl. their image / link).
@@ -490,14 +473,7 @@ export const registerGetTaskChoices = (
   );
 };
 
-export const deregisterGetTaskChoices = (
-  taskId: string,
-  callback: (choices: Choice[]) => void
-): void => {
-  cashService.deregisterGet(taskChoicesUrl(taskId), callback);
-};
-
-export const refreshTaskChoices = (taskId: string): void => {
+const refreshTaskChoices = (taskId: string): void => {
   cashService.refreshCash(taskChoicesUrl(taskId));
 };
 
@@ -536,14 +512,7 @@ export const prefetchQuestionChoices = (
   );
 };
 
-export const deregisterGetQuestionChoices = (
-  questionId: string,
-  callback: (choices: Choice[]) => void
-): void => {
-  cashService.deregisterGet(choicesUrl(questionId), callback);
-};
-
-export const refreshQuestionChoices = (questionId: string): void => {
+const refreshQuestionChoices = (questionId: string): void => {
   cashService.refreshCash(choicesUrl(questionId));
 };
 
@@ -647,16 +616,6 @@ export const registerGetCountedTaskStates = (
   );
 };
 
-export const deregisterGetCountedTaskStates = (
-  taskId: string,
-  callback: (states: TaskParticipantState[]) => void
-): void => {
-  cashService.deregisterGet(
-    `${COUNTED_STATES_PREFIX}${taskStatesUrl(taskId)}`,
-    callback
-  );
-};
-
 /* ------------------------------------------------------------------------ */
 /* results                                                                   */
 /* ------------------------------------------------------------------------ */
@@ -705,7 +664,7 @@ const addChoice = (
  * (order questions: rating = chosen position) with the number of participants.
  * Answer options nobody chose are contained with countParticipant 0.
  */
-export const getAnswerResults = (
+const getAnswerResults = (
   question: Question,
   choices: Choice[]
 ): QuestionResult[] => {
@@ -756,7 +715,7 @@ export const getAnswerResults = (
  * alphabetically) with the number of participants. isCorrect is set if the question has a correct answer.
  * If a participant entered a title for a long answer, the title is the result title and the value its description.
  */
-export const getValueResults = (
+const getValueResults = (
   question: Question,
   choices: Choice[]
 ): QuestionResult[] => {

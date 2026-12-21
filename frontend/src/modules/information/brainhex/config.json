@@ -5,5 +5,6 @@
   "input": "no",
   "syncPublicParticipant": false,
   "finishManuel": false,
-  "displayFinished": true
+  "displayFinished": true,
+  "usable": false
 }

@@ -16,7 +16,7 @@ import * as cashService from '@/services/cash-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TaskParameter extends Vue {
+class TaskParameter extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop() readonly taskId!: string;
@@ -56,4 +56,6 @@ export default class TaskParameter extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TaskParameter;
 </script>

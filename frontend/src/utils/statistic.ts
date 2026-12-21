@@ -1,3 +1,4 @@
+import '@/utils/chartSetup';
 import { ChartDataset } from 'chart.js';
 import * as themeColors from '@/utils/themeColors';
 

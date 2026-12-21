@@ -43,7 +43,7 @@
         <el-input
           type="textarea"
           v-model="formData.description"
-          rows="4"
+          :rows="4"
           :placeholder="
             $t('module.categorisation.default.settings.descriptionExample')
           "
@@ -105,8 +105,7 @@ import * as themeColors from '@/utils/themeColors';
   },
   emits: ['categoryCreated', 'update:categoryId', 'update:showModal'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class CategorySettings extends Vue {
+class CategorySettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -234,6 +233,8 @@ export default class CategorySettings extends Vue {
     }
   }
 }
+
+export default CategorySettings;
 </script>
 
 <style lang="scss" scoped></style>

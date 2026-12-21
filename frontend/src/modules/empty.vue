@@ -5,7 +5,9 @@
 <script lang="ts">
 import { Vue } from 'vue-class-component';
 
-export default class empty extends Vue {}
+class empty extends Vue {}
+
+export default empty;
 </script>
 
 <style lang="scss" scoped></style>

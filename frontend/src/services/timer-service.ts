@@ -8,7 +8,7 @@ import * as cashService from '@/services/cash-service';
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export const update = async (
   entity: string,
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
   data: any,
   updateOnlyState = false
 ): Promise<any> => {
@@ -53,15 +53,6 @@ export const registerGet = (
   );
 };
 
-export const deregisterGet = (
-  entity: string,
-  id: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`/${entity}/${id}/`, callback);
-};
-
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const getState = (data: any): string => {
   const parameter = 'parameter' in data ? data.parameter : {};
   if ('state' in data) return data.state;
@@ -69,14 +60,12 @@ export const getState = (data: any): string => {
   return TaskStates.WAIT;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const setState = (data: any, value: string): any => {
   if ('state' in data) data.state = value;
   else if ('parameter' in data) data.parameter.state = value;
   return data;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const getRemainingTime = (data: any): number | null => {
   const parameter = 'parameter' in data ? data.parameter : {};
   if ('remainingTime' in data) return data.remainingTime;
@@ -84,28 +73,24 @@ export const getRemainingTime = (data: any): number | null => {
   return null;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const setRemainingTime = (data: any, value: number | null): any => {
   if ('remainingTime' in data) data.remainingTime = value;
   else if ('parameter' in data) data.parameter.remainingTime = value;
   return data;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const getTotalTime = (data: any): number | null => {
   const parameter = 'parameter' in data ? data.parameter : {};
   if ('totalTime' in parameter) return parameter.totalTime;
   return null;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const setTotalTime = (data: any, value: number | null): any => {
   const parameter = 'parameter' in data ? data.parameter : {};
   if ('totalTime' in parameter) parameter.totalTime = value;
   return data;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export const isActive = (data: any): boolean => {
   if (data) {
     const state: string = getState(data);

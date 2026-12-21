@@ -131,8 +131,7 @@ const ideaSortOrderOptions: SortOrderOption[] = Object.keys(IdeaSortOrder).map(
   components: { ToolTip },
   emits: ['change', 'update'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class IdeaFilterBase extends Vue {
+class IdeaFilterBase extends Vue {
   @Prop({
     default: { ...defaultFilterData },
   })
@@ -163,10 +162,12 @@ export default class IdeaFilterBase extends Vue {
     this.change();
   }
 }
+
+export default IdeaFilterBase;
 </script>
 
 <style lang="scss" scoped>
-.el-input::v-deep(.el-input__prefix-inner) {
+.el-input:deep(.el-input__prefix-inner) {
   padding: 0 0.5rem;
   margin: auto;
 }

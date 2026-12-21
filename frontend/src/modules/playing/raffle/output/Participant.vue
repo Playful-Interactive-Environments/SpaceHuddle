@@ -1,7 +1,7 @@
 <template>
   <ParticipantModuleDefaultContainer :task-id="taskId" :module="moduleName">
-    <div v-if="hasWon && module.parameter.winText">
-      <markdown-render class="markdown" :source="module.parameter.winText" />
+    <div v-if="hasWon && module?.parameter.winText">
+      <markdown-render class="markdown" :source="module?.parameter.winText" />
     </div>
     <div v-else-if="hasWon">
       {{ $t('module.playing.raffle.participant.win') }}
@@ -17,10 +17,10 @@
     <div v-if="hasWon">
       {{ $t('module.playing.raffle.participant.code') }}:
       <font-awesome-icon
-        :icon="avatar.symbol"
-        :style="{ color: avatar.color }"
+        :icon="avatar?.symbol"
+        :style="{ color: avatar?.color }"
       ></font-awesome-icon>
-      {{ avatar.symbol }}{{ avatar.color }}
+      {{ avatar?.symbol }}{{ avatar?.color }}
     </div>
     <div v-if="hasWon">
       {{ $t('module.playing.raffle.participant.raffle') }}: {{ winRaffle }}
@@ -55,7 +55,7 @@ import { Avatar } from '@/types/api/Participant';
     MarkdownRender,
   },
 })
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -127,10 +127,12 @@ export default class Participant extends Vue {
     this.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
-.fill::v-deep(.el-loading-mask) {
+.fill:deep(.el-loading-mask) {
   background-color: unset;
 }
 </style>

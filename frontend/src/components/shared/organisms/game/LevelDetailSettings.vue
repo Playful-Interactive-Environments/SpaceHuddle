@@ -104,7 +104,7 @@ import MarkdownEditor from '@/components/shared/molecules/MarkdownEditor.vue';
   },
   emits: ['update:showModal', 'updateData'],
 })
-export default class LevelDetailSettings extends Vue {
+class LevelDetailSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -170,4 +170,6 @@ export default class LevelDetailSettings extends Vue {
     this.isSaving = false;
   }
 }
+
+export default LevelDetailSettings;
 </script>

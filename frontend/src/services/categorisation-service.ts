@@ -1,14 +1,11 @@
 import {
   apiExecuteDelete,
   apiExecutePost,
-  apiExecutePostHandled,
   apiExecutePut,
 } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Category } from '@/types/api/Category';
-import { Idea } from '@/types/api/Idea';
-import { getIdeaImages } from '@/services/idea-service';
 import * as cashService from '@/services/cash-service';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -26,13 +23,6 @@ export const registerGetCategoryById = (
     authHeaderType,
     maxDelaySeconds
   );
-};
-
-export const deregisterGetCategoryById = (
-  id: string,
-  callback: (result: Category) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.CATEGORY}/${id}/`, callback);
 };
 
 export const deleteCategory = async (id: string): Promise<boolean> => {
@@ -75,44 +65,6 @@ export const registerGetCategoriesForTask = (
   );
 };
 
-export const deregisterGetCategoriesForTask = (
-  taskId: string,
-  callback: (result: Category[]) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.CATEGORIES}`,
-    callback
-  );
-};
-
-export const registerGetCategoryIdeas = (
-  id: string,
-  callback: (result: Idea[]) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Idea[]> => {
-  return cashService.registerSimplifiedGet<Idea[]>(
-    `/${EndpointType.CATEGORY}/${id}/${EndpointType.IDEAS}`,
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (ideas: Idea[]) => {
-      return await getIdeaImages(ideas, authHeaderType);
-    }
-  );
-};
-
-export const deregisterGetCategoryIdeas = (
-  id: string,
-  callback: (result: Idea[]) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.CATEGORY}/${id}/${EndpointType.IDEAS}`,
-    callback
-  );
-};
-
 export const addIdeasToCategory = async (
   categoryId: string,
   data: Partial<string[]>,
@@ -135,17 +87,5 @@ export const removeIdeasFromCategory = async (
     data,
     authHeaderType,
     false
-  );
-};
-
-export const clone = async (
-  id: string,
-  authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<Category> => {
-  return apiExecutePostHandled<Category>(
-    `/${EndpointType.CATEGORY}/${id}/clone`,
-    null,
-    null,
-    authHeaderType
   );
 };

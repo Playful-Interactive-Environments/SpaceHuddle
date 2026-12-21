@@ -18,20 +18,8 @@ interface RowWithAvatar {
 /**
  * Does the avatar belong to a moderator participant?
  */
-export const isModeratorAvatar = (
-  avatar: Avatar | null | undefined
-): boolean => {
+const isModeratorAvatar = (avatar: Avatar | null | undefined): boolean => {
   return !!avatar?.isModerator;
-};
-
-/**
- * Does the row count in results and statistics of the task?
- */
-export const isCounted = (
-  row: RowWithAvatar | null | undefined,
-  task: ModeratorDataTask | null | undefined
-): boolean => {
-  return !isModeratorAvatar(row?.avatar) || !!task?.includeModerator;
 };
 
 /**

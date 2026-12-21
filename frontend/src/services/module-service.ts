@@ -1,14 +1,8 @@
-import {
-  apiExecuteDelete,
-  apiExecutePost,
-  apiExecutePut,
-} from '@/services/api';
+import { apiExecutePut } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Module } from '@/types/api/Module';
 import * as cashService from '@/services/cash-service';
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 
 export const registerGetModuleById = (
   moduleId: string,
@@ -22,52 +16,6 @@ export const registerGetModuleById = (
     {},
     authHeaderType,
     maxDelaySeconds
-  );
-};
-
-export const deregisterGetModuleById = (
-  moduleId: string,
-  callback: (result: Module) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.MODULE}/${moduleId}/`, callback);
-};
-
-export const deleteModule = async (id: string): Promise<boolean> => {
-  return await apiExecuteDelete<any>(`/${EndpointType.MODULE}/${id}/`);
-};
-
-export const registerGetModuleList = (
-  taskId: string,
-  callback: (result: Module[]) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Module[]> => {
-  return cashService.registerSimplifiedGet<Module[]>(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.MODULES}/`,
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds
-  );
-};
-
-export const deregisterGetModuleList = (
-  taskId: string,
-  callback: (result: Module[]) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.MODULES}/`,
-    callback
-  );
-};
-
-export const postModule = async (
-  taskId: string,
-  data: Partial<Module>
-): Promise<Module> => {
-  return await apiExecutePost<Module>(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.MODULE}/`,
-    data
   );
 };
 

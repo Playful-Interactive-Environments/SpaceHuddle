@@ -32,7 +32,7 @@ import { Avatar, convertAvatarToString } from '@/types/api/Participant';
 @Options({
   components: {},
 })
-export default class CollapseTitle extends Vue {
+class CollapseTitle extends Vue {
   @Prop({ default: '' }) text!: string;
   @Prop({ default: null }) color!: string | null;
   @Prop({ default: null }) avatar!: Avatar[];
@@ -47,6 +47,8 @@ export default class CollapseTitle extends Vue {
     return false;
   }
 }
+
+export default CollapseTitle;
 </script>
 
 <style lang="scss" scoped>

@@ -1,9 +1,15 @@
 import * as PIXI from 'pixi.js';
+import { toRaw } from 'vue';
 import * as PIXIParticles from '@pixi/particle-emitter';
 import { until, delay } from '@/utils/wait';
 import * as pixiUtil from '@/utils/pixi';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
+
+// emitter config as stored in the module configs: may name a sprite sheet
+// from which the texture urls are taken
+type ParticleConfig = PIXIParticles.EmitterConfigV3 & { spriteSheet?: string };
+
 export default class ParticlePlayer extends PIXI.ParticleContainer {
   deepCloneConfig = true;
   autoUpdate = true;
@@ -62,7 +68,7 @@ export default class ParticlePlayer extends PIXI.ParticleContainer {
     this.loadSpriteSheetUrl(value);
   }
 
-  _config: PIXIParticles.EmitterConfigV3 | null = null;
+  _config: ParticleConfig | null = null;
   get config() {
     return this._config;
   }
@@ -116,8 +122,10 @@ export default class ParticlePlayer extends PIXI.ParticleContainer {
   async loadConfig(): Promise<void> {
     this.destroyEmitter(this.emitter, !this.autoUpdate);
     if (!this.config) return;
-    let config = this.deepCloneConfig
-      ? structuredClone(this.config) // JSON.parse(JSON.stringify(this.config))
+    // config usually comes from a reactive component field; structuredClone can
+    // not clone Vue proxies -> clone the raw object
+    let config: ParticleConfig = this.deepCloneConfig
+      ? structuredClone(toRaw(this.config)) // JSON.parse(JSON.stringify(this.config))
       : { ...this.config };
     if (!this.deepCloneConfig) {
       config.behaviors = [...config.behaviors];
@@ -135,8 +143,8 @@ export default class ParticlePlayer extends PIXI.ParticleContainer {
       const textureList = isAnimation
         ? textureConfig.config.anim.textures
         : isSingleTexture
-        ? [textureConfig.config.texture]
-        : textureConfig.config.textures;
+          ? [textureConfig.config.texture]
+          : textureConfig.config.textures;
       for (let i = 0; i < textureList.length; i++) {
         const url = !isAnimation ? textureList[i] : textureList[i].texture;
         if (typeof url === 'string') {
@@ -159,7 +167,7 @@ export default class ParticlePlayer extends PIXI.ParticleContainer {
       if (isSingleTexture) textureConfig.config.texture = textureList[0];
     } else {
       if (!this.deepCloneConfig) {
-        config = structuredClone(this.config);
+        config = structuredClone(toRaw(this.config));
       }
       if (this.defaultTexture) {
         await delay(100);

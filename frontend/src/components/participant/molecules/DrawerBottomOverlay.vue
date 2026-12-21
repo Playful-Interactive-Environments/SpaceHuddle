@@ -33,8 +33,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
   components: { FontAwesomeIcon },
   emits: ['update:modelValue'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class DrawerBottomOverlay extends Vue {
+class DrawerBottomOverlay extends Vue {
   @Prop({ default: false }) readonly modelValue!: boolean;
   @Prop({ default: '' }) readonly title!: string;
   observer!: MutationObserver;
@@ -86,6 +85,8 @@ export default class DrawerBottomOverlay extends Vue {
     event.stopPropagation();
   }
 }
+
+export default DrawerBottomOverlay;
 </script>
 
 <style lang="scss" scoped>

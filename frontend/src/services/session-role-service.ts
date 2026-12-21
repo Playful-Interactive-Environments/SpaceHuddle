@@ -25,16 +25,6 @@ export const registerGetList = (
   );
 };
 
-export const deregisterGetList = (
-  sessionId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.SESSION}/${sessionId}/${EndpointType.AUTHORIZED_USERS}`,
-    callback
-  );
-};
-
 export const registerGetOwn = (
   sessionId: string,
   callback: (result: any) => void,
@@ -47,16 +37,6 @@ export const registerGetOwn = (
     {},
     authHeaderType,
     maxDelaySeconds
-  );
-};
-
-export const deregisterGetOwn = (
-  sessionId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.SESSION}/${sessionId}/${EndpointType.OWN_USER_ROLE}`,
-    callback
   );
 };
 

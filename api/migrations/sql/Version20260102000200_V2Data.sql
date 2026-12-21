@@ -63,6 +63,80 @@ UPDATE v1_task_participant_iteration SET parameter = JSON_OBJECT('v1Raw', parame
 UPDATE v1_task_participant_iteration_step SET parameter = NULL WHERE TRIM(parameter) = '';
 UPDATE v1_task_participant_iteration_step SET parameter = JSON_OBJECT('v1Raw', parameter) WHERE parameter IS NOT NULL AND NOT JSON_VALID(parameter);
 
+-- 0.1a brainhex is part of the personality test (module personalityTest, test "brainhex"):
+--      the brainhex modules become personalityTest modules, the brainhex specific keys get the names of the
+--      personality test (playerType -> resultType). Same questions and calculation, so the results stay valid.
+--      Only the v1_* copies are changed, before the tasks are classified (0.3).
+CREATE TABLE mig_brainhex_task (task_id CHAR(36) NOT NULL PRIMARY KEY) ENGINE=InnoDB
+    DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO mig_brainhex_task (task_id)
+SELECT DISTINCT task_id FROM v1_module WHERE module_name = 'brainhex';
+-- questions and answer options: parameter.playerType -> parameter.resultType
+UPDATE v1_idea
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerType'), '$.resultType',
+                            JSON_EXTRACT(parameter, '$.playerType'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerType');
+-- results of the participants (state and iterations): playerTypes, playerTypeExceptions, playerTypeValues
+UPDATE v1_task_participant_state
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypes'), '$.resultTypes',
+                            JSON_EXTRACT(parameter, '$.playerTypes'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypes');
+UPDATE v1_task_participant_state
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypeExceptions'), '$.resultTypeExceptions',
+                            JSON_EXTRACT(parameter, '$.playerTypeExceptions'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypeExceptions');
+UPDATE v1_task_participant_state
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypeValues'), '$.resultTypeValues',
+                            JSON_EXTRACT(parameter, '$.playerTypeValues'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypeValues');
+UPDATE v1_task_participant_iteration
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypes'), '$.resultTypes',
+                            JSON_EXTRACT(parameter, '$.playerTypes'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypes');
+UPDATE v1_task_participant_iteration
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypeExceptions'), '$.resultTypeExceptions',
+                            JSON_EXTRACT(parameter, '$.playerTypeExceptions'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypeExceptions');
+UPDATE v1_task_participant_iteration
+SET parameter = JSON_INSERT(JSON_REMOVE(parameter, '$.playerTypeValues'), '$.resultTypeValues',
+                            JSON_EXTRACT(parameter, '$.playerTypeValues'))
+WHERE task_id IN (SELECT task_id FROM mig_brainhex_task) AND JSON_EXISTS(parameter, '$.playerTypeValues');
+-- module: personalityTest with test "brainhex" (the original module name stays in parameter.v1ModuleName)
+UPDATE v1_module
+SET module_name = 'personalityTest',
+    parameter = JSON_SET(COALESCE(parameter, '{}'), '$.test', 'brainhex', '$.v1ModuleName', 'brainhex')
+WHERE module_name = 'brainhex';
+DROP TABLE mig_brainhex_task;
+
+-- 0.1b the add-on modules gallery and card_shuffle_animation were replaced by visualisation_master
+--      (display gallery resp. cardShuffle, parameter.visModule = entry of visualisation_master/data/moduleConfig.json).
+--      Their parameter holds no settings. A task that already has a visualisation_master keeps the old module.
+-- one statement per module: MariaDB passes a JSON value through CASE as string
+UPDATE v1_module
+SET parameter = JSON_MERGE_PATCH(
+        JSON_OBJECT('visModule', JSON_OBJECT('id', 'gallery', 'image', 'gallery/path', 'icon', 'image',
+                                             'type', JSON_ARRAY('INFORMATION', 'BRAINSTORMING', 'SELECTION'),
+                                             'allowTimeMod', JSON_EXTRACT('true', '$')),
+                    'voteUseAverage', JSON_EXTRACT('false', '$'), 'v1ModuleName', module_name),
+        CASE WHEN JSON_TYPE(COALESCE(parameter, '{}')) = 'OBJECT' THEN COALESCE(parameter, '{}')
+             WHEN JSON_LENGTH(parameter) = 0 THEN '{}'
+             ELSE JSON_OBJECT('v1Parameter', JSON_EXTRACT(parameter, '$')) END),
+    module_name = 'visualisation_master'
+WHERE module_name = 'gallery'
+  AND task_id NOT IN (SELECT task_id FROM (SELECT task_id FROM v1_module WHERE module_name = 'visualisation_master') vis);
+UPDATE v1_module
+SET parameter = JSON_MERGE_PATCH(
+        JSON_OBJECT('visModule', JSON_OBJECT('id', 'cardShuffle', 'image', 'cardShuffle/path', 'icon', 'layer-group',
+                                             'type', JSON_ARRAY('INFORMATION', 'BRAINSTORMING', 'SELECTION'),
+                                             'allowTimeMod', JSON_EXTRACT('true', '$')),
+                    'voteUseAverage', JSON_EXTRACT('false', '$'), 'v1ModuleName', module_name),
+        CASE WHEN JSON_TYPE(COALESCE(parameter, '{}')) = 'OBJECT' THEN COALESCE(parameter, '{}')
+             WHEN JSON_LENGTH(parameter) = 0 THEN '{}'
+             ELSE JSON_OBJECT('v1Parameter', JSON_EXTRACT(parameter, '$')) END),
+    module_name = 'visualisation_master'
+WHERE module_name = 'card_shuffle_animation'
+  AND task_id NOT IN (SELECT task_id FROM (SELECT task_id FROM v1_module WHERE module_name = 'visualisation_master') vis);
+
 -- 0.2 number sequence 0..999 (for unnesting JSON arrays; no JSON_TABLE in MariaDB < 10.6)
 CREATE TABLE mig_seq (n INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
 INSERT INTO mig_seq (n)
@@ -84,7 +158,7 @@ INSERT INTO mig_task (task_id, family, module_name)
 SELECT t.id,
        CASE
            WHEN EXISTS (SELECT 1 FROM v1_module m WHERE m.task_id = t.id
-                        AND m.module_name IN ('quiz', 'survey', 'talk', 'brainhex', 'personalityTest')) THEN 'quiz'
+                        AND m.module_name IN ('quiz', 'survey', 'talk', 'personalityTest')) THEN 'quiz'
            WHEN EXISTS (SELECT 1 FROM v1_module m WHERE m.task_id = t.id AND m.module_name IN ('coolit', 'findit')) THEN 'design'
            WHEN EXISTS (SELECT 1 FROM v1_module m WHERE m.task_id = t.id AND m.module_name = 'shopit') THEN 'shopit'
            WHEN EXISTS (SELECT 1 FROM v1_module m WHERE m.task_id = t.id AND m.module_name = 'moveit') THEN 'moveit'

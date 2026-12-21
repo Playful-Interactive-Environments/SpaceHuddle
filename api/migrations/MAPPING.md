@@ -48,7 +48,7 @@ by the separate migration `V2DropLegacy`.
 | `session_role` | `session_role` | 1:1 · new `participant_id`: a moderator participant is created per (session, user), see `participant` ✅ |
 | `topic` | `topic` | 1:1 · `state` (`active`/`inactive`/NULL) → `is_active` (NULL → 1) · `active_task_id` 1:1 ✅ |
 | `task` | `task` | see "task" below |
-| `module` | `module` | `id, task_id, order, sync_public_participant, parameter` 1:1 · `module_name` → `name` · `state` `inactive` → `parameter.v1State` · `is_main` = 1 for the module with the lowest `order` of a task (or the public screen module) ✅ |
+| `module` | `module` | `id, task_id, order, sync_public_participant, parameter` 1:1 · `module_name` → `name` · `state` `inactive` → `parameter.v1State` · `is_main` = 1 for the module with the lowest `order` of a task (or the public screen module) · `brainhex` → `personalityTest` with `parameter.test = 'brainhex'` and `parameter.v1ModuleName = 'brainhex'`; the brainhex keys of questions, answer options and participant results are renamed (`playerType` → `resultType`, `playerTypes` / `playerTypeExceptions` / `playerTypeValues` → `resultTypes` / `resultTypeExceptions` / `resultTypeValues`), step 0.1a · `gallery` / `card_shuffle_animation` → `visualisation_master` with `parameter.visModule` = display `gallery` / `cardShuffle` (unless the task already has a visualisation_master), step 0.1b ✅ |
 | `participant` | `participant` | `id, session_id, browser_key, color, symbol, ip_hash` 1:1 · `parameter.locale`/`language` → `language` · `parameter.gameplayResult.points` → `points_earned` · `pointsSpent` → `points_spent` · `state` `inactive` → leftover `v1State` · other keys → leftover ✅ |
 | `tutorial`, `tutorial_participant` | same | 1:1 ✅ |
 | `hierarchy` | `hierarchy` | only rows of **categorisation** (category idea → idea). Rows of the quiz family become `answer.question_id` ✅ |
@@ -94,7 +94,7 @@ logged and stored in leftover ✅
 | ideas of BRAINSTORMING, CATEGORISATION, VOTING tasks and categories | `idea` · `timestamp` → `creation_date` · `parameter.color` → `color` · rest stays in `parameter` (missionmap: `points, position, influenceAreas, …`) ✅ |
 | `image`, `image_timestamp` | `media(type 'image', data, timestamp)` + `idea_media` ✅ |
 | `link` | `media(type 'image', url)` + `idea_media` (`type 'video'` for video URLs; `MediaType` only knows image/video) ✅ |
-| root ideas of modules quiz, survey, talk, brainhex, personalityTest | `question`: `keywords` → `title`, `description`, image/link → `media_id`, `order`, `parameter.questionType` → `answer_type`, `hasAnswer` → `has_correct_answer`, `correctValue` → `correct_answer`, `minValue`/`maxValue`, `dependency` → `dependence_question_id`, `dependenceValue` → `dependence_answer`, `explanation`, rest → `question.parameter` ✅ |
+| root ideas of modules quiz, survey, talk, personalityTest (incl. former brainhex) | `question`: `keywords` → `title`, `description`, image/link → `media_id`, `order`, `parameter.questionType` → `answer_type`, `hasAnswer` → `has_correct_answer`, `correctValue` → `correct_answer`, `minValue`/`maxValue`, `dependency` → `dependence_question_id`, `dependenceValue` → `dependence_answer`, `explanation`, rest → `question.parameter` ✅ |
 | child ideas (hierarchy) of these modules without participant | `answer`: `keywords` → `title`, `parameter.isCorrect` → `is_correct`, `order`, image → `media_id`, rest → `answer.parameter` ✅ |
 | child ideas of these modules **with participant** (free text/number/slider answers) | `choice_question(participant_id, question_id, value = keywords, timestamp)` ✅ |
 | ideas of PLAYING tasks with module coolit / findit | `level`: `keywords` → `name`, `description`, `participant_id`, `order`, `parameter` (level design: `state, type, items, …`) 1:1, `state` → `is_active` (≠ `thumbs_down`) + `parameter.v1State` ✅ |
@@ -138,7 +138,7 @@ attempt log (up to 9 per participant and question), while votes and free answers
 | findit | step: `idea_id`; run: `parameter.levelId`, else level of the first step |
 | moveit | generated level `type 'vehicle'` per task and `parameter.vehicle.category`/`type` (name e.g. `car/sport`) |
 | shopit | game instance level if the run refers to one, else generated level `type 'run'` per task |
-| quiz, survey, talk, brainhex, personalityTest (runs) | generated level `type 'run'` per task |
+| quiz, survey, talk, personalityTest (runs, incl. former brainhex) | generated level `type 'run'` per task |
 | missionmap and all other modules | generated level `type 'run'` per task; the step keeps the project in `idea_id` |
 
 Generated levels: `name` = module name resp. vehicle, `is_active` = 1, `participant_id` NULL, `parameter.generated` = `"v1-migration"`.

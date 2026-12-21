@@ -66,8 +66,7 @@ import { filterCounted } from '@/utils/moderatorData';
     FontAwesomeIcon,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue implements IModeratorContent {
+class PublicScreen extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -216,9 +215,11 @@ export default class PublicScreen extends Vue implements IModeratorContent {
     );
   }
 }
+
+export default PublicScreen;
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .el-space {
   padding-top: 1rem;
   padding-right: 1rem;

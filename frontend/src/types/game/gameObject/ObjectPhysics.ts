@@ -58,7 +58,7 @@ export default class ObjectPhysics {
     this.updateScale();
   }
 
-  private get gameContainer(): GameContainer {
+  private get gameContainer(): InstanceType<typeof GameContainer> {
     return this.transform.gameContainer;
   }
 
@@ -217,7 +217,8 @@ export default class ObjectPhysics {
   async isAdded(container: any): Promise<void> {
     this.transform.initSize().then((resize) => {
       if (this.body && resize) {
-        Matter.Body.scale(this.body, resize[0], resize[1]);
+        // along the axes of the object: it may already be rotated
+        matterUtil.scaleBodyLocal(this.body, resize[0], resize[1]);
         this.pixiObject.removeEventListener('added', this.isAddedCall);
       }
     });
@@ -312,6 +313,12 @@ export default class ObjectPhysics {
     (this.pixiObject as any).highlighted = true;
     if (this.body && !this.isStatic && !this.usePhysic) {
       this.body.isStatic = false;
+      // dragged without physics (e.g. level editor): only move, never turn. Otherwise the
+      // mouse spring turns the body when grabbed off-centre or pressed against the edge,
+      // the image follows body.angle and the object jumps / keeps a wrong angle.
+      // Matter.Body.setAngle (rotate buttons) still works with infinite inertia.
+      Matter.Body.setAngularVelocity(this.body, 0);
+      Matter.Body.setInertia(this.body, Infinity);
     }
     this.pixiObject.emit('hold', this.pixiObject);
     if (this.gameContainer) {
@@ -477,13 +484,13 @@ export default class ObjectPhysics {
                 outsideLeft
                   ? -this.transform.offset[0]
                   : outsideRight
-                  ? possibleSpace[0] - this.transform.offset[0]
-                  : this.body.position.x,
+                    ? possibleSpace[0] - this.transform.offset[0]
+                    : this.body.position.x,
                 outsideTop
                   ? -this.transform.offset[1]
                   : outsideBottom
-                  ? possibleSpace[1] - this.transform.offset[1]
-                  : this.body.position.y,
+                    ? possibleSpace[1] - this.transform.offset[1]
+                    : this.body.position.y,
               ];
               if (this.gameContainer.endlessPanning) {
                 /*if (outsideLeft)

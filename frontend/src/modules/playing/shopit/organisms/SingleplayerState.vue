@@ -185,11 +185,11 @@
         </div>
       </div>
       <div class="infoText">
-        <!--      <p class="marginTop" v-show="this.activeCardId !== ''">
+        <!--      <p class="marginTop" v-show="activeCardId !== ''">
         {{
           $t(
               'module.playing.shopit.participant.endCardTexts.' +
-              this.activeCard.category
+              activeCard.category
           )
         }}
       </p>-->
@@ -197,13 +197,13 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.header'
             )
           }}
         </p>
         <ul class="marginTop">
-          <li v-for="text in getTips(this.activeCard.category)" :key="text">
+          <li v-for="text in getTips(activeCard.category)" :key="text">
             {{ text }}
           </li>
         </ul>
@@ -211,7 +211,7 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.description'
             )
           }}
@@ -220,7 +220,7 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.shop-it-tip'
             )
           }}
@@ -270,11 +270,11 @@
         </div>
       </div>
       <div class="infoText">
-        <!--      <p class="marginTop" v-show="this.activeCardId !== ''">
+        <!--      <p class="marginTop" v-show="activeCardId !== ''">
         {{
           $t(
               'module.playing.shopit.participant.endCardTexts.' +
-              this.activeCard.category
+              activeCard.category
           )
         }}
       </p>-->
@@ -282,13 +282,13 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.header'
             )
           }}
         </p>
         <ul class="marginTop">
-          <li v-for="text in getTips(this.activeCard.category)" :key="text">
+          <li v-for="text in getTips(activeCard.category)" :key="text">
             {{ text }}
           </li>
         </ul>
@@ -296,7 +296,7 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.description'
             )
           }}
@@ -305,7 +305,7 @@
           {{
             $t(
               'module.playing.shopit.participant.' +
-                this.activeCard.category +
+                activeCard.category +
                 'EndCardTexts.shop-it-tip'
             )
           }}
@@ -351,7 +351,7 @@ enum PlayStateType {
   },
   emits: ['playFinished'],
 })
-export default class PlayState extends Vue {
+class PlayState extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
@@ -370,7 +370,7 @@ export default class PlayState extends Vue {
 
   cardSpriteFolder = gameConfig.gameValues.spriteFolder;
 
-  activeCard: any[] = [];
+  activeCard: any = [];
   activeCardId = '';
   cardsPlayed: any[] = [];
   ownCardPlayed = '';
@@ -915,6 +915,8 @@ export default class PlayState extends Vue {
     this.clearPlayState();
   }
 }
+
+export default PlayState;
 </script>
 
 <style scoped lang="scss">
@@ -1237,7 +1239,9 @@ hr {
   border-radius: var(--border-radius);
   opacity: 100%;
   transition: 0.3s;
-  animation: appear 1s, yourTurnAnimation 3s infinite ease-in-out;
+  animation:
+    appear 1s,
+    yourTurnAnimation 3s infinite ease-in-out;
 }
 
 @keyframes yourTurnAnimation {

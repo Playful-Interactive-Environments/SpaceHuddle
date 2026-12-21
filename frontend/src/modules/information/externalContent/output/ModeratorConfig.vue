@@ -38,7 +38,11 @@
       :label="$t('module.information.externalContent.moderatorConfig.preview')"
     >
       <div class="iframe-container" v-if="isValidSourceLink">
-        <iframe :src="cachedBlobUrl" width="100%" height="500"></iframe>
+        <iframe
+          :src="cachedBlobUrl ?? undefined"
+          width="100%"
+          height="500"
+        ></iframe>
       </div>
       <p v-else-if="modelValue.sourceLink">
         {{ $t('module.information.externalContent.moderatorConfig.invalid') }}
@@ -60,7 +64,7 @@ import ModuleCard from '@/components/moderator/organisms/cards/ModuleCard.vue';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue {
+class ModeratorConfig extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
   @Prop() readonly moduleId!: string;
@@ -71,7 +75,7 @@ export default class ModeratorConfig extends Vue {
   @Prop({ default: {} }) taskType!: any;
 
   private currentBlobUrl: string | null = null;
-  private cachedBlobUrl: string | null = null;
+  cachedBlobUrl: string | null = null;
 
   @Watch('modelValue.sourceLink')
   onSourceLinkChanged(newSourceLink: string) {
@@ -186,6 +190,8 @@ export default class ModeratorConfig extends Vue {
     }
   }
 }
+
+export default ModeratorConfig;
 </script>
 
 <style lang="scss" scoped>

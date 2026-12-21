@@ -28,7 +28,7 @@ import * as cashService from '@/services/cash-service';
     PublicScreenComponent: getEmptyComponent(),
   },
 })
-export default class Analytics extends Vue {
+class Analytics extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly task!: Task;
   @Prop({ default: 0 }) readonly timeModifier!: number;
@@ -83,6 +83,7 @@ export default class Analytics extends Vue {
 
   @Watch('task', { immediate: true })
   async onSessionIdChanged(): Promise<void> {
+    cashService.deregisterAllGet(this.updateTasks);
     this.taskCashEntry = taskService.registerGetTaskList(
       this.task.topicId,
       this.updateTasks,
@@ -95,7 +96,13 @@ export default class Analytics extends Vue {
     this.selectedTasks = tasks.sort((a, b) => (a.order > b.order ? 1 : 0));
     console.log(this.selectedTasks);
   }
+
+  unmounted(): void {
+    cashService.deregisterAllGet(this.updateTasks);
+  }
 }
+
+export default Analytics;
 </script>
 
 <style lang="scss" scoped>

@@ -114,7 +114,7 @@ import { CollapseIdeas } from '@/components/moderator/organisms/cards/IdeaCard.v
     'update:collapseLevels',
   ],
 })
-export default class LevelCard extends Vue {
+class LevelCard extends Vue {
   @Prop() level!: Level;
   @Prop({ default: false }) isSharable!: boolean;
   @Prop({ default: false }) shareState!: boolean;
@@ -176,6 +176,8 @@ export default class LevelCard extends Vue {
     }
   }
 }
+
+export default LevelCard;
 </script>
 
 <style lang="scss" scoped>
@@ -184,7 +186,7 @@ export default class LevelCard extends Vue {
   margin-bottom: 0.5rem;
   background-color: var(--background-color);
 
-  &.selected::v-deep(.el-card__body) {
+  &.selected:deep(.el-card__body) {
     border: solid 5px var(--color-primary);
   }
 
@@ -192,7 +194,7 @@ export default class LevelCard extends Vue {
     cursor: grab;
   }
 
-  &::v-deep(.el-card__body) {
+  &:deep(.el-card__body) {
     display: flex;
     flex-direction: row;
   }

@@ -41,6 +41,12 @@
               color: contrastColor,
             },
           },
+          tooltip: {
+            callbacks: {
+              label: (context) =>
+                `${context.dataset.label}: ${formatCount(context.raw)}`,
+            },
+          },
         },
       }"
     />
@@ -50,6 +56,8 @@
       ref="chartRef"
       :data="chartData"
       :options="{
+        maintainAspectRatio: false,
+        responsive: true,
         scales: {
           x: {
             min: -0.5,
@@ -58,9 +66,12 @@
               display: true,
               text: $t('module.information.brainhex.participant.secondary'),
             },
+            afterBuildTicks: setTypeTicks,
             ticks: {
               color: contrastColor,
               precision: 0,
+              stepSize: 1,
+              autoSkip: false,
               callback: (value, index) => getPlayTypeName(value),
             },
           },
@@ -71,9 +82,12 @@
               display: true,
               text: $t('module.information.brainhex.participant.primary'),
             },
+            afterBuildTicks: setTypeTicks,
             ticks: {
               color: contrastColor,
               precision: 0,
+              stepSize: 1,
+              autoSkip: false,
               callback: (value, index) => getPlayTypeName(value),
             },
           },
@@ -84,12 +98,7 @@
           },
           tooltip: {
             callbacks: {
-              label: (context) => {
-                context.formattedValue = (
-                  context.raw.r / zoomFactor
-                ).toString();
-                return context.formattedValue;
-              },
+              label: (context) => formatCount(context.raw.v),
               title: (context) => {
                 if (context[0].raw) {
                   return `${getPlayTypeName(
@@ -107,6 +116,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar, Bubble } from 'vue-chartjs';
@@ -118,6 +129,11 @@ import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import { PlayerType } from '@/modules/information/brainhex/types/PlayerType';
+import {
+  formatWeightedCount,
+  getBubbleRadius,
+  getClassWeights,
+} from '@/modules/information/personalityTest/types/ResultType';
 import Color from 'colorjs.io';
 
 @Options({
@@ -128,14 +144,13 @@ import Color from 'colorjs.io';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PlayerTypeResult extends Vue {
+class PlayerTypeResult extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: false }) readonly update!: boolean;
   @Prop({ default: false }) readonly showException!: boolean;
   @Prop({ default: false }) readonly showAll!: boolean;
   @Prop({ default: false }) readonly showDetails!: boolean;
 
-  readonly zoomFactor = 5;
   chartData: any = {
     labels: [],
     datasets: [],
@@ -145,9 +160,19 @@ export default class PlayerTypeResult extends Vue {
     return themeColors.getContrastColor();
   }
 
+  /** one tick per type on both axes of the primary / secondary grid (fresh objects per axis) */
+  setTypeTicks(axis: { ticks: { value: number }[] }): void {
+    const count = Object.values(PlayerType).length;
+    if (count > 0)
+      axis.ticks = Array.from({ length: count }, (_, i) => ({ value: i }));
+  }
+
   get chartHeight(): number {
     const headHeight = 5;
     const itemHeight = 3;
+    // primary / secondary grid: one row per type plus room for the rotated axis labels
+    if (this.showDetails)
+      return Object.values(PlayerType).length * itemHeight + 2 * headHeight;
     const calcHeight = this.chartData.labels.length * itemHeight + headHeight;
     const minHeight = headHeight + itemHeight * 2;
     if (calcHeight < minHeight) return minHeight;
@@ -182,28 +207,60 @@ export default class PlayerTypeResult extends Vue {
   playerTypeCount: { [key: string]: number[] } = {};
   playerTypeCombinedCount: { [key: string]: { [key: string]: number } } = {};
   playerTypeCountHate: { [key: string]: number } = {};
+
+  formatCount(value: number): string {
+    return formatWeightedCount(value, this.$i18n.locale);
+  }
+
+  primaryCount: { [key: string]: number } = {};
+  secondaryCount: { [key: string]: number } = {};
+
+  /**
+   * Adds the weighted classes of one participant: each participant counts 1 per class,
+   * split between tied types (see getClassWeights). The exception class is the lowest
+   * value if it is negative.
+   */
+  countRanks(values: { [key: string]: number }): void {
+    const weights = getClassWeights(values);
+    for (const [type, weight] of Object.entries(weights.primary)) {
+      if (type in this.primaryCount) this.primaryCount[type] += weight;
+    }
+    for (const [type, weight] of Object.entries(weights.secondary)) {
+      if (type in this.secondaryCount) this.secondaryCount[type] += weight;
+    }
+    for (const [type, weight] of Object.entries(weights.exception)) {
+      if (type in this.playerTypeCountHate)
+        this.playerTypeCountHate[type] += weight;
+    }
+    for (const pair of weights.combined) {
+      if (
+        this.playerTypeCombinedCount[pair.primary]?.[pair.secondary] !==
+        undefined
+      )
+        this.playerTypeCombinedCount[pair.primary][pair.secondary] +=
+          pair.weight;
+    }
+    for (const item of weights.positions) {
+      const counts = this.playerTypeCount[item.resultType];
+      if (counts && item.position < counts.length)
+        counts[item.position] += item.weight;
+    }
+  }
+
   updateState(result: TaskParticipantState[]): void {
     for (const playerType of Object.values(PlayerType)) {
       this.playerTypeCount[playerType] = [0, 0, 0, 0, 0, 0, 0];
       this.playerTypeCountHate[playerType] = 0;
+      this.primaryCount[playerType] = 0;
+      this.secondaryCount[playerType] = 0;
       this.playerTypeCombinedCount[playerType] = {};
       for (const playerType2 of Object.values(PlayerType)) {
         this.playerTypeCombinedCount[playerType][playerType2] = 0;
       }
     }
     for (const state of result) {
-      if (state.parameter.playerTypes) {
-        this.playerTypeCombinedCount[state.parameter.playerTypes[0]][
-          state.parameter.playerTypes[1]
-        ] += 1;
-        for (let i = 0; i < Object.keys(PlayerType).length; i++) {
-          this.playerTypeCount[state.parameter.playerTypes[i]][i] += 1;
-        }
-        for (const item of Object.keys(state.parameter.playerTypeValues)) {
-          if (state.parameter.playerTypeValues[item] < 0) {
-            this.playerTypeCountHate[item] += 1;
-          }
-        }
+      if (state.parameter.playerTypeValues) {
+        this.countRanks(state.parameter.playerTypeValues);
       }
     }
     if (this.resultData) {
@@ -234,7 +291,7 @@ export default class PlayerTypeResult extends Vue {
         index++;
       }*/
       const playerTypeList = Object.values(PlayerType);
-      const data: { x: number; y: number; r: number }[] = [];
+      const data: { x: number; y: number; r: number; v: number }[] = [];
       for (let i = 0; i < playerTypeList.length; i++) {
         const playerType1 = playerTypeList[i];
         for (let j = 0; j < playerTypeList.length; j++) {
@@ -244,7 +301,8 @@ export default class PlayerTypeResult extends Vue {
             data.push({
               x: j,
               y: i,
-              r: value * this.zoomFactor,
+              r: getBubbleRadius(value),
+              v: value,
             });
           }
         }
@@ -291,7 +349,7 @@ export default class PlayerTypeResult extends Vue {
         {
           label: this.$t('module.information.brainhex.participant.primary'),
           data: Object.keys(this.playerTypeCount).map(
-            (item) => this.playerTypeCount[item][0]
+            (item) => this.primaryCount[item]
           ),
           borderRadius: 5,
           borderSkipped: false,
@@ -301,7 +359,7 @@ export default class PlayerTypeResult extends Vue {
         {
           label: this.$t('module.information.brainhex.participant.secondary'),
           data: Object.keys(this.playerTypeCount).map(
-            (item) => this.playerTypeCount[item][1]
+            (item) => this.secondaryCount[item]
           ),
           borderRadius: 5,
           borderSkipped: false,
@@ -339,13 +397,15 @@ export default class PlayerTypeResult extends Vue {
       if (this.$refs.chartRef) {
         const chartRef = this.$refs.chartRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartData;
+          chartRef.chart.data = toRaw(this.chartData);
           chartRef.chart.update();
         }
       }
     }
   }
 }
+
+export default PlayerTypeResult;
 </script>
 
 <style lang="scss" scoped>

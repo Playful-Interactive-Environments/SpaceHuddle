@@ -63,7 +63,7 @@ import ValidationMethods from '@/types/ui/ValidationMethods';
 import { ValidationData } from '@/types/ui/ValidationRule';
 import * as userService from '@/services/user-service';
 import { Prop } from 'vue-property-decorator';
-import jwt_decode from 'jwt-decode';
+import { jwtDecode as jwt_decode } from 'jwt-decode';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
 
 @Options({
@@ -72,7 +72,7 @@ import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ForgetPassword extends Vue {
+class ForgetPassword extends Vue {
   @Prop() readonly token!: string;
   @Prop({ default: false }) readonly invitation!: boolean;
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
@@ -111,6 +111,8 @@ export default class ForgetPassword extends Vue {
     );
   }
 }
+
+export default ForgetPassword;
 </script>
 
 <style lang="scss" scoped>

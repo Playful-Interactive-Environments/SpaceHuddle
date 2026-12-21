@@ -6,7 +6,7 @@
         :key="vehicle"
         type="primary"
         size="large"
-        @click="vehicleTypeClicked(vehicle)"
+        @click="vehicleTypeClicked(vehicle as VehicleCategory)"
         class="level-item"
         :class="{ active: vehicle === activeVehicle?.category }"
         :disabled="!hasCategory(vehicle)"
@@ -59,7 +59,7 @@
       >
       </el-carousel-item>
     </el-carousel>
-    <div class="vehicle-info">
+    <div class="vehicle-info" v-if="activeVehicle">
       <div class="vehicle-index">
         {{ activeVehicleIndex + 1 }} / {{ vehicleList.length }}
       </div>
@@ -350,7 +350,7 @@
         <el-radio-button
           v-for="level in NavigationTypeList"
           :key="level"
-          :label="level"
+          :value="level"
         >
           <span class="icon">
             <font-awesome-icon
@@ -379,7 +379,7 @@
         <el-radio-button
           v-for="level in MovingType"
           :key="level"
-          :label="level"
+          :value="level"
         >
           <span class="icon">
             <font-awesome-icon :icon="['fac', getMovingIcon(level)]" />
@@ -409,12 +409,14 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Bar, Doughnut } from 'vue-chartjs';
 import gameConfig from '@/modules/playing/moveit/data/gameConfig.json';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import * as configCalculation from '@/modules/playing/moveit/utils/configCalculation';
-import { Prop } from 'vue-property-decorator';
+import { Prop, Watch } from 'vue-property-decorator';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
 import * as vehicleCalculation from '@/modules/playing/moveit/types/Vehicle';
 import DrawerBottomOverlay from '@/components/participant/molecules/DrawerBottomOverlay.vue';
@@ -428,20 +430,12 @@ import ParticipantHistory from '@/modules/playing/moveit/organisms/ParticipantHi
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import Highscore from '../organisms/Highscore.vue';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
+import {
+  MovingType,
+  NavigationType,
+} from '@/modules/playing/moveit/utils/navigation';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export enum NavigationType {
-  speed = 'speed',
-  acceleration = 'acceleration',
-  speedDirection = 'speedDirection',
-  accelerationDirection = 'accelerationDirection',
-  joystick = 'joystick',
-}
-
-export enum MovingType {
-  path = 'path',
-  free = 'free',
-}
 
 export interface ChartData {
   labels: string[];
@@ -452,9 +446,11 @@ export interface ChartData {
   }[];
 }
 
+type VehicleCategory = vehicleCalculation.Vehicle['category'];
+
 interface VehicleData {
   vehicle: any;
-  category: string;
+  category: VehicleCategory;
   animation: PIXI.Texture[];
 }
 
@@ -470,7 +466,7 @@ interface VehicleData {
   },
   emits: ['play'],
 })
-export default class SelectChallenge extends Vue {
+class SelectChallenge extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: true }) readonly openHighScore!: boolean;
@@ -486,7 +482,7 @@ export default class SelectChallenge extends Vue {
     labels: [],
     datasets: [],
   };
-  activeVehicleType: 'motorcycle' | 'bus' | 'car' | 'scooter' | 'bike' = 'car';
+  activeVehicleType: VehicleCategory = 'car';
   activeVehicleIndex = 0;
   gameConfig = gameConfig;
   selectedVehicle: vehicleCalculation.Vehicle = {
@@ -507,6 +503,35 @@ export default class SelectChallenge extends Vue {
   textureToken = pixiUtil.createLoadingToken();
   showHighScore = false;
   EndpointAuthorisationType = EndpointAuthorisationType;
+  // The TrackingManager is not reactive and loads the runs / steps of the previous games
+  // asynchronously (after a new game it first creates the new run). Counted up on each
+  // update, so vehicleList (unlocked vehicles) and the stars are recalculated.
+  trackingUpdateCount = 0;
+
+  @Watch('trackingManager', { immediate: true })
+  onTrackingManagerChanged(
+    newValue: TrackingManager | undefined,
+    oldValue: TrackingManager | undefined
+  ): void {
+    this.disconnectTrackingManager(oldValue);
+    if (newValue) {
+      newValue.callbackUpdateIterationList = this.trackingDataUpdated;
+      newValue.callbackUpdateStepList = this.trackingDataUpdated;
+      this.trackingDataUpdated();
+    }
+  }
+
+  disconnectTrackingManager(manager: TrackingManager | undefined): void {
+    if (!manager) return;
+    if (manager.callbackUpdateIterationList === this.trackingDataUpdated)
+      manager.callbackUpdateIterationList = null;
+    if (manager.callbackUpdateStepList === this.trackingDataUpdated)
+      manager.callbackUpdateStepList = null;
+  }
+
+  readonly trackingDataUpdated = (): void => {
+    this.trackingUpdateCount++;
+  };
 
   get activeVehicle(): VehicleData | null {
     if (this.vehicleList.length > this.activeVehicleIndex)
@@ -582,6 +607,8 @@ export default class SelectChallenge extends Vue {
   }
 
   getStarsForVehicle(vehicle: vehicleCalculation.Vehicle): number {
+    // dependency: recalculate when the steps are loaded
+    if (this.trackingUpdateCount < 0) return 0;
     const vehicleSteps = this.trackingManager.stepList
       .filter((item) =>
         vehicleCalculation.isSameVehicle(item.parameter.vehicle, vehicle)
@@ -633,11 +660,15 @@ export default class SelectChallenge extends Vue {
   }
 
   get vehicleList(): VehicleData[] {
+    // dependency: recalculate when the runs are loaded
+    if (this.trackingUpdateCount < 0) return [];
     const previousPlayCount = this.trackingManager.iterationList.filter(
       (item) => item.state !== TaskParticipantIterationStatesType.IN_PROGRESS
     ).length;
     const list: VehicleData[] = [];
-    for (const category of Object.keys(gameConfig.vehicles)) {
+    for (const category of Object.keys(
+      gameConfig.vehicles
+    ) as VehicleCategory[]) {
       list.push(
         ...gameConfig.vehicles[category].types
           .filter((vehicle) => vehicle.requirementCount <= previousPlayCount)
@@ -814,6 +845,7 @@ export default class SelectChallenge extends Vue {
   }
 
   unmounted(): void {
+    this.disconnectTrackingManager(this.trackingManager);
     pixiUtil.cleanupToken(this.textureToken);
     for (const key of this.domKeys) {
       unregisterDomElement(key);
@@ -828,29 +860,27 @@ export default class SelectChallenge extends Vue {
     if (this.$refs.chartElectricityMixRef) {
       const chartRef = this.$refs.chartElectricityMixRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartDataElectricityMix;
+        chartRef.chart.data = toRaw(this.chartDataElectricityMix);
         chartRef.chart.update();
       }
     }
     if (this.$refs.chartElectricityRef) {
       const chartRef = this.$refs.chartElectricityRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartDataElectricity;
+        chartRef.chart.data = toRaw(this.chartDataElectricity);
         chartRef.chart.update();
       }
     }
     if (this.$refs.chartFuelRef) {
       const chartRef = this.$refs.chartFuelRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartDataFuel;
+        chartRef.chart.data = toRaw(this.chartDataFuel);
         chartRef.chart.update();
       }
     }
   }
 
-  vehicleTypeClicked(
-    vehicle: 'motorcycle' | 'bus' | 'car' | 'scooter' | 'bike'
-  ): void {
+  vehicleTypeClicked(vehicle: VehicleCategory): void {
     const index = this.vehicleList.findIndex(
       (value) => value.category === vehicle
     );
@@ -860,10 +890,7 @@ export default class SelectChallenge extends Vue {
     this.activeVehicleType = vehicle;
   }
 
-  selectVehicle(
-    category: 'motorcycle' | 'bus' | 'car' | 'scooter' | 'bike',
-    type: string
-  ): void {
+  selectVehicle(category: VehicleCategory, type: string): void {
     this.selectedVehicle.category = category;
     this.selectedVehicle.type = type;
     this.showPlayDialog = true;
@@ -882,6 +909,8 @@ export default class SelectChallenge extends Vue {
     this.showPlayDialog = false;
   }
 }
+
+export default SelectChallenge;
 </script>
 
 <style scoped lang="scss">
@@ -948,7 +977,7 @@ export default class SelectChallenge extends Vue {
   }
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 0;
   background-color: var(--color-gray);
 }
@@ -1005,7 +1034,7 @@ export default class SelectChallenge extends Vue {
   }
 }
 
-.el-carousel::v-deep(.el-carousel__button) {
+.el-carousel:deep(.el-carousel__button) {
   background-color: var(--color-primary);
 }
 
@@ -1066,7 +1095,7 @@ export default class SelectChallenge extends Vue {
   padding-top: 1rem;
 }
 
-.highscore::v-deep(.footer) {
+.highscore .footer {
   text-align: center;
   background-color: unset;
 }

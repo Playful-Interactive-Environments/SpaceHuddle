@@ -133,7 +133,7 @@ import * as levelService from '@/services/level-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import { GameStep } from '@/modules/playing/findit/output/Participant.vue';
+import { GameStep } from '@/modules/playing/findit/utils/gameStep';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
 import * as configParameter from '@/utils/game/configParameter';
@@ -146,7 +146,7 @@ import Highscore from '../organisms/Highscore.vue';
   emits: ['selectionDone'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SelectState extends Vue {
+class SelectState extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: {} }) readonly gameConfig!: any;
   @Prop() readonly trackingManager!: TrackingManager;
@@ -268,6 +268,8 @@ export default class SelectState extends Vue {
     }
   }
 }
+
+export default SelectState;
 </script>
 
 <style lang="scss">
@@ -390,7 +392,7 @@ export default class SelectState extends Vue {
   }
 }
 
-.highscore::v-deep(.footer) {
+.highscore:deep(.footer) {
   text-align: center;
   background-color: unset;
 }

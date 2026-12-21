@@ -4,7 +4,6 @@ const airtight = 1.225;
 const g = 9.81;
 const rubberDense = 0.92;
 
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export const getTireArea = (vehicle: config.VehicleParameter): number => {
   const rationRubberToCracks = 2;
   const circumference = Math.PI * vehicle.tireDiameter;

@@ -1,5 +1,5 @@
-//@import 'default.scss';
-//@import 'ecopolis.scss';
+// sass variables of the active theme (see the @theme alias in vite.config.mts)
+@use '@theme' as *;
 
 :root {
   //--theme: #{$theme};

@@ -46,7 +46,7 @@ import { Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 import gameConfig from '@/modules/playing/shopit/data/gameConfig.json';
 
-export default class Card extends Vue {
+class Card extends Vue {
   @Prop({ default: -1 }) readonly cost!: number;
   @Prop({ default: -1 }) readonly CO2!: number;
   @Prop({ default: -1 }) readonly energy!: number;
@@ -70,10 +70,12 @@ export default class Card extends Vue {
         ? 'module.playing.shopit.participant.cards.conditions.regional'
         : 'module.playing.shopit.participant.cards.conditions.2ndHand'
       : category === 'food'
-      ? 'module.playing.shopit.participant.cards.conditions.supraRegional'
-      : 'module.playing.shopit.participant.cards.conditions.brandNew';
+        ? 'module.playing.shopit.participant.cards.conditions.supraRegional'
+        : 'module.playing.shopit.participant.cards.conditions.brandNew';
   }
 }
+
+export default Card;
 </script>
 
 <style scoped lang="scss">

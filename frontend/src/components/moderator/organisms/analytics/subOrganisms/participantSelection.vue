@@ -50,7 +50,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
     FontAwesomeIcon,
   },
 })
-export default class ParticipantSelection extends Vue {
+class ParticipantSelection extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: () => [] }) readonly participants!: ParticipantInfo[];
   @Prop({ default: () => [] }) selectedParticipantIds!: string[];
@@ -82,6 +82,8 @@ export default class ParticipantSelection extends Vue {
       : this.defaultColor;
   }
 }
+
+export default ParticipantSelection;
 </script>
 
 <style lang="scss" scoped>
@@ -110,7 +112,9 @@ export default class ParticipantSelection extends Vue {
     z-index: 1;
     background-color: var(--color-background);
     transform: scale(1);
-    transition: transform 0.3s ease, color 0.3s ease;
+    transition:
+      transform 0.3s ease,
+      color 0.3s ease;
     cursor: pointer;
   }
   .selectedIndicator:hover {
@@ -124,7 +128,9 @@ export default class ParticipantSelection extends Vue {
 
 .participant {
   transform: scale(1);
-  transition: transform 0.3s ease, color 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    color 0.3s ease;
   cursor: pointer;
 
   &:hover {

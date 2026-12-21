@@ -196,7 +196,7 @@ export function onChanges(listener: ChangeListener): void {
 /**
  * Ask for changes now (e.g. after an own write access).
  */
-export function checkNow(): void {
+function checkNow(): void {
   for (const feed of Object.values(feeds)) feed.schedule(0);
 }
 

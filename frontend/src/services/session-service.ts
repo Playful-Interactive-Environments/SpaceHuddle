@@ -42,10 +42,6 @@ export const registerGetList = (
   );
 };
 
-export const deregisterGetList = (callback: (result: any) => void): void => {
-  cashService.deregisterGet(`/${EndpointType.SESSIONS}/`, callback);
-};
-
 export const refreshGetSessionList = (): void => {
   cashService.refreshCash(`/${EndpointType.SESSIONS}/`);
 };
@@ -64,12 +60,6 @@ export const registerGetSubjects = (
   );
 };
 
-export const deregisterGetSubjects = (
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.SESSIONS}/tags/`, callback);
-};
-
 export const registerGetById = (
   id: string,
   callback: (result: any) => void,
@@ -84,13 +74,6 @@ export const registerGetById = (
     maxDelaySeconds,
     async (result: any) => convertSessionFromApi(result)
   );
-};
-
-export const deregisterGetById = (
-  id: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.SESSION}/${id}/`, callback);
 };
 
 export const registerGetParticipantSession = (
@@ -111,12 +94,6 @@ export const registerGetParticipantSession = (
       return {} as Session;
     }
   );
-};
-
-export const deregisterGetParticipantSession = (
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.SESSIONS}/`, callback);
 };
 
 export const post = async (data: Partial<Session>): Promise<Session> => {
@@ -211,16 +188,6 @@ export const registerGetParticipants = (
   );
 };
 
-export const deregisterGetParticipants = (
-  sessionId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.SESSION}/${sessionId}/${EndpointType.PARTICIPANTS}/`,
-    callback
-  );
-};
-
 export const exportSession = async (
   sessionId: string,
   exportType: string,
@@ -258,27 +225,13 @@ export const createFromTemplate = async (
   );
 };
 
-export const getQueryParameter = (orderType: string | null = null): string => {
-  let queryParameter = getSessionListParameter(orderType);
-  if (queryParameter.length > 0) queryParameter = `?${queryParameter}`;
-  return queryParameter;
-};
-
-export const getSessionListParameter = (
-  orderType: string | null = null
-): string => {
-  let queryParameter = '';
-  if (orderType) queryParameter = `order=${orderType}`;
-  return queryParameter;
-};
-
 export const getSessionSortOrderOptions = (): SessionSortOrderOption[] => {
   return Object.keys(SessionSortOrder).map((orderType) => {
     return { orderType: orderType.toLowerCase() };
   });
 };
 
-export const convertToOrderGroups = (
+const convertToOrderGroups = (
   sessions: Session[],
   orderAsc: boolean
 ): SessionOrderGroupList => {

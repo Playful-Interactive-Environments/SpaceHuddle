@@ -16,6 +16,28 @@ const ContainerRender: RendererOptions = {
   },
 };
 
+// vue3-pixi destroys the base texture of every removed sprite. Textures loaded via
+// PIXI.Assets are shared (cache) and released with Assets.unload (utils/pixi.ts), so
+// destroying them breaks other sprites and logs "A BaseTexture managed by Assets was
+// destroyed instead of unloaded". Only textures not managed by Assets are destroyed.
+const SpriteRender: RendererOptions = {
+  name: 'Sprite',
+  createElement: (props) =>
+    new PIXI.Sprite(
+      typeof props.texture === 'string'
+        ? PIXI.Texture.from(props.texture)
+        : props.texture
+    ),
+  remove: (node) => {
+    const baseTexture = (node as PIXI.Sprite).texture?.baseTexture;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const managedByAssets = !!(baseTexture?.resource as any)?.internal;
+    if (baseTexture && !managedByAssets && !baseTexture.destroyed)
+      baseTexture.destroy();
+    node.destroy();
+  },
+};
+
 const GameObjectRender: RendererOptions = {
   name: 'GameObject',
   createElement: () => {
@@ -48,6 +70,7 @@ const ParticlePlayerRender: RendererOptions = {
 export default function initCustomPixiRenderer(): void {
   renderer.use([
     ContainerRender,
+    SpriteRender,
     GameObjectRender,
     SpriteConverterRender,
     ParticlePlayerRender,

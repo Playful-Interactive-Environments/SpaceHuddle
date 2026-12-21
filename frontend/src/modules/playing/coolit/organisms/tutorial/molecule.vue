@@ -52,7 +52,7 @@
           v-model="greenhouseMolecules"
           group="item"
           item-key="name"
-          @add="addToClassification($event)"
+          @add="addToClassification()"
         >
           <template v-slot:item="{ element }">
             <div
@@ -91,7 +91,7 @@
           v-model="nonGreenhouseMolecules"
           group="item"
           item-key="name"
-          @add="addToClassification($event)"
+          @add="addToClassification()"
         >
           <template v-slot:item="{ element }">
             <div
@@ -210,8 +210,7 @@ enum Step {
   components: { draggable },
   emits: ['done'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TutorialMolecule extends Vue {
+class TutorialMolecule extends Vue {
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop() readonly taskId!: string;
   @Prop() readonly module!: Module;
@@ -372,6 +371,8 @@ export default class TutorialMolecule extends Vue {
     this.calculateParameterValues();
   }
 }
+
+export default TutorialMolecule;
 </script>
 
 <style lang="scss" scoped>

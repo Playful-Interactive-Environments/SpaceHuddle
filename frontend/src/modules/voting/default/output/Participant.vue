@@ -81,7 +81,7 @@
         :show-state="false"
         v-on:click="
           showIdeaOverlay = true;
-          voteIdOverlay = voteIdea(vote.ideaId);
+          voteIdOverlay = voteIdea(vote.ideaId) ?? null;
           currentRateIdea = false;
         "
       />
@@ -146,7 +146,7 @@ import { CollapseIdeas } from '@/components/moderator/organisms/cards/IdeaCard.v
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -204,6 +204,12 @@ export default class Participant extends Vue {
   }
 
   get waiting(): boolean {
+    return this.allIdeas.length === 0;
+  }
+
+  // the loading screen fades out as soon as there are ideas
+  @Watch('allIdeas.length')
+  fadeOutLoadingScreen(): void {
     if (this.allIdeas.length != 0) {
       const element = document.getElementById('loadingScreen');
 
@@ -216,7 +222,6 @@ export default class Participant extends Vue {
         setTimeout(() => element?.classList.add('hidden'), 3000);
       }
     }
-    return this.allIdeas.length === 0;
   }
 
   get validVotes(): Vote[] {
@@ -227,7 +232,7 @@ export default class Participant extends Vue {
 
   mounted(): void {
     this.initConfig(5);
-    this.waiting;
+    this.fadeOutLoadingScreen();
   }
 
   voteIdea(ideaId: string | null): Idea | undefined {
@@ -405,6 +410,8 @@ export default class Participant extends Vue {
     }
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -484,7 +491,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }
@@ -581,7 +588,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   padding: 3%;
 }
 
-.IdeaCard::v-deep(.el-card__body) {
+.IdeaCard:deep(.el-card__body) {
   display: flex;
   flex-direction: row;
 
@@ -593,7 +600,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   color: white;
 }
 
-.IdeaCard::v-deep(.card__image) {
+.IdeaCard:deep(.card__image) {
   height: 26%;
   width: 26%;
   border-radius: 20px;
@@ -601,7 +608,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   background-color: var(--color-gray);
 }
 
-.IdeaCard::v-deep(.card__text) {
+.IdeaCard:deep(.card__text) {
   padding: 1% 1% 1% 3%;
   height: 98%;
   // Hide scrollbar for IE, Edge and Firefox
@@ -610,7 +617,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
 }
 
 // Hide scrollbar for Chrome, Safari and Opera
-.IdeaCard::v-deep(.card__text)::-webkit-scrollbar {
+.IdeaCard:deep(.card__text)::-webkit-scrollbar {
   display: none;
 }
 
@@ -627,7 +634,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   width: 100%;
 }
 
-.el-rate.ratingStars::v-deep(path) {
+.el-rate.ratingStars:deep(path) {
   color: var(--color-evaluating);
 }
 

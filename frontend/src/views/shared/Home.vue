@@ -41,11 +41,13 @@ import PublicHeader from '@/components/moderator/organisms/layout/PublicHeader.v
     PublicHeader,
   },
 })
-export default class Home extends Vue {}
+class Home extends Vue {}
+
+export default Home;
 </script>
 
 <style lang="scss" scoped>
-@import '~@/assets/styles/breakpoints.scss';
+@use '@/assets/styles/breakpoints.scss' as *;
 
 .background {
   width: 100%;

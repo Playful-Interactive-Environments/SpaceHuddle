@@ -117,10 +117,7 @@
         <template #header>
           {{ $t('moderator.view.topicDetails.statistic') }}
         </template>
-        <LevelStatistic
-          :task-id="this.taskId"
-          :level-id="activeStatisticLevelId"
-        />
+        <LevelStatistic :task-id="taskId" :level-id="activeStatisticLevelId" />
       </el-dialog>
       <LevelDetailSettings
         v-model:show-modal="showSettings"
@@ -243,7 +240,7 @@ const emptyParameter = {
     draggable,
   },
 })
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   levels: Level[] = [];
   activeStatisticLevelId: string | null = null;
@@ -458,6 +455,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.showSettings = true;
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped>
@@ -481,7 +480,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 }
 
-.el-tabs::v-deep(.el-tabs__content) {
+.el-tabs:deep(.el-tabs__content) {
   background-color: transparent;
   padding: 0;
 }

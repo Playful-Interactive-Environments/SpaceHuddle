@@ -119,25 +119,28 @@ trait ErrorMessageTrait
      * @param ServerRequestInterface $request The request
      * @param \Throwable $exception The exception
      * @param bool $logErrors Log errors
+     * @param int $statusCode Error status code
      * @return void
      */
     protected function logError(
         ServerRequestInterface $request,
         \Throwable $exception,
         bool $logErrors,
+        int $statusCode,
     ): void {
-        // Log error
-        /*if ($logErrors) {
-            $this->logger->error(
-                sprintf(
-                    "Error: [%s] %s, Method: %s, Path: %s",
-                    $exception->getCode(),
-                    $this->getExceptionText($exception),
-                    $request->getMethod(),
-                    $request->getUri()->getPath()
-                )
-            );
-        }*/
+        // only server and database errors; client errors (validation, authorisation, 4xx) are expected
+        if (!$logErrors || ($statusCode < 500 && !($exception instanceof \PDOException))) {
+            return;
+        }
+        $this->logger->error(
+            sprintf(
+                "%s %s -> %s: %s",
+                $request->getMethod(),
+                $request->getUri()->getPath(),
+                $statusCode,
+                $this->getExceptionText($exception)
+            )
+        );
     }
 
     /**
@@ -159,7 +162,7 @@ trait ErrorMessageTrait
         string $errorMessage,
     ): ResponseInterface {
         // Log error
-        $this->logError($request, $exception, $logErrors);
+        $this->logError($request, $exception, $logErrors, $statusCode);
 
         // Render response
         $response = $this->responseFactory->createResponse();

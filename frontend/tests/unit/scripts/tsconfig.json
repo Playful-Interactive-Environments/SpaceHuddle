@@ -1,0 +1,9 @@
+{
+  // the generator tests run node scripts: node types only here, not for the app code
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": ["./**/*.ts"],
+  "exclude": []
+}

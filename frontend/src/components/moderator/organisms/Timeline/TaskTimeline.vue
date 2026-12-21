@@ -67,7 +67,7 @@ import EndpointType from '@/types/enum/EndpointType';
   emits: ['changeActiveElement', 'changePublicScreen'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TaskTimeline extends Vue {
+class TaskTimeline extends Vue {
   @Prop() readonly topicId!: string;
   @Prop() readonly sessionId!: string;
   @Prop({ default: false }) readonly readonly!: boolean;
@@ -122,19 +122,16 @@ export default class TaskTimeline extends Vue {
     );
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   contentListIcon(item: any): string | undefined {
     const category = this.getTaskCategory(item);
     return category?.icon;
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   contentListColor(item: any): string | undefined {
     const category = this.getTaskCategory(item);
     return category?.color;
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   getTaskCategory(item: any): TaskCategoryType | undefined {
     if (item) {
       const taskCategory = getCategoryOfType(
@@ -216,7 +213,6 @@ export default class TaskTimeline extends Vue {
     }
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(list: any[]): Promise<void> {
     list.forEach((task, index) => {
       task.order = index;
@@ -234,4 +230,6 @@ export default class TaskTimeline extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TaskTimeline;
 </script>

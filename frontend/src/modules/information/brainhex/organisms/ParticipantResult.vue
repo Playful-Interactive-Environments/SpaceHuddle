@@ -52,7 +52,7 @@
           <el-link
             @click="
               () => {
-                dialogPlayerType = item;
+                dialogPlayerType = item as PlayerType;
                 showPlayType = true;
               }
             "
@@ -93,7 +93,7 @@ import { PlayerType } from '@/modules/information/brainhex/types/PlayerType';
 /**
  * Evaluation of the brainhex test for the participant (player types of the participant).
  */
-export default class ParticipantResult extends Vue {
+class ParticipantResult extends Vue {
   @Prop({ default: () => [] }) readonly playerTypes!: PlayerType[];
   @Prop({ default: () => [] }) readonly playerTypeExceptions!: PlayerType[];
   @Prop({ default: () => ({}) }) readonly playerTypeValues!: {
@@ -102,6 +102,8 @@ export default class ParticipantResult extends Vue {
   showPlayType = false;
   dialogPlayerType: PlayerType = PlayerType.ACHIEVER;
 }
+
+export default ParticipantResult;
 </script>
 
 <style lang="scss" scoped>
@@ -114,7 +116,7 @@ export default class ParticipantResult extends Vue {
   text-align: left;
 }
 
-.markdown .el-image::v-deep(img) {
+.markdown .el-image:deep(img) {
   max-height: unset;
   padding: unset;
 }

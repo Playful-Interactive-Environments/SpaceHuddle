@@ -7,6 +7,10 @@
     "add": "add stimulus content",
     "settingsTitle": "stimulus content settings"
   },
+  "participant": {
+    "viewList": "Show as list",
+    "viewCards": "Show as cards to swipe"
+  },
   "publicScreen": {
     "noIdeas": "No stimulus content added."
   },

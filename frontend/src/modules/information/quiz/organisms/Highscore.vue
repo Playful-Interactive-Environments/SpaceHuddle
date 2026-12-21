@@ -40,6 +40,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -64,7 +66,7 @@ interface AvatarResult {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Highscore extends Vue {
+class Highscore extends Vue {
   @Prop({ default: [] })
   readonly trackingResult!: TaskParticipantIterationStep[];
   @Prop({ default: false }) readonly update!: boolean;
@@ -158,13 +160,15 @@ export default class Highscore extends Vue {
       if (this.$refs.chartRef) {
         const chartRef = this.$refs.chartRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartData;
+          chartRef.chart.data = toRaw(this.chartData);
           chartRef.chart.update();
         }
       }
     }
   }
 }
+
+export default Highscore;
 </script>
 
 <style lang="scss" scoped>

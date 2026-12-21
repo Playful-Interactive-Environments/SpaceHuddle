@@ -60,12 +60,13 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import PlayerTypeResult from '@/modules/information/brainhex/organisms/PlayerTypeResult.vue';
 import * as themeColors from '@/utils/themeColors';
 import { Bar } from 'vue-chartjs';
-import { ChartData } from 'chart.js/dist/types';
+import type { ChartData } from 'chart.js';
 import * as cashService from '@/services/cash-service';
 import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -75,9 +76,7 @@ import { PlayerType } from '@/modules/information/brainhex/types/PlayerType';
 @Options({
   components: { PlayerTypeResult, Bar },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
 
   barChartDataList: {
@@ -155,4 +154,6 @@ export default class ModuleStatistic extends Vue {
     }
   }
 }
+
+export default ModuleStatistic;
 </script>

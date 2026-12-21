@@ -14,10 +14,7 @@
       ></span>
     </div>
     <div id="backgroundImage"></div>
-    <div
-      id="rocketMask"
-      :class="{ rocketMaskSmall: heightCheck() || smallHeight }"
-    >
+    <div id="rocketMask" :class="{ rocketMaskSmall: smallHeight }">
       <div
         id="rocketColumn"
         v-on:scroll="getHeightPercentage()"
@@ -207,7 +204,7 @@ import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -234,8 +231,17 @@ export default class Participant extends Vue {
   }
 
   get waiting(): boolean {
+    return this.ideas.length === 0 && this.votes.length === 0;
+  }
+
+  // hides the loading screen as soon as the first ideas / votes are there.
+  // Was part of the `waiting` getter; changing `ideas` inside a computed caused an
+  // endless update loop (Vue 3.5: "Maximum recursive updates exceeded").
+  loadingScreenHidden = false;
+  @Watch('waiting')
+  onWaitingChanged(): void {
     //Changes Paul Start
-    if (this.ideas.length > 0 || this.votes.length > 0) {
+    if (!this.loadingScreenHidden && !this.waiting) {
       const element = document.getElementById('loadingScreen');
       if (element !== null && !element.classList.contains('zeroOpacity')) {
         this.replaceIdeaArray();
@@ -246,10 +252,10 @@ export default class Participant extends Vue {
         setTimeout(() => preload?.classList.remove('PreloadSprites'), 1000);
         setTimeout(() => element?.classList.add('zeroOpacity'), 1000);
         setTimeout(() => element?.classList.add('hidden'), 3000);
+        this.loadingScreenHidden = true;
       }
     }
     //Changes Paul End
-    return this.ideas.length === 0 && this.votes.length === 0;
   }
 
   inputCash!: cashService.SimplifiedCashEntry<Idea[]>;
@@ -287,8 +293,11 @@ export default class Participant extends Vue {
       this.initSeats(3);
     }
     //Changes Paul Start
-    this.waiting;
+    this.onWaitingChanged();
     window.addEventListener('resize', this.heightCheck);
+    // measure after layout, not during render (writing smallHeight / enoughHeight
+    // while rendering caused an endless update loop)
+    this.$nextTick(() => this.heightCheck());
     //Changes Paul End
   }
 
@@ -568,6 +577,8 @@ export default class Participant extends Vue {
   }
   //Changes Paul End
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -616,7 +627,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }
@@ -1271,7 +1282,7 @@ span#endOfIdeas > span {
   scrollbar-width: none; /* Firefox */
 }
 
-#ideaAndSkip::v-deep(.el-card__body) {
+#ideaAndSkip:deep(.el-card__body) {
   display: flex;
   flex-direction: row;
 
@@ -1280,14 +1291,14 @@ span#endOfIdeas > span {
   height: 20%;
 }
 
-#ideaAndSkip::v-deep(.card__image) {
+#ideaAndSkip:deep(.card__image) {
   height: 26%;
   width: 26%;
   border-radius: 20px;
   padding: 1% 1% 1% 0;
 }
 
-#ideaAndSkip::v-deep(.card__text) {
+#ideaAndSkip:deep(.card__text) {
   padding: 1% 1% 1% 3%;
   height: 98%;
   /* Hide scrollbar for IE, Edge and Firefox */
@@ -1296,7 +1307,7 @@ span#endOfIdeas > span {
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
-#ideaAndSkip::v-deep(.card__text)::-webkit-scrollbar {
+#ideaAndSkip:deep(.card__text)::-webkit-scrollbar {
   display: none;
 }
 
@@ -1392,7 +1403,7 @@ div#ideaAndSkipOverlay .ideaCard {
   box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.25);
   border: 3px solid var(--color-dark-contrast);
 }
-#ideaAndSkipOverlay::v-deep(.card__image) {
+#ideaAndSkipOverlay:deep(.card__image) {
   border-radius: 20px;
 }
 

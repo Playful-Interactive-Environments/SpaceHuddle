@@ -14,6 +14,7 @@ import {
   TaskForSaveAction,
 } from '@/types/api/Task';
 import * as cashService from '@/services/cash-service';
+import { toRaw } from 'vue';
 import { Topic } from '@/types/api/Topic';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -32,13 +33,6 @@ export const registerGetTaskById = (
     maxDelaySeconds,
     async (result: any) => convertTaskFromApi(result)
   );
-};
-
-export const deregisterGetTaskById = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`/${EndpointType.TASK}/${taskId}/`, callback);
 };
 
 export const deleteTask = async (id: string): Promise<boolean> => {
@@ -69,7 +63,7 @@ export const registerGetTaskList = (
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   maxDelaySeconds = 60 * 5
 ): cashService.SimplifiedCashEntry<Task[]> => {
-  return cashService.registerSimplifiedGet<Task[]>(
+  const entry = cashService.registerSimplifiedGet<Task[]>(
     `/${EndpointType.TOPIC}/${topicId}/${EndpointType.TASKS}/`,
     callback,
     [],
@@ -82,7 +76,22 @@ export const registerGetTaskList = (
     },
     [topicId]
   );
+  // the list contains the complete tasks: task cards etc. that register the single tasks
+  // (registerGetTaskById) get them without one request per task
+  entry.seedRelated = (tasks) => seedTasks(tasks);
+  return entry;
 };
+
+const seedTasks = (tasks: Task[]): cashService.SeedItem[] =>
+  (Array.isArray(tasks) ? tasks : [])
+    .filter((task) => task?.id)
+    .map((task) => ({
+      url: `/${EndpointType.TASK}/${task.id}/`,
+      // copy: the list and the single entries are changed independently;
+      // the participant count is only part of the list (null for a single task)
+      data: { ...structuredClone(toRaw(task)), participantCount: null },
+      dataPreparation: async (result: any) => convertTaskFromApi(result),
+    }));
 
 export const deregisterGetTaskList = (
   topicId: string,
@@ -117,16 +126,6 @@ export const registerGetDependentTaskList = (
         ? result.map((task) => convertTaskFromApi(task))
         : [],
     [taskId]
-  );
-};
-
-export const deregisterGetDependentTaskList = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.DEPENDENT}/`,
-    callback
   );
 };
 

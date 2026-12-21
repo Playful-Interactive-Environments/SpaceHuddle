@@ -14,13 +14,15 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 @Options({
   components: { FontAwesomeIcon },
 })
-export default class PublicHeader extends Vue {
+class PublicHeader extends Vue {
   getIconName(): string[] {
-    return process.env.VUE_APP_THEME == 'ecopolis'
+    return import.meta.env.VUE_APP_THEME == 'ecopolis'
       ? ['fac', 'EcopolisLogoWithName']
       : ['fac', 'logoWithName'];
   }
 }
+
+export default PublicHeader;
 </script>
 
 <style lang="scss" scoped>

@@ -49,7 +49,7 @@
           }}</label>
           <el-button
             class="el-button--submit"
-            @click="optionSelected('multiplayer', this.ownPlayID)"
+            @click="optionSelected('multiplayer', ownPlayID)"
           >
             {{
               $t(
@@ -112,8 +112,7 @@ import Highscore from '../organisms/Highscore.vue';
   components: { FontAwesomeIcon, DrawerBottomOverlay, Highscore },
   emits: ['selectionDone'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SelectState extends Vue {
+class SelectState extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: true }) readonly openHighScore!: boolean;
@@ -147,6 +146,8 @@ export default class SelectState extends Vue {
     }
   }
 }
+
+export default SelectState;
 </script>
 
 <style lang="scss">

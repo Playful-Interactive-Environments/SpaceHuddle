@@ -73,9 +73,7 @@
       <el-button
         type="primary"
         id="continue"
-        :disabled="
-          this.properties.filter((property) => property.correct).length < 5
-        "
+        :disabled="properties.filter((property) => property.correct).length < 5"
         @click="$emit('playFinished')"
         >{{ $t('module.playing.shopit.participant.continueButton') }}</el-button
       >
@@ -101,7 +99,7 @@ interface Property {
   correct: boolean;
 }
 
-export default class TutorialGame extends Vue {
+class TutorialGame extends Vue {
   @Prop({ default: 0 }) readonly cost!: number;
   @Prop({ default: 0 }) readonly CO2!: number;
   @Prop({ default: 0 }) readonly energy!: number;
@@ -181,8 +179,8 @@ export default class TutorialGame extends Vue {
         ? 'module.playing.shopit.participant.cards.conditions.regional'
         : 'module.playing.shopit.participant.cards.conditions.2ndHand'
       : category === 'food'
-      ? 'module.playing.shopit.participant.cards.conditions.supraRegional'
-      : 'module.playing.shopit.participant.cards.conditions.brandNew';
+        ? 'module.playing.shopit.participant.cards.conditions.supraRegional'
+        : 'module.playing.shopit.participant.cards.conditions.brandNew';
   }
 
   boxClicked(id) {
@@ -250,6 +248,8 @@ export default class TutorialGame extends Vue {
     return cards;
   }
 }
+
+export default TutorialGame;
 </script>
 
 <style scoped lang="scss">

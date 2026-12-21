@@ -1,4 +1,8 @@
 import { MglDefaults } from 'vue-maplibre-gl';
+// global map styles (maplibre creates its DOM itself, scoped styles do not reach it).
+// vue-maplibre-gl 2 injected them on its own, version 5 does not.
+import 'maplibre-gl/dist/maplibre-gl.css';
+import 'vue-maplibre-gl/dist/vue-maplibre-gl.css';
 import mapStyleBasic from '@/assets/map-style/basic.json';
 import mapStyleDark from '@/assets/map-style/dark.json';
 import mapStyleLight from '@/assets/map-style/light.json';

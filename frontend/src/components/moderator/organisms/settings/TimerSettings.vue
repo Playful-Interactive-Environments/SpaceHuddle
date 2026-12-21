@@ -176,7 +176,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TimerSettings extends Vue {
+class TimerSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -354,9 +354,11 @@ export default class TimerSettings extends Vue {
     this.$emit('update:showModal', false);
   }
 }
+
+export default TimerSettings;
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .deactivate {
   width: 100%;
 }

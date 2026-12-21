@@ -87,7 +87,7 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
     TaskInfo,
   },
 })
-export default class ParticipantModuleDefaultContainer extends Vue {
+class ParticipantModuleDefaultContainer extends Vue {
   @Prop({ required: true }) taskId!: string;
   @Prop({ default: 'default' }) module!: string;
   @Prop({ default: false }) useScrollContent!: boolean;
@@ -120,6 +120,8 @@ export default class ParticipantModuleDefaultContainer extends Vue {
     unregisterDomElement(this.domKey);
   }
 }
+
+export default ParticipantModuleDefaultContainer;
 </script>
 
 <style lang="scss" scoped>
@@ -169,21 +171,21 @@ export default class ParticipantModuleDefaultContainer extends Vue {
   position: relative;
 }
 
-.el-affix::v-deep(.el-affix--fixed) {
+.el-affix:deep(.el-affix--fixed) {
   background-color: white;
   padding: 1rem 0;
   margin-bottom: -1.3rem;
 }
 
-.el-affix::v-deep(.el-form) {
+.el-affix:deep(.el-form) {
   margin-bottom: 2.3rem;
 }
 
-.el-affix::v-deep(.el-form-item--default) {
+.el-affix:deep(.el-form-item--default) {
   margin-bottom: 0;
 }
 
-.el-affix::v-deep(.media) {
+.el-affix:deep(.media) {
   flex-direction: row;
   width: 100%;
 }
@@ -195,7 +197,7 @@ export default class ParticipantModuleDefaultContainer extends Vue {
   padding: 1rem 0;
 }
 
-.el-scrollbar::v-deep(.el-scrollbar__thumb) {
+.el-scrollbar:deep(.el-scrollbar__thumb) {
   opacity: unset;
   background-color: var(--color-primary);
 }

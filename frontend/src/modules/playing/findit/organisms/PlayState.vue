@@ -19,6 +19,7 @@
       :collision-borders="CollisionBorderType.Screen"
       :border-delta="-searchSize"
       :pixi-filter-list="[zoomFilter]"
+      :input-position-mapping="magnifiedToRealPosition"
     >
       <template v-slot:default>
         <container v-if="gameWidth">
@@ -177,6 +178,10 @@ import gameConfig from '@/modules/playing/findit/data/gameConfig.json';
 import { Level } from '@/types/api/Level';
 import * as configParameter from '@/utils/game/configParameter';
 import { BulgePinchFilter } from 'pixi-filters';
+import {
+  bulgePinchSourcePosition,
+  type Position,
+} from '@/utils/game/bulgePinch';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 const tutorialType = 'find-it-object';
@@ -257,11 +262,17 @@ function convertToFindItPlaceable(
     },
   },
   components: {
+    GameContainer,
     DrawerBottomOverlay,
   },
   emits: ['playFinished'],
 })
-export default class PlayState extends Vue {
+class PlayState extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare BackgroundMovement: typeof BackgroundMovement;
+  declare BackgroundPosition: typeof BackgroundPosition;
+  declare ObjectSpace: typeof ObjectSpaceType;
+
   @Prop() readonly taskId!: string;
   @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: '100%' }) readonly height!: string;
@@ -311,8 +322,8 @@ export default class PlayState extends Vue {
       this.collectedCount === this.totalCount
         ? 2
         : this.collectedCount > (this.totalCount / 3) * 2
-        ? 1
-        : 0; // Math.floor((this.collectedCount / this.totalCount) * 2)
+          ? 1
+          : 0; // Math.floor((this.collectedCount / this.totalCount) * 2)
     return {
       stars: rate,
       time: Date.now() - this.startTime,
@@ -348,7 +359,9 @@ export default class PlayState extends Vue {
   }
 
   getDisplayColliderScaleFactor(placeable: FindItPlaceable): number {
-    const gameContainer = this.$refs.gameContainer as GameContainer;
+    const gameContainer = this.$refs.gameContainer as InstanceType<
+      typeof GameContainer
+    >;
     const config =
       gameConfig[this.levelType].categories[placeable.type].settings;
     if (gameContainer && config.explanationText) {
@@ -371,7 +384,9 @@ export default class PlayState extends Vue {
   }
 
   getDisplayPosition(placeable: FindItPlaceable): [number, number] {
-    const gameContainer = this.$refs.gameContainer as GameContainer;
+    const gameContainer = this.$refs.gameContainer as InstanceType<
+      typeof GameContainer
+    >;
     const config =
       gameConfig[this.levelType].categories[placeable.type].settings;
     if (gameContainer && config.explanationText) {
@@ -380,20 +395,20 @@ export default class PlayState extends Vue {
         this.absoluteSearchPosition[0] < this.searchSize
           ? -1
           : this.absoluteSearchPosition[0] <
-              gameContainer.backgroundTextureSize[0] &&
-            this.absoluteSearchPosition[0] >
-              gameContainer.backgroundTextureSize[0] - this.searchSize
-          ? 1
-          : 0,
+                gameContainer.backgroundTextureSize[0] &&
+              this.absoluteSearchPosition[0] >
+                gameContainer.backgroundTextureSize[0] - this.searchSize
+            ? 1
+            : 0,
         this.absoluteSearchPosition[1] > 0 &&
         this.absoluteSearchPosition[1] < this.searchSize
           ? -1
           : this.absoluteSearchPosition[1] <
-              gameContainer.backgroundTextureSize[1] &&
-            this.absoluteSearchPosition[1] >
-              gameContainer.backgroundTextureSize[1] - this.searchSize
-          ? 1
-          : 0,
+                gameContainer.backgroundTextureSize[1] &&
+              this.absoluteSearchPosition[1] >
+                gameContainer.backgroundTextureSize[1] - this.searchSize
+            ? 1
+            : 0,
       ];
       const isAtBoarder = [boarder[0] !== 0, boarder[1] !== 0];
       if (isAtBoarder[0] || isAtBoarder[1]) {
@@ -528,6 +543,20 @@ export default class PlayState extends Vue {
     this.updateZoomFilter();
   }
 
+  /**
+   * The magnifier (zoomFilter) displays the objects in the search circle at another position
+   * than they are: a click hits what is displayed at the click position.
+   */
+  magnifiedToRealPosition(position: Position): Position {
+    const center = this.zoomFilter.center as number[];
+    return bulgePinchSourcePosition(
+      position,
+      { x: center[0] * this.gameWidth, y: center[1] * this.gameHeight },
+      this.zoomFilter.radius,
+      this.zoomFilter.strength
+    );
+  }
+
   updateZoomFilter(): void {
     this.zoomFilter.center = [
       this.searchPosition[0] / this.gameWidth,
@@ -538,7 +567,9 @@ export default class PlayState extends Vue {
   absoluteSearchPosition: [number, number] = [0, 0];
   relativeSearchPosition: [number, number] = [50, 50];
   calculateRelativeSearchPosition(): void {
-    const gameContainer = this.$refs.gameContainer as GameContainer;
+    const gameContainer = this.$refs.gameContainer as InstanceType<
+      typeof GameContainer
+    >;
     if (gameContainer) {
       this.absoluteSearchPosition = [
         this.searchPosition[0] +
@@ -824,7 +855,6 @@ export default class PlayState extends Vue {
       ElMessage({
         message: this.$t('module.playing.findit.participant.lost'),
         type: 'error',
-        center: true,
         showClose: true,
         onClose: () => {
           this.$emit('playFinished', this.playStateResult);
@@ -847,6 +877,8 @@ export default class PlayState extends Vue {
     return escalationConfig[typeConfig.escalationShape[shapeIndex]];
   }
 }
+
+export default PlayState;
 </script>
 
 <style scoped lang="scss">

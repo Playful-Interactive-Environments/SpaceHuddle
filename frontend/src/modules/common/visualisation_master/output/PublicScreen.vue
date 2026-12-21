@@ -171,7 +171,7 @@ import Analytics from '@/modules/common/visualisation_master/organisms/analytics
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: false }) readonly timerEnd!: boolean;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -313,7 +313,7 @@ export default class PublicScreen extends Vue {
             link: question.link ?? null,
             order: question.order,
             parameter: {},
-          } as Idea)
+          }) as Idea
       )
     );
   }
@@ -377,10 +377,12 @@ export default class PublicScreen extends Vue {
     }, this.timeModifierHidingTime);
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
-.el-carousel::v-deep(.el-carousel__item) {
+.el-carousel:deep(.el-carousel__item) {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -399,7 +401,7 @@ export default class PublicScreen extends Vue {
   max-height: 500px;
 }
 
-.el-carousel::v-deep(.el-carousel__mask) {
+.el-carousel:deep(.el-carousel__mask) {
   background-color: unset;
 }
 
@@ -408,13 +410,13 @@ export default class PublicScreen extends Vue {
   height: 100%;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.el-card::v-deep(.card__text) {
+.el-card:deep(.card__text) {
   flex-basis: auto;
   flex-grow: 1;
   flex-shrink: 1;

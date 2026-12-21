@@ -4,7 +4,9 @@
     "description": "Welcher Einkaufstyp bist du?"
   },
   "participant": {
-    "tips": "Nachhaltigkeitstipps"
+    "tips": "Nachhaltigkeitstipps",
+    "primary": "Primärtyp",
+    "secondary": "Sekundärtyp"
   },
   "enum": {
     "rating": {

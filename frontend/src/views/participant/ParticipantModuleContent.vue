@@ -58,7 +58,7 @@
       :module-info-entry-data-list="['description']"
       @infoRead="moduleDisplayState = ModuleDisplayState.content"
       :info-type="moduleId"
-      :showTutorialOnlyOnce="module.parameter.showTutorialOnlyOnce"
+      :showTutorialOnlyOnce="module?.parameter.showTutorialOnlyOnce"
     >
       <div class="info-text">
         <h1>
@@ -139,12 +139,9 @@ enum ModuleDisplayState {
     ParticipantFinishedModuleComponent: getEmptyComponent(),
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantModuleContent extends Vue {
+class ParticipantModuleContent extends Vue {
   @Prop({ default: '' }) readonly taskId!: string;
 
-  // eslint-disable-next-line no-undef
   task: Task | null = null;
   state: TaskParticipantState | null = null;
 
@@ -166,7 +163,7 @@ export default class ParticipantModuleContent extends Vue {
   ModuleDisplayState = ModuleDisplayState;
 
   get showCoins(): boolean {
-    return JSON.parse(process.env.VUE_APP_SHOW_COINS);
+    return JSON.parse(import.meta.env.VUE_APP_SHOW_COINS);
   }
 
   stateCash!: cashService.SimplifiedCashEntry<TaskParticipantState[]>;
@@ -284,7 +281,6 @@ export default class ParticipantModuleContent extends Vue {
     return null;
   }
 
-  // eslint-disable-next-line no-undef
   get taskType(): TaskType | null {
     if (this.task) return TaskType[this.task.taskType];
     return null;
@@ -384,7 +380,7 @@ export default class ParticipantModuleContent extends Vue {
     await getModuleConfig('icon', this.taskType, module.name).then((icon) => {
       getModuleConfig('iconPrefix', this.taskType, module.name).then(
         (iconPrefix) => {
-          (module as any).icon = [iconPrefix, icon];
+          module.icon = [iconPrefix, icon];
         }
       );
     });
@@ -426,6 +422,8 @@ export default class ParticipantModuleContent extends Vue {
     }
   }
 }
+
+export default ParticipantModuleContent;
 </script>
 
 <style lang="scss" scoped>
@@ -451,7 +449,7 @@ export default class ParticipantModuleContent extends Vue {
   color: white;
 }
 
-.el-page-header::v-deep(.el-page-header__content) {
+.el-page-header:deep(.el-page-header__content) {
   color: white;
   text-transform: uppercase;
 }
@@ -482,11 +480,11 @@ export default class ParticipantModuleContent extends Vue {
   text-align: center;
 }
 
-.el-tabs::v-deep(.el-tabs__header) {
+.el-tabs:deep(.el-tabs__header) {
   margin: 0;
 }
 
-.el-tabs::v-deep(.el-tabs__nav-wrap)::after {
+.el-tabs:deep(.el-tabs__nav-wrap)::after {
   background-color: var(--color-gray-inactive);
 }
 

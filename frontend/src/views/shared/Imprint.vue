@@ -37,7 +37,7 @@ import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
     PublicHeader,
   },
 })
-export default class Imprint extends Vue {
+class Imprint extends Vue {
   imprint: { [key: string]: string } = {
     imprint: '',
     owner: '',
@@ -48,14 +48,16 @@ export default class Imprint extends Vue {
 
   mounted(): void {
     let url = 'assets/imprint.json';
-    if (process.env.VUE_APP_THEME !== 'default') {
-      url = `assets/theme/${process.env.VUE_APP_THEME}/imprint.json`;
+    if (import.meta.env.VUE_APP_THEME !== 'default') {
+      url = `assets/theme/${import.meta.env.VUE_APP_THEME}/imprint.json`;
     }
     apiExecuteGet<{ [key: string]: string }>(url).then((result) => {
       this.imprint = result;
     });
   }
 }
+
+export default Imprint;
 </script>
 
 <style lang="scss" scoped>
@@ -84,7 +86,7 @@ export default class Imprint extends Vue {
   }
 }
 
-.imprint::v-deep(a) {
+.imprint:deep(a) {
   text-decoration: underline;
 }
 

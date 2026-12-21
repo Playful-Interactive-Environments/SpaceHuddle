@@ -119,7 +119,7 @@ import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   ideas: Idea[] = [];
   orderGroupContent: OrderGroupList = {};
@@ -232,7 +232,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(event: any): Promise<void> {
     const key = event.from.id;
     const ideas = this.orderGroupContent[key].filteredIdeas;
@@ -257,6 +256,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.ideas.push(newIdea);
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
@@ -266,7 +267,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   cursor: pointer;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 14px;
 }
 </style>

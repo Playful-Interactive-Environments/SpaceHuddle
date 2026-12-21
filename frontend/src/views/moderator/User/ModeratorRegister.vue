@@ -109,7 +109,7 @@ import ValidationMethods from '@/types/ui/ValidationMethods';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorRegister extends Vue {
+class ModeratorRegister extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   dataForm(): ValidationMethods {
@@ -138,7 +138,6 @@ export default class ModeratorRegister extends Vue {
           ElMessage({
             message: (this as any).$t('info.accountCreated'),
             type: 'success',
-            center: true,
             showClose: true,
           });
         },
@@ -148,6 +147,8 @@ export default class ModeratorRegister extends Vue {
       );
   }
 }
+
+export default ModeratorRegister;
 </script>
 
 <style lang="scss" scoped>
@@ -159,7 +160,7 @@ export default class ModeratorRegister extends Vue {
   &__bg-section {
     color: #fff;
     background-color: var(--color-dark-contrast);
-    background-image: url('~@/assets/illustrations/bg_without_telescope.png');
+    background-image: url('@/assets/illustrations/bg_without_telescope.png');
     background-position: center;
     background-size: cover;
   }

@@ -2,9 +2,11 @@ import { Level } from '@/types/api/Level';
 import * as placeable from '@/types/game/Placeable';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export function getDefaultLevelType(
-  gameConfig: placeable.PlaceableConfig
-): string {
+// Only the level settings are read here, so any game config (the typed
+// PlaceableConfig or a module's raw config json) is accepted.
+type LevelSettingsConfig = { [levelType: string]: { settings: any } };
+
+export function getDefaultLevelType(gameConfig: LevelSettingsConfig): string {
   if (Object.keys(gameConfig).length > 0) return Object.keys(gameConfig)[0];
   return '';
 }
@@ -17,14 +19,14 @@ export function getGameConfigTypes(
 }
 
 export function getSettingsForLevelType(
-  gameConfig: placeable.PlaceableConfig,
+  gameConfig: LevelSettingsConfig,
   levelType: string
 ): any {
   return gameConfig[levelType].settings;
 }
 
 export function getTypeForLevel(
-  gameConfig: placeable.PlaceableConfig,
+  gameConfig: LevelSettingsConfig,
   level: Level
 ): string {
   return level.parameter.type
@@ -49,7 +51,7 @@ export function getItemsForLevel(
 }
 
 export function getSettingsForLevel(
-  gameConfig: placeable.PlaceableConfig,
+  gameConfig: LevelSettingsConfig,
   level: Level
 ): any {
   return getSettingsForLevelType(

@@ -73,9 +73,7 @@ import Highscore from '../organisms/Highscore.vue';
 @Options({
   components: { Highscore },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -85,6 +83,8 @@ export default class PublicScreen extends Vue {
     return text.replace(/\n/g, '<br><br>');
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -112,7 +112,7 @@ export default class PublicScreen extends Vue {
   font-size: var(--font-size-large);
 }
 
-.highscore::v-deep(table) {
+.highscore:deep(table) {
   font-size: var(--font-size-large);
 }
 </style>

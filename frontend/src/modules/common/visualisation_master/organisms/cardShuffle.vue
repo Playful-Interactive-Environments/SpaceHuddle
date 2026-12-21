@@ -44,9 +44,7 @@ import * as cashService from '@/services/cash-service';
     IdeaCard,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -86,9 +84,12 @@ export default class PublicScreen extends Vue {
         }, delay);
       }
     }
-    setTimeout(() => {
-      this.spreadCards();
-    }, cardCount * this.shuffleDelay + 1000 / this.timeModifier);
+    setTimeout(
+      () => {
+        this.spreadCards();
+      },
+      cardCount * this.shuffleDelay + 1000 / this.timeModifier
+    );
   }
 
   spreadCards(): void {
@@ -108,9 +109,12 @@ export default class PublicScreen extends Vue {
         }, delay);
       }
     }
-    setTimeout(() => {
-      this.stackCards();
-    }, cardCount * this.shuffleDelay + 10000 / this.timeModifier);
+    setTimeout(
+      () => {
+        this.stackCards();
+      },
+      cardCount * this.shuffleDelay + 10000 / this.timeModifier
+    );
   }
 
   columnCount = 5;
@@ -134,6 +138,8 @@ export default class PublicScreen extends Vue {
     window.removeEventListener('resize', this.calcCardGrid);
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -176,13 +182,13 @@ export default class PublicScreen extends Vue {
   height: 100%;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.el-card::v-deep(.card__text) {
+.el-card:deep(.card__text) {
   flex-basis: auto;
   flex-grow: 1;
   flex-shrink: 1;

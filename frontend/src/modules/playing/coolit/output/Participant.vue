@@ -74,11 +74,7 @@ import { Level } from '@/types/api/Level';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import TutorialGameMolecule from '@/modules/playing/coolit/organisms/tutorial/molecule.vue';
 import TutorialGameHeat from '@/modules/playing/coolit/organisms/tutorial/heat.vue';
-
-export enum GameStep {
-  Select = 'select',
-  Play = 'play',
-}
+import { GameStep } from '@/modules/playing/coolit/utils/gameStep';
 
 enum GameState {
   Info = 'info',
@@ -96,8 +92,7 @@ enum GameState {
   },
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -300,6 +295,8 @@ export default class Participant extends Vue {
     this.stepTime = Date.now();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>

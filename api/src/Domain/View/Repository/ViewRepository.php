@@ -124,6 +124,8 @@ class ViewRepository implements RepositoryInterface
             "idea.state",
             "idea.task_id",
             "idea.timestamp",
+            "IFNULL(idea_media_state.media_count, 0) AS media_count",
+            "idea_media_state.media_timestamp",
             "view_idea.order",
             "GROUP_CONCAT(participant.symbol) AS participant_symbol",
             "GROUP_CONCAT(participant.color) AS participant_color",
@@ -143,6 +145,8 @@ class ViewRepository implements RepositoryInterface
                 "idea.state",
                 "idea.task_id",
                 "idea.timestamp",
+                "IFNULL(idea_media_state.media_count, 0) AS media_count",
+                "idea_media_state.media_timestamp",
                 "view_idea.order",
                 "MAX(participant.symbol) AS participant_symbol",
                 "MAX(participant.color) AS participant_color",
@@ -175,6 +179,8 @@ class ViewRepository implements RepositoryInterface
 
         $query->innerJoin("idea", "idea.id = view_idea.idea_id")
             ->leftJoin("participant", $participantConditions)
+            // number / timestamp of the media (image, link): the client loads them from that
+            ->leftJoin("idea_media_state", "idea_media_state.idea_id = idea.id")
             ->andWhere([
                 "view_idea.parent_id" => $typeId,
             ])

@@ -155,7 +155,10 @@ mapStyle.setMapStyleStreets();
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue {
+class ModeratorConfig extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare gameConfig: typeof gameConfig;
+
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
 
@@ -240,10 +243,12 @@ export default class ModeratorConfig extends Vue {
     }
   }
 }
+
+export default ModeratorConfig;
 </script>
 
 <style lang="scss" scoped>
-.el-form-item::v-deep(.el-form-item__label) {
+.el-form-item:deep(.el-form-item__label) {
   color: var(--parameter-color);
 }
 </style>

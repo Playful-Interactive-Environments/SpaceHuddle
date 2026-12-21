@@ -45,7 +45,7 @@
       <el-footer>
         <div class="el-card__content">
           <span v-if="hasSubject" class="flex-grow subject">{{
-            this.session.subject
+            session.subject
           }}</span>
         </div>
         <ModuleCount :session="session" />
@@ -69,6 +69,7 @@
 </template>
 
 <script lang="ts">
+import * as cashService from '@/services/cash-service';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Options, Vue } from 'vue-class-component';
 import { Session } from '@/types/api/Session';
@@ -94,7 +95,7 @@ import ToolTip from '@/components/shared/atoms/ToolTip.vue';
   },
   emits: ['updated'],
 })
-export default class SessionCard extends Vue {
+class SessionCard extends Vue {
   @Prop() session!: Session;
 
   formatDate = formatDate;
@@ -123,6 +124,7 @@ export default class SessionCard extends Vue {
   @Watch('session.id', { immediate: true })
   onSessionIdChanged(): void {
     if (this.session) {
+      cashService.deregisterAllGet(this.updateRole);
       sessionRoleService.registerGetOwn(
         this.session.id,
         this.updateRole,
@@ -196,7 +198,13 @@ export default class SessionCard extends Vue {
       });
     }, 100);
   }
+
+  unmounted(): void {
+    cashService.deregisterAllGet(this.updateRole);
+  }
 }
+
+export default SessionCard;
 </script>
 
 <style lang="scss" scoped>

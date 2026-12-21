@@ -83,13 +83,6 @@ export const registerGetList = (
   );
 };
 
-export const deregisterGetList = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(stateUrl(EndpointType.TASK, taskId), callback);
-};
-
 export const registerGetListFromTopic = (
   topicId: string,
   callback: (result: any) => void,
@@ -171,13 +164,6 @@ export const calculatePoints = (
   return points + startingPoints;
 };
 
-export const deregisterGetListFromTopic = (
-  topicId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(stateUrl(EndpointType.TOPIC, topicId), callback);
-};
-
 export const putParticipantState = async (
   taskId: string,
   data: Partial<TaskParticipantState>
@@ -215,39 +201,6 @@ export const registerGetIterationList = (
     authHeaderType,
     maxDelaySeconds
   );
-};
-
-export const deregisterGetIterationList = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(runsUrl(taskId), callback);
-};
-
-export const registerGetLastIteration = (
-  taskId: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<TaskParticipantIteration> => {
-  return cashService.registerSimplifiedGet<TaskParticipantIteration>(
-    runsUrl(taskId),
-    callback,
-    null,
-    authHeaderType,
-    maxDelaySeconds,
-    async (items: any) =>
-      Array.isArray(items) && items.length > 0 ? items[items.length - 1] : null,
-    null,
-    'last::'
-  );
-};
-
-export const deregisterGetLastIteration = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`last::${runsUrl(taskId)}`, callback);
 };
 
 export const postParticipantIteration = async (
@@ -337,39 +290,6 @@ export const registerGetIterationStepFinalList = (
   );
 };
 
-export const deregisterGetIterationStepFinalList = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(finalStepsUrl(taskId), callback);
-};
-
-export const registerGetLastIterationStep = (
-  taskId: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<TaskParticipantIterationStep> => {
-  return cashService.registerSimplifiedGet<TaskParticipantIterationStep>(
-    stepsUrl(taskId),
-    callback,
-    null,
-    authHeaderType,
-    maxDelaySeconds,
-    async (items: any) =>
-      Array.isArray(items) && items.length > 0 ? items[items.length - 1] : null,
-    null,
-    'last::'
-  );
-};
-
-export const deregisterGetLastIterationStep = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(`last::${stepsUrl(taskId)}`, callback);
-};
-
 export const postParticipantIterationStep = async (
   taskId: string,
   data: Partial<TaskParticipantIterationStep>
@@ -415,7 +335,7 @@ export interface TaskWinner {
 const winnersUrl = (taskId: string): string =>
   `/${EndpointType.TASK}/${taskId}/${EndpointType.WINNERS}`;
 
-export const convertWinner = (item: any): TaskWinner => {
+const convertWinner = (item: any): TaskWinner => {
   const parameter = item.parameter ?? {};
   return {
     participantId: item.participantId,
@@ -449,14 +369,7 @@ export const registerGetWinners = (
   );
 };
 
-export const deregisterGetWinners = (
-  taskId: string,
-  callback: (result: TaskWinner[]) => void
-): void => {
-  cashService.deregisterGet(winnersUrl(taskId), callback);
-};
-
-export const refreshWinners = (taskId: string): void => {
+const refreshWinners = (taskId: string): void => {
   cashService.refreshCash(winnersUrl(taskId));
 };
 

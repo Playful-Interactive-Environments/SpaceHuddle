@@ -14,10 +14,12 @@ import PublicScreen from '@/modules/playing/raffle/output/PublicScreen.vue';
 @Options({
   components: { PublicScreen },
 })
-export default class ModeratorContent extends Vue {
+class ModeratorContent extends Vue {
   @Prop() readonly taskId!: string;
   EndpointAuthorisationType = EndpointAuthorisationType;
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped></style>

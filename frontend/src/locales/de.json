@@ -54,7 +54,8 @@
         "User has no rights for this entity": "Nutzer*in hat keine Rechte für diese Entität.",
         "User has no rights for this service": "Nutzer*in hat keine Rechte für diesen Service.",
         "No valid access token specified": "Kein gültiges Zugriffstoken angegeben",
-        "Unauthorized": "Der Benutzer ist nicht eingeloggt oder der Zugriffscode ist abgelaufen."
+        "Unauthorized": "Der Benutzer ist nicht eingeloggt oder der Zugriffscode ist abgelaufen.",
+        "Bad Request": "Die Anfrage konnte nicht verarbeitet werden."
       },
       "login": {
         "post": {
@@ -189,6 +190,12 @@
         "subjectPlaceholder": "Betreff",
         "sortAscending": "aufsteigende Sortierung",
         "sortDescending": "absteigende Sortierung"
+      },
+      "dragUndo": {
+        "undo": "Rückgängig",
+        "undoTitle": "Letztes Verschieben rückgängig machen (Strg+Z)",
+        "lastMoved": "Zuletzt verschoben",
+        "noTarget": "ohne Zuordnung"
       }
     },
     "organism": {
@@ -240,7 +247,8 @@
           "edit": "bearbeiten",
           "delete": "löschen",
           "statistic": "Statistik",
-          "state": "Ändere den Status der Idee"
+          "state": "Ändere den Status der Idee",
+          "showDetails": "Idee groß anzeigen"
         },
         "linkSettings": {
           "link": "Link",
@@ -631,6 +639,7 @@
         "levelBuilder": {
           "everythingPlaced": "Alles platziert",
           "maxCountPlaced": "Maximale Anzahl des Objekttyps platziert",
+          "minCountForSave": "Zum Speichern muss mindestens ein Objekt platziert sein | Zum Speichern müssen mindestens {count} Objekte platziert sein",
           "itemSelection": {
             "selectItem": "Zu platzierendes Objekt auswählen"
           },

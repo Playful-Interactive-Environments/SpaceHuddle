@@ -84,6 +84,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -120,7 +121,7 @@ Chart.register(annotationPlugin);
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
   module!: Module;
   task: Task | null = null;
@@ -679,4 +680,6 @@ export default class ModuleStatistic extends Vue {
     });
   }
 }
+
+export default ModuleStatistic;
 </script>

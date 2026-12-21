@@ -2,7 +2,6 @@ import {
   apiExecuteDelete,
   apiExecuteGetHandled,
   apiExecutePost,
-  apiExecutePostHandled,
   apiExecutePut,
 } from '@/services/api';
 import { getCategoryColor } from '@/types/api/Category';
@@ -139,7 +138,7 @@ const saveIdeaMedia = async (
   delete mediaDB[ideaId];
 };
 
-export const deleteIdeaImage = async (
+const deleteIdeaImage = async (
   id: string,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<void> => {
@@ -205,7 +204,7 @@ export const putIdea = async (
   return idea;
 };
 
-export const putIdeaImage = async (
+const putIdeaImage = async (
   data: Partial<IdeaImage>,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<void> => {
@@ -222,7 +221,7 @@ export const getIdeaImages = async (
 };
 
 /** add image and link (from media) to ideas */
-export const getItemImages = async (
+const getItemImages = async (
   ideas: Idea[] | Hierarchy[],
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<Idea[] | Hierarchy[]> => {
@@ -250,12 +249,7 @@ export const getItemImages = async (
   return ideas;
 };
 
-export const itemImageChanged = (id: string, image: string | null): boolean => {
-  const dbItem = imageDB.find((db) => db.id === id);
-  return !!((dbItem && dbItem.image !== image) || (!dbItem && image));
-};
-
-export const addIdeaImage = (
+const addIdeaImage = (
   id: string,
   image: string | null,
   imageTimestamp: string | null = null
@@ -285,24 +279,6 @@ export const getIdeaListParameter = (
   return queryParameter;
 };
 
-export const registerGetIdea = (
-  id: string,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Idea> => {
-  return cashService.registerSimplifiedGet<Idea>(
-    `/${EndpointType.IDEA}/${id}/`,
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (idea: Idea) => {
-      return (await getIdeaImages([idea], authHeaderType))[0];
-    }
-  );
-};
-
 export const registerGetIdeasForTask = (
   taskId: string,
   orderType: string | null = null,
@@ -321,47 +297,6 @@ export const registerGetIdeasForTask = (
     async (ideas: Idea[]) => {
       return await getIdeaImages(ideas, authHeaderType);
     }
-  );
-};
-
-export const deregisterGetIdeasForTask = (
-  taskId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.TASK}/${taskId}/${EndpointType.IDEAS}/`,
-    callback
-  );
-};
-
-export const registerGetIdeasForTopic = (
-  topicId: string,
-  orderType: string | null = null,
-  refId: string | null = null,
-  callback: (result: any) => void,
-  authHeaderType = EndpointAuthorisationType.MODERATOR,
-  maxDelaySeconds = 60 * 5
-): cashService.SimplifiedCashEntry<Idea[]> => {
-  const queryParameter = getQueryParameter(orderType, refId);
-  return cashService.registerSimplifiedGet<Idea[]>(
-    `/${EndpointType.TOPIC}/${topicId}/${EndpointType.IDEAS}/${queryParameter}`,
-    callback,
-    [],
-    authHeaderType,
-    maxDelaySeconds,
-    async (ideas: Idea[]) => {
-      return await getIdeaImages(ideas, authHeaderType);
-    }
-  );
-};
-
-export const deregisterGetIdeasForTopic = (
-  topicId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.TOPIC}/${topicId}/${EndpointType.IDEAS}/`,
-    callback
   );
 };
 
@@ -394,7 +329,7 @@ export const getSortOrderOptions = (tasks: Task[]): SortOrderOption[] => {
   return ideaSortOrderOptions;
 };
 
-export const convertToOrderGroups = (
+const convertToOrderGroups = (
   ideas: Idea[],
   actualOrderGroupList: OrderGroupList = {},
   filter: (idea) => boolean = () => {
@@ -471,16 +406,4 @@ export const filterIdeas = (
     ideaList = ideaList.filter((item) => stateFilter.includes(item.state));
   }
   return ideaList;
-};
-
-export const clone = async (
-  id: string,
-  authHeaderType = EndpointAuthorisationType.MODERATOR
-): Promise<Idea> => {
-  return apiExecutePostHandled<Idea>(
-    `/${EndpointType.IDEA}/${id}/clone`,
-    null,
-    null,
-    authHeaderType
-  );
 };

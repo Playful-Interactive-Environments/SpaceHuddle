@@ -11,7 +11,8 @@
         v-model="showDialog"
         :before-close="handleClose"
         :key="componentLoadIndex"
-        width="calc(var(--app-width) * 0.8)"
+        width="calc(var(--app-width) * 0.9)"
+        class="task-settings-dialog"
       >
         <template #header>
           <div v-if="isEditStep">
@@ -170,12 +171,12 @@
             </template>
             <table class="input-table">
               <colgroup>
-                <col v-if="topics && topics.length > 1" style="width: 8rem" />
+                <col v-if="topics && topics.length > 1" style="width: 12rem" />
                 <col />
+                <col style="width: 13rem" />
+                <col style="width: 14rem" />
                 <col style="width: 12rem" />
-                <col style="width: 12rem" />
-                <col style="width: 10rem" />
-                <col />
+                <col style="width: 2.5rem" />
               </colgroup>
               <thead>
                 <tr>
@@ -268,6 +269,8 @@
                       v-model="input.filter"
                       class="select--fullwidth"
                       multiple
+                      collapse-tags
+                      collapse-tags-tooltip
                     >
                       <el-option
                         v-for="state in IdeaStateKeys"
@@ -304,16 +307,15 @@
                       </el-option>
                     </el-select>
                   </td>
-                  <td style="display: inline-flex; align-items: center">
-                    <el-switch
-                      v-model="input.hasMaxCount"
-                      style="padding-right: 0.5rem"
-                    />
-                    <el-input-number
-                      :disabled="!input.hasMaxCount"
-                      v-model="input.maxCountInput"
-                      :min="1"
-                    />
+                  <td>
+                    <div class="max-count">
+                      <el-switch v-model="input.hasMaxCount" />
+                      <el-input-number
+                        :disabled="!input.hasMaxCount"
+                        v-model="input.maxCountInput"
+                        :min="1"
+                      />
+                    </div>
                   </td>
                   <td
                     v-on:click="deleteInput(input)"
@@ -462,7 +464,7 @@
                   />
                   {{
                     $t(
-                      `module.${TaskType[component.value.taskType]}.${
+                      `module.${TaskType[component.value.taskType!]}.${
                         component.value.moduleName
                       }.description.title`
                     )
@@ -744,12 +746,12 @@ enum InputOption {
   },
   emits: ['taskUpdated', 'showTimerSettings', 'update:showModal'],
 })
-export default class TaskSettings extends Vue {
+class TaskSettings extends Vue {
   //#region Props
   @Prop({ default: false }) showModal!: boolean;
   @Prop({}) topicId!: string;
   @Prop({}) taskId!: string;
-  @Prop({ default: [] }) taskTypes!: (keyof typeof TaskType)[];
+  @Prop({ default: [] }) taskTypes!: string[];
   //#endregion Props
 
   //#region Variables
@@ -1419,7 +1421,7 @@ export default class TaskSettings extends Vue {
   validateModuleSelection(
     rule: ValidationRules,
     value: string,
-    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
     callback: any
   ): boolean {
     if (this.moduleSelectionMain.length > 0) {
@@ -1790,7 +1792,6 @@ export default class TaskSettings extends Vue {
             { count: result.count }
           ),
           type: 'success',
-          center: true,
           showClose: true,
         });
       },
@@ -1893,24 +1894,49 @@ export default class TaskSettings extends Vue {
   }
   //#endregion Save
 }
+
+export default TaskSettings;
 </script>
 
+<style lang="scss">
+// the module settings (input table, module selection) need more space than the global
+// dialog maximum of 60rem
+.el-dialog.task-settings-dialog {
+  max-width: 80rem;
+}
+</style>
+
 <style lang="scss" scoped>
-.el-collapse-item::v-deep(.el-collapse-item__content) {
+.el-collapse-item:deep(.el-collapse-item__content) {
   padding-bottom: 0;
 }
 
+// fixed column widths: otherwise the selected filter tags make the filter column as wide as
+// the whole row and source and order get only a few pixels
 .input-table {
   width: 100%;
+  min-width: 48rem;
+  table-layout: fixed;
 
   td,
   th {
     padding: 0.5rem;
   }
+
+  .max-count {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .el-input-number {
+      flex: 1;
+      min-width: 0;
+    }
+  }
 }
 
 .el-scrollbar {
-  max-width: calc(var(--app-width) * 0.8);
+  max-width: calc(var(--app-width) * 0.9);
 }
 
 .moderator-data {
@@ -1951,14 +1977,14 @@ export default class TaskSettings extends Vue {
   margin-bottom: 1rem;
 }
 
-.search.el-input::v-deep(.el-input__inner) {
+.search.el-input:deep(.el-input__inner) {
   font-size: var(--font-size-small);
   font-style: italic;
   color: var(--color-gray-dark);
   border-color: var(--color-gray);
 }
 
-.search.el-input::v-deep(.el-input__suffix) {
+.search.el-input:deep(.el-input__suffix) {
   color: var(--color-gray-dark);
 }
 
@@ -1970,7 +1996,7 @@ export default class TaskSettings extends Vue {
   width: 100%;
 }
 
-.add::v-deep(.el-card__body) {
+.add:deep(.el-card__body) {
   min-height: unset;
   padding: 0.5rem;
 }
@@ -2010,7 +2036,7 @@ export default class TaskSettings extends Vue {
   margin-bottom: 0;
 }
 
-.el-collapse::v-deep(.el-collapse-item__header) {
+.el-collapse:deep(.el-collapse-item__header) {
   padding-left: 0;
 }
 

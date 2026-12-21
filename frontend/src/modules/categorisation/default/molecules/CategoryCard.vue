@@ -163,7 +163,7 @@ import draggable from 'vuedraggable';
   emits: ['categoryChanged', 'categoryDeleted', 'update:ideas'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class CategoryCard extends Vue {
+class CategoryCard extends Vue {
   @Prop() category!: Category;
   @Prop({ default: [] }) ideas!: Idea[];
   @Prop({ default: true }) isEditable!: boolean;
@@ -257,7 +257,6 @@ export default class CategoryCard extends Vue {
     }
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(): Promise<void> {
     await categorisationService.addIdeasToCategory(
       this.category.id,
@@ -265,6 +264,8 @@ export default class CategoryCard extends Vue {
     );
   }
 }
+
+export default CategoryCard;
 </script>
 
 <style lang="scss" scoped>

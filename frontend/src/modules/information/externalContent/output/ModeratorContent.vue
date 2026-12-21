@@ -5,7 +5,7 @@
       title="ExternalSource"
       width="100%"
       height="100%"
-      :src="cachedBlobUrl"
+      :src="cachedBlobUrl ?? undefined"
     >
     </iframe>
   </div>
@@ -34,13 +34,12 @@ import * as taskService from '@/services/task-service';
     draggable,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   task!: Task;
   sourceLink = '';
   private currentBlobUrl: string | null = null;
-  private cachedBlobUrl: string | null = null;
+  cachedBlobUrl: string | null = null;
 
   deregisterAll(): void {
     cashService.deregisterAllGet(this.updateTask);
@@ -120,6 +119,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     );
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped>

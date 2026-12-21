@@ -90,7 +90,7 @@ const DEFAULT_DISPLAY_COUNT = 5;
 @Options({
   components: {},
 })
-export default class Highscore extends Vue {
+class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -188,6 +188,8 @@ export default class Highscore extends Vue {
     return level ? level.name : '';
   }
 }
+
+export default Highscore;
 </script>
 
 <style lang="scss" scoped>

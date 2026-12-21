@@ -1,76 +1,92 @@
 <template>
-  <IdeaFilter :taskId="taskId" v-model="filter" @change="refreshInput(true)" />
-  <div ref="data" class="media">
-    <div class="media-left no-category" ref="noCategoryColumn">
-      <el-scrollbar
-        native
-        :height="`calc(var(--app-height) - ${topNoCategoryColumn}px - 1rem)`"
-      >
-        <el-collapse
-          v-model="openTabs"
-          :style="{
-            height: `calc(var(--app-height) - ${topNoCategoryColumn}px - 1rem)`,
-          }"
+  <IdeaFilter :taskId="taskId" v-model="filter" @change="applyFilter" />
+  <DragUndo
+    :can-undo="undoStack.length > 0"
+    :last-moved="lastMovedInfo"
+    @undo="undo"
+    @showLastMoved="showLastMoved"
+  />
+  <el-splitter
+    ref="noCategoryColumn"
+    class="categorisation-splitter idea-splitter"
+    :class="{ 'is-dragging': isDraggingIdea }"
+    @resize-start="splitterDragStart"
+    @resize-end="splitterResized"
+    :style="{
+      height: `calc(var(--app-height) - ${topNoCategoryColumn}px - 1rem)`,
+    }"
+  >
+    <el-splitter-panel
+      v-model:size="noCategorySize"
+      min="200px"
+      max="50%"
+      class="no-category"
+    >
+      <el-collapse v-model="openTabs" class="fill-collapse">
+        <el-collapse-item
+          v-for="(item, key) in orderGroupContentSelection"
+          :key="key"
+          :name="key"
         >
-          <el-collapse-item
-            v-for="(item, key) in orderGroupContentSelection"
-            :key="key"
-            :name="key"
-          >
-            <template #title>
-              <CollapseTitle :text="key" :avatar="item.avatar">
-                <span
-                  role="button"
-                  class="awesome-icon"
-                  v-if="item.ideas.length > item.displayCount"
-                  v-on:click="item.displayCount = 1000"
-                >
-                  <font-awesome-icon icon="ellipsis-h" />
-                </span>
-              </CollapseTitle>
-            </template>
-            <div class="layout__columns uncategorizedDragArea">
-              <draggable
-                class="uncategorizedDragArea"
-                :id="item.category ? item.category.id : null"
-                v-model="item.ideas"
-                handle=".drag-item"
-                item-key="id"
-                group="idea"
-                @end="dragDone"
+          <template #title>
+            <CollapseTitle :text="key" :avatar="item.avatar">
+              <span
+                role="button"
+                class="awesome-icon"
+                v-if="item.ideas.length > item.displayCount"
+                v-on:click="item.displayCount = 1000"
               >
-                <template v-slot:item="{ element, index }">
-                  <IdeaCard
-                    :key="element.id"
-                    v-if="index < item.displayCount"
-                    :id="element.id"
-                    :idea="element"
-                    :is-selectable="false"
-                    :is-editable="true"
-                    :isDraggable="true"
-                    v-model:collapseIdeas="filter.collapseIdeas"
-                    class="drag-item"
-                    @ideaDeleted="refreshInAndOutput"
-                  />
-                </template>
-                <template v-slot:footer>
-                  <AddItem
-                    v-if="item.ideas.length > item.displayCount"
-                    :text="
-                      $t('module.selection.default.moderatorContent.displayAll')
-                    "
-                    :isColumn="false"
-                    v-on:click="item.displayCount = 1000"
-                    class="showMore"
-                  />
-                </template>
-              </draggable>
-            </div>
-          </el-collapse-item>
-        </el-collapse>
-      </el-scrollbar>
-    </div>
-    <div class="media-content">
+                <font-awesome-icon icon="ellipsis-h" />
+              </span>
+            </CollapseTitle>
+          </template>
+          <div class="drag-area">
+            <draggable
+              class="layout__columns drag-area-list drag-list"
+              v-model="item.ideas"
+              handle=".drag-item"
+              item-key="id"
+              group="idea"
+              ghost-class="drag-ghost"
+              @start="dragStart"
+              @end="dragDone"
+            >
+              <template v-slot:item="{ element, index }">
+                <IdeaCard
+                  :key="element.id"
+                  v-if="index < item.displayCount"
+                  :id="element.id"
+                  :idea="element"
+                  :is-selectable="false"
+                  :is-editable="true"
+                  :isDraggable="true"
+                  v-model:collapseIdeas="filter.collapseIdeas"
+                  class="drag-item"
+                  :class="{ 'last-moved-idea': element.id === lastMovedIdeaId }"
+                  @ideaDeleted="refreshInAndOutput"
+                />
+              </template>
+              <template v-slot:footer>
+                <AddItem
+                  v-if="item.ideas.length > item.displayCount"
+                  :text="
+                    $t('module.selection.default.moderatorContent.displayAll')
+                  "
+                  :isColumn="false"
+                  v-on:click="item.displayCount = 1000"
+                  class="showMore"
+                />
+              </template>
+            </draggable>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
+    </el-splitter-panel>
+    <el-splitter-panel
+      v-model:size="categoriesSize"
+      min="200px"
+      class="categories"
+    >
       <div class="scroll-x">
         <draggable
           class="columns is-mobile drag-header"
@@ -100,9 +116,9 @@
             </div>
           </template>
         </draggable>
-        <div class="columns is-mobile" ref="categoryColumns">
+        <div class="columns is-mobile category-columns">
           <draggable
-            class="column group-items"
+            class="column group-items drag-list"
             v-for="orderGroup in orderGroupContentCardValues"
             :key="orderGroup.id"
             :id="orderGroup.category ? orderGroup.category.id : null"
@@ -110,10 +126,9 @@
             handle=".drag-item"
             item-key="id"
             group="idea"
+            ghost-class="drag-ghost"
+            @start="dragStart"
             @end="dragDone"
-            :style="{
-              height: `calc(var(--app-height) - ${topCategoryColumns}px - 1rem)`,
-            }"
           >
             <template v-slot:header>
               <AddItem
@@ -136,6 +151,7 @@
                 :isDraggable="true"
                 v-model:collapseIdeas="filter.collapseIdeas"
                 class="drag-item el-main"
+                :class="{ 'last-moved-idea': element.id === lastMovedIdeaId }"
                 :style="{
                   'border-color': getCategoryColor(orderGroup.category),
                 }"
@@ -145,8 +161,8 @@
           </draggable>
         </div>
       </div>
-    </div>
-  </div>
+    </el-splitter-panel>
+  </el-splitter>
 
   <CategorySettings
     v-if="task"
@@ -191,13 +207,28 @@ import {
   FilterData,
 } from '@/components/moderator/molecules/IdeaFilterBase.vue';
 import IdeaFilter from '@/components/moderator/molecules/IdeaFilter.vue';
+import DragUndo, {
+  LastMovedInfo,
+} from '@/components/moderator/molecules/DragUndo.vue';
 import * as cashService from '@/services/cash-service';
 import { View } from '@/types/api/View';
 import * as ideaService from '@/services/idea-service';
+import {
+  limitFirstPanel,
+  sizeForPanel,
+  firstPanelMax,
+  neededColumnRowWidth,
+  setSplitterPanelMax,
+  splitLayoutKey,
+} from '@/utils/splitterLimits';
+
+// one column of idea cards (10rem) plus padding
+const MIN_PANEL_WIDTH = 200;
 
 @Options({
   components: {
     IdeaFilter,
+    DragUndo,
     IdeaCard,
     AddItem,
     CategorySettings,
@@ -208,7 +239,7 @@ import * as ideaService from '@/services/idea-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   getCategoryColor = getCategoryColor;
   @Prop() readonly taskId!: string;
   showCategorySettings = false;
@@ -227,6 +258,19 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   orderGroupContentSelection: OrderGroupList = {};
   openTabs: string[] = [];
   isDragging = false;
+
+  // drag and drop: undo steps (the ideas of the changed categories before each move) and the
+  // idea moved last
+  isDraggingIdea = false;
+  dragSnapshot: { [categoryId: string]: string[] } = {};
+  undoStack: {
+    ideaId: string;
+    fromId: string;
+    toId: string;
+    before: { [categoryId: string]: string[] };
+  }[] = [];
+  lastMovedIdeaId: string | null = null;
+  lastMovedInfo: LastMovedInfo | null = null;
 
   filter: FilterData = { ...defaultFilterData };
 
@@ -395,6 +439,15 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     if (this.outputCash) this.outputCash.refreshData();
   }
 
+  /**
+   * The filter (state, text, order) is applied locally in updateIdeas. Reloading the ideas is not enough:
+   * the cache only informs about changed data, so an unchanged idea list would keep the old filter.
+   */
+  applyFilter(): void {
+    this.reloadTabState = true;
+    this.updateIdeas();
+  }
+
   refreshInput(reloadTabState = false): void {
     this.reloadTabState = reloadTabState;
     if (this.inputCash) this.inputCash.refreshData();
@@ -507,7 +560,20 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   }
 
   topNoCategoryColumn = 80;
-  topCategoryColumns = 160;
+
+  // sizes of the splitter panels without category | categories, limited by updateSplitSizes
+  noCategorySize: number | string = '25%';
+  categoriesSize: number | string | undefined = undefined;
+  // width the moderator wants for the ideas without category (px, or ratio at the start): the
+  // panel gets it as far as the limits allow
+  // while the bar is dragged Element Plus alone moves it (fixed min / max), the content limits
+  // are applied on release: correcting it during the drag made the bar lag behind the mouse
+  splitterDragging = false;
+  // layout the content limits were last calculated for (splitLayoutKey)
+  splitLayoutKey = '';
+  noCategoryDesiredSize = 0.25;
+  splitObserver: ResizeObserver | null = null;
+  splitFrame = 0;
 
   async mounted(): Promise<void> {
     this.orderGroupContentCards[this.addCategoryKey] = this.addCategory;
@@ -516,22 +582,101 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.eventBus.on(EventType.CHANGE_SETTINGS, async (taskId) => {
       this.refreshInput();
     });
+    this.observeSplitter();
   }
 
   updated(): void {
     this.loadTopPositions();
+    this.scheduleSplitSizes();
+  }
+
+  get splitterPanels(): HTMLElement[] {
+    const splitter = this.$refs.noCategoryColumn as
+      { $el?: HTMLElement } | undefined;
+    if (!splitter?.$el) return [];
+    return Array.from(
+      splitter.$el.querySelectorAll<HTMLElement>(':scope > .el-splitter-panel')
+    );
+  }
+
+  /** recalculate the limits when the splitter, the ideas or the categories change their size */
+  observeSplitter(): void {
+    const panels = this.splitterPanels;
+    if (panels.length < 2) return;
+    this.splitObserver = new ResizeObserver(() => this.scheduleSplitSizes());
+    this.splitObserver.observe(panels[0].parentElement as HTMLElement);
+    const collapse = panels[0].querySelector('.el-collapse');
+    if (collapse) this.splitObserver.observe(collapse);
+    const header = panels[1].querySelector('.drag-header');
+    if (header) this.splitObserver.observe(header);
+    this.scheduleSplitSizes();
+  }
+
+  splitterDragStart(): void {
+    this.splitterDragging = true;
+    // the bar can only be dragged as far as the panel may stay
+    const panels = this.splitterPanels;
+    if (panels.length < 2) return;
+    setSplitterPanelMax(this.$refs.noCategoryColumn, 0, this.splitMax(panels));
+  }
+
+  splitterResized(index: number, sizes: number[]): void {
+    this.splitterDragging = false;
+    if (sizes.length > 0) this.noCategoryDesiredSize = sizes[0];
+    // the dragged size stays: the limits are calculated again only when the layout changes
+    const panels = this.splitterPanels;
+    if (panels.length >= 2) this.splitLayoutKey = splitLayoutKey(panels);
+  }
+
+  scheduleSplitSizes(): void {
+    if (this.splitFrame) return;
+    this.splitFrame = requestAnimationFrame(() => {
+      this.splitFrame = 0;
+      this.updateSplitSizes();
+    });
+  }
+
+  /**
+   * ideas without category: at least one column, at most half of the width and only so wide
+   * that all categories stay visible (also wider than these ideas need, if there is room)
+   */
+  splitMax(panels: HTMLElement[]): number {
+    const total = panels[0].offsetWidth + panels[1].offsetWidth;
+    const scrollX = panels[1].querySelector<HTMLElement>('.scroll-x');
+    const header = panels[1].querySelector<HTMLElement>('.drag-header');
+    const categoriesWidth =
+      scrollX && header ? neededColumnRowWidth(scrollX, header) : 0;
+    return firstPanelMax(total, 0, categoriesWidth, MIN_PANEL_WIDTH);
+  }
+
+  updateSplitSizes(): void {
+    if (this.splitterDragging) return;
+    const panels = this.splitterPanels;
+    if (panels.length < 2) return;
+    const key = splitLayoutKey(panels);
+    if (key === this.splitLayoutKey) return;
+    this.splitLayoutKey = key;
+    const max = this.splitMax(panels);
+    setSplitterPanelMax(this.$refs.noCategoryColumn, 0, max);
+    const sizes = limitFirstPanel(
+      panels[0],
+      panels[1],
+      this.noCategoryDesiredSize,
+      MIN_PANEL_WIDTH,
+      max
+    );
+    if (sizes) {
+      this.noCategorySize = sizeForPanel(this.noCategorySize, sizes.first);
+      this.categoriesSize = sizeForPanel(this.categoriesSize, sizes.second);
+    }
   }
 
   loadTopPositions(): void {
-    if (this.$refs.noCategoryColumn) {
-      this.topNoCategoryColumn = (
-        this.$refs.noCategoryColumn as HTMLElement
-      ).getBoundingClientRect().top;
-    }
-    if (this.$refs.categoryColumns) {
-      this.topCategoryColumns = (
-        this.$refs.categoryColumns as HTMLElement
-      ).getBoundingClientRect().top;
+    // the splitter is a component: its element is $el
+    const splitter = this.$refs.noCategoryColumn as
+      { $el?: HTMLElement } | undefined;
+    if (splitter?.$el) {
+      this.topNoCategoryColumn = splitter.$el.getBoundingClientRect().top;
     }
   }
 
@@ -545,6 +690,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
 
   unmounted(): void {
     this.deregisterAll();
+    this.splitObserver?.disconnect();
+    if (this.splitFrame) cancelAnimationFrame(this.splitFrame);
   }
 
   openCategorySettings(): void {
@@ -558,8 +705,78 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     });
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
+  dragStart(): void {
+    this.isDraggingIdea = true;
+    const snapshot: { [categoryId: string]: string[] } = {};
+    for (const category of this.categories) {
+      const content = this.orderGroupContentCards[category.id];
+      if (content) snapshot[category.id] = content.ideas.map((idea) => idea.id);
+    }
+    this.dragSnapshot = snapshot;
+  }
+
+  /** remember the move for undo (not for the column that creates a new category) */
+  addUndoStep(event: any): void {
+    const fromId: string = event.from.id || '';
+    const toId: string = event.to.id || '';
+    if (toId === this.addCategoryKey) return;
+    if (event.from === event.to && event.oldIndex === event.newIndex) return;
+    if (!fromId && !toId) return;
+    const before: { [categoryId: string]: string[] } = {};
+    for (const id of [fromId, toId]) {
+      if (id && this.dragSnapshot[id]) before[id] = this.dragSnapshot[id];
+    }
+    this.undoStack.push({ ideaId: event.item.id, fromId, toId, before });
+    this.markLastMoved(event.item.id, toId);
+  }
+
+  /** put the idea moved last back where it was */
+  async undo(): Promise<void> {
+    const step = this.undoStack.pop();
+    if (!step) return;
+    if (step.toId && step.toId !== step.fromId) {
+      await categorisationService.removeIdeasFromCategory(step.toId, [
+        step.ideaId,
+      ]);
+    }
+    if (step.fromId && step.before[step.fromId]) {
+      await categorisationService.addIdeasToCategory(
+        step.fromId,
+        step.before[step.fromId]
+      );
+    }
+    this.markLastMoved(step.ideaId, step.fromId);
+    this.refreshInAndOutput();
+  }
+
+  markLastMoved(ideaId: string, categoryId: string): void {
+    this.lastMovedIdeaId = ideaId;
+    const idea = this.inputIdeas.find((item) => item.id === ideaId);
+    const text = idea ? idea.keywords || idea.description || '' : '';
+    const category = this.categories.find((item) => item.id === categoryId);
+    this.lastMovedInfo = {
+      idea: text.length > 60 ? `${text.slice(0, 60)}…` : text,
+      target: category
+        ? category.keywords
+        : (this as any).$t(
+            'module.categorisation.default.moderatorContent.undefined'
+          ),
+    };
+    // the lists are reloaded after the move: show the idea when it is rendered at its place
+    setTimeout(() => this.showLastMoved(), 600);
+  }
+
+  showLastMoved(): void {
+    if (!this.lastMovedIdeaId) return;
+    const card = (this.$el.parentElement ?? document).querySelector(
+      `[id="${this.lastMovedIdeaId}"]`
+    );
+    card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   async dragDone(event: any): Promise<void> {
+    this.isDraggingIdea = false;
+    this.addUndoStep(event);
     this.isDragging = true;
     await this.addToHistory(event);
     if (event.to.id) {
@@ -640,6 +857,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     }
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
@@ -647,50 +866,92 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   min-height: unset;
 }
 
-.add--column.add::v-deep(.el-card__body) {
+.add--column.add:deep(.el-card__body) {
   min-height: unset;
   padding: 5px 14px;
 }
 
-.no-category {
-  max-width: 20%;
-  min-width: 10rem;
-  padding-right: 1rem;
-  border-right: 2px var(--color-primary) solid;
+// without category | categories: the splitter panels scroll themselves (only when needed);
+// the collapse, its items and the drag areas fill the panel height so that ideas can be
+// dropped everywhere
+// the panels are fragments (panel and bar): scoped classes need :deep
+.categorisation-splitter {
+  min-height: 15rem;
 
-  .el-collapse {
-    display: flex;
-    flex-direction: column;
-
-    .el-collapse-item {
-      flex-grow: 1;
-    }
-
-    .el-collapse-item::v-deep(.el-collapse-item__wrap) {
-      height: calc(100% - 3rem);
-    }
-
-    .el-collapse-item::v-deep(.el-collapse-item__content) {
-      padding-bottom: 1rem;
-      height: 100%;
-    }
+  :deep(.no-category) {
+    padding-right: 1rem;
   }
 
-  .uncategorizedDragArea {
-    height: 100%;
+  // the category columns get the height of the panel and scroll vertically on their own
+  :deep(.categories) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+.fill-collapse {
+  display: flex;
+  flex-direction: column;
+  // 2px less: the borders of collapse and items would otherwise always make the panel
+  // scroll by a fraction of a pixel
+  min-height: calc(100% - 2px);
+  // the global collapse margin would always make the panel scroll
+  margin-bottom: 0;
+
+  // a long group title must not make the narrow panel scroll horizontally
+  :deep(.el-collapse-item__title) {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .el-collapse-item {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .el-collapse-item:deep(.el-collapse-item__wrap),
+  .el-collapse-item:deep(.el-collapse-item__content) {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .el-collapse-item:deep(.el-collapse-item__content) {
+    padding-bottom: 1rem;
+  }
+
+  .drag-area {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .drag-area-list {
+    flex: 1 0 auto;
   }
 }
 
 .scroll-x {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-color: var(--color-primary) var(--color-gray);
   scrollbar-width: thin;
   padding: 1rem 1rem 0 1rem;
-  margin: 0 -1rem;
 
   .columns:last-child {
     margin-bottom: 0;
   }
+}
+
+.category-columns {
+  flex: 1;
+  min-height: 0;
 }
 
 .group-items {
@@ -701,7 +962,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   padding: 0 0.75rem;
 }
 
-.drag-header::v-deep(.column) {
+.drag-header:deep(.column) {
   .el-card,
   .item {
     height: 100%;
@@ -713,11 +974,11 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   min-width: 10rem;
 }
 
-.column::v-deep(.el-card) {
+.column:deep(.el-card) {
   height: unset;
 }
 
-.column::v-deep(.item) {
+.column:deep(.item) {
   height: unset;
 }
 
@@ -739,7 +1000,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   cursor: pointer;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 14px;
 }
 </style>

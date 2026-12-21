@@ -32,7 +32,7 @@ import { createPdf, PDFOptions } from '@/utils/html2pdf';
 // adaption of vue3-html2pdf due to critical import errors
 // https://github.com/raiblaze/vue3-html2pdf/blob/main/src/vue3-html2pdf.vue
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PDFConverter extends Vue {
+class PDFConverter extends Vue {
   @Prop({ default: true }) enableDownload!: boolean;
   @Prop({ default: false }) previewModal!: boolean;
   @Prop() paginateElementsByHeight!: number;
@@ -149,6 +149,8 @@ export default class PDFConverter extends Vue {
     this.pdfFile = null;
   }
 }
+
+export default PDFConverter;
 </script>
 
 <style lang="scss" scoped>

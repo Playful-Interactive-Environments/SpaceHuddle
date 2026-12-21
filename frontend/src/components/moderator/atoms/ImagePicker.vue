@@ -66,7 +66,7 @@ import MediaViewer from '@/components/moderator/molecules/MediaViewer.vue';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ImagePicker extends Vue {
+class ImagePicker extends Vue {
   @Prop({ default: null }) image!: string | null;
   @Prop({ default: null }) link!: string | null;
   @Prop({ default: true }) useEditOverlay!: boolean;
@@ -160,6 +160,8 @@ export default class ImagePicker extends Vue {
     }
   }
 }
+
+export default ImagePicker;
 </script>
 
 <style lang="scss" scoped>

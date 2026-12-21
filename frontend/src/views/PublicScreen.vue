@@ -215,8 +215,7 @@ import * as themeColors from '@/utils/themeColors';
     PublicScreenComponent: getEmptyComponent(),
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly sessionId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -373,6 +372,8 @@ export default class PublicScreen extends Vue {
     }
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -409,7 +410,7 @@ h3 {
   flex-grow: unset;
 }
 
-.module-info::v-deep(h3) {
+.module-info:deep(h3) {
   font-size: 1.5rem;
 }
 
@@ -456,7 +457,8 @@ h3 {
       background: var(--color-dark-contrast);
       background-image: var(--public-screen-sky);
       background-size: cover;
-      mask-image: radial-gradient(
+      mask-image:
+        radial-gradient(
           circle farthest-corner at 100% 100%,
           transparent 69%,
           white 70%
@@ -467,10 +469,14 @@ h3 {
           white 70%
         ),
         linear-gradient(white, white);
-      mask-size: var(--corner-radius) var(--corner-radius),
+      mask-size:
+        var(--corner-radius) var(--corner-radius),
         var(--corner-radius) var(--corner-radius),
         100% calc(100% - var(--corner-radius) + 1px);
-      mask-position: bottom left, bottom right, top left;
+      mask-position:
+        bottom left,
+        bottom right,
+        top left;
       mask-repeat: no-repeat;
       padding: 0 1rem calc(1rem + var(--corner-radius)) 1rem;
     }
@@ -479,7 +485,7 @@ h3 {
       overflow: unset;
     }
 
-    .media::v-deep(.logo) {
+    .media:deep(.logo) {
       padding: 0;
     }
   }
@@ -508,12 +514,12 @@ h3 {
     scrollbar-width: thin;
     margin: 0;
 
-    .el-scrollbar::v-deep(.el-scrollbar__wrap) {
+    .el-scrollbar:deep(.el-scrollbar__wrap) {
       padding: 0 var(--side-padding);
       scroll-behavior: smooth;
     }
 
-    .el-scrollbar::v-deep(.el-scrollbar__view) {
+    .el-scrollbar:deep(.el-scrollbar__view) {
       padding-top: 2rem;
     }
   }
@@ -617,7 +623,7 @@ h3 {
     left: 0;
     padding: 0 1rem;
 
-    .public-header::v-deep(.media-content) {
+    .public-header:deep(.media-content) {
       text-align: right;
       margin-right: 2rem;
     }
@@ -667,7 +673,7 @@ h3 {
   max-width: calc(var(--app-width) - 2rem);
 }
 
-.module-content::v-deep(.el-scrollbar__view) {
+.module-content:deep(.el-scrollbar__view) {
   display: flex;
   flex-direction: column;
 }

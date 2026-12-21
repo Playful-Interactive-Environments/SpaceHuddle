@@ -262,6 +262,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import gameConfig from '@/modules/brainstorming/missionmap/data/gameConfig.json';
@@ -269,7 +270,7 @@ import gameConfigMoveIt from '@/modules/playing/moveit/data/gameConfig.json';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import * as themeColors from '@/utils/themeColors';
 import { Bar, Doughnut, Line } from 'vue-chartjs';
-import { ChartData, TooltipItem } from 'chart.js/dist/types';
+import type { ChartData, TooltipItem } from 'chart.js';
 import { Idea } from '@/types/api/Idea';
 import { Vote, VoteParameterResult } from '@/types/api/Vote';
 import {
@@ -320,7 +321,10 @@ interface LineChartData {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class MissionProgressChart extends Vue {
+class MissionProgressChart extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare gameConfig: typeof gameConfig;
+
   @Prop() readonly taskId!: string;
   @Prop({ default: MissionProgressParameter.influenceAreas })
   readonly missionProgressParameter!: MissionProgressParameter;
@@ -886,10 +890,12 @@ export default class MissionProgressChart extends Vue {
     return '#ffffff';
   }
 }
+
+export default MissionProgressChart;
 </script>
 
 <style lang="scss" scoped>
-.el-form-item::v-deep(.el-form-item__label) {
+.el-form-item:deep(.el-form-item__label) {
   color: var(--parameter-color);
 }
 
@@ -902,8 +908,8 @@ export default class MissionProgressChart extends Vue {
   --el-slider-disabled-color: var(--state-color);
 }
 
-.el-tabs::v-deep(.el-tabs__nav-next),
-.el-tabs::v-deep(.el-tabs__nav-prev) {
+.el-tabs:deep(.el-tabs__nav-next),
+.el-tabs:deep(.el-tabs__nav-prev) {
   line-height: unset;
 }
 
@@ -960,7 +966,7 @@ h2 {
   border: solid var(--color-dark-contrast) 3px;
 }
 
-.ideaCard::v-deep(.card__image__icon) {
+.ideaCard:deep(.card__image__icon) {
   font-size: 1.5rem;
 }
 

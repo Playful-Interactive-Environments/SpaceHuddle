@@ -116,13 +116,6 @@
                   :style="{ color: getColorOfAxis(element) }"
                 />
               </template>
-              <template>
-                <font-awesome-icon
-                  class="axisIcon"
-                  :icon="getIconOfAxis(item)"
-                  :style="{ color: getColorOfAxis(item) }"
-                />
-              </template>
               <template
                 #item-content="{
                   element,
@@ -217,7 +210,6 @@
                   :task-id="element.taskData.taskId"
                   :has-correct="isQuizOrTalk(element)"
                   :chart-data="element.questions"
-                  :color-theme="colorTheme"
                   :color-correct="'var(--color-brainstorming)'"
                   :color-incorrect="'var(--color-evaluating)'"
                   :selected-participant-ids="selectedParticipantIds"
@@ -487,7 +479,10 @@ interface RadarData {
     ParticipantSelection,
   },
 })
-export default class Analytics extends Vue {
+class Analytics extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare TaskType: typeof TaskType;
+
   @Prop() readonly taskId!: string;
   @Prop() readonly task!: Task;
   @Prop() readonly topics!: Topic[];
@@ -969,7 +964,7 @@ export default class Analytics extends Vue {
   updateVotes(id: string, task: Task, votes: VoteResult[]): void {
     this.votes = votes;
     const newSteps = this.processVotes();
-    newSteps && this.updateIterationSteps(id, task, newSteps);
+    if (newSteps) this.updateIterationSteps(id, task, newSteps);
   }
 
   processVotes(): TaskParticipantIterationStep[] {
@@ -1316,44 +1311,47 @@ export default class Analytics extends Vue {
     return this.steps
       .map((step) => {
         const { taskData } = step;
-        const axisValues = this.wantedValues.reduce((acc, value) => {
-          if (
-            ((taskData.taskType as string) === 'BRAINSTORMING' &&
-              value === 'stars') ||
-            ((taskData.taskType as string) !== 'BRAINSTORMING' &&
-              value === 'ideas')
-          ) {
-            return acc;
-          }
-
-          const maxValue = step.steps.reduce((max, subStep) => {
-            const sources = [
-              subStep,
-              subStep.parameter,
-              subStep.parameter?.gameplayResult,
-              subStep.parameter?.drive,
-              subStep.parameter?.game,
-            ];
-            for (const source of sources) {
-              if (source && value in source) {
-                if (Array.isArray(source[value])) {
-                  return Math.max(max, source[value].length);
-                }
-                return Math.max(max, source[value]);
-              }
+        const axisValues = this.wantedValues.reduce(
+          (acc, value) => {
+            if (
+              ((taskData.taskType as string) === 'BRAINSTORMING' &&
+                value === 'stars') ||
+              ((taskData.taskType as string) !== 'BRAINSTORMING' &&
+                value === 'ideas')
+            ) {
+              return acc;
             }
-            return max;
-          }, 0);
 
-          if (maxValue) {
-            acc.push({
-              id: value,
-              range: value === 'stars' ? 3 : Math.ceil(maxValue),
-            });
-          }
+            const maxValue = step.steps.reduce((max, subStep) => {
+              const sources = [
+                subStep,
+                subStep.parameter,
+                subStep.parameter?.gameplayResult,
+                subStep.parameter?.drive,
+                subStep.parameter?.game,
+              ];
+              for (const source of sources) {
+                if (source && value in source) {
+                  if (Array.isArray(source[value])) {
+                    return Math.max(max, source[value].length);
+                  }
+                  return Math.max(max, source[value]);
+                }
+              }
+              return max;
+            }, 0);
 
-          return acc;
-        }, [] as { id: string; range: number }[]);
+            if (maxValue) {
+              acc.push({
+                id: value,
+                range: value === 'stars' ? 3 : Math.ceil(maxValue),
+              });
+            }
+
+            return acc;
+          },
+          [] as { id: string; range: number }[]
+        );
 
         const active = axisValues.length > 0;
 
@@ -1386,8 +1384,8 @@ export default class Analytics extends Vue {
           const axisValues = axis.axisValues.map((axisValue) => {
             if (!axisValue) return { id: '', value: null, ideas: null };
             const { id } = axisValue;
-            let value = null;
-            let ideas = null;
+            let value: number | null = null;
+            let ideas: Idea[] | null = null;
 
             if (moduleData?.bestStep) {
               const sources = [
@@ -1422,6 +1420,8 @@ export default class Analytics extends Vue {
     });
   }
 }
+
+export default Analytics;
 </script>
 
 <style lang="scss" scoped>
@@ -1508,7 +1508,7 @@ export default class Analytics extends Vue {
     }
   }
 
-  .el-collapse-item::v-deep(.el-collapse-item__content) {
+  .el-collapse-item:deep(.el-collapse-item__content) {
     line-height: unset;
   }
   hr {

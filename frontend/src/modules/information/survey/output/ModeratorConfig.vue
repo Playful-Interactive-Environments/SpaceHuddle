@@ -24,10 +24,7 @@ import CustomConfig from '@/modules/information/quiz/organisms/CustomConfig.vue'
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig
-  extends Vue
-  implements CustomParameter, CustomSync
-{
+class ModeratorConfig extends Vue implements CustomParameter, CustomSync {
   @Prop() readonly rulePropPath!: string;
   @Prop() readonly moduleId!: string;
   @Prop() readonly taskId!: string;
@@ -48,4 +45,6 @@ export default class ModeratorConfig
     return false;
   }
 }
+
+export default ModeratorConfig;
 </script>

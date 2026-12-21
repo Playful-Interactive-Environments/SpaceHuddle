@@ -22,37 +22,39 @@
           tag="tr"
           class="dependency-row"
         >
-          <td
-            v-for="element in row"
-            :id="element.id"
-            :key="element.id"
-            :rowspan="element.dependence.duration"
-            :style="{ '--rowspan': element.dependence.duration }"
-          >
-            <el-card
-              class="task-card"
-              :style="{
-                '--task-color': getColorOfType(element.taskType.toLowerCase()),
-              }"
+          <template #item="{ element }">
+            <td
+              :id="element.id"
+              :rowspan="element.dependence.duration"
+              :style="{ '--rowspan': element.dependence.duration }"
             >
-              <el-slider
-                vertical
-                :max="-1"
-                :min="-(element.dependence.duration + 1)"
-                show-stops
-                v-model="element.dependence.durationInvert"
-                :format-tooltip="(value) => -value"
-                :format-value-text="(value) => -value"
-                @change="durationChanged(element, $event)"
-              />
-              <div class="task-card-content">
-                <font-awesome-icon
-                  :icon="getIconOfType(element.taskType.toLowerCase())"
+              <el-card
+                class="task-card"
+                :style="{
+                  '--task-color': getColorOfType(
+                    element.taskType.toLowerCase()
+                  ),
+                }"
+              >
+                <el-slider
+                  vertical
+                  :max="-1"
+                  :min="-(element.dependence.duration + 1)"
+                  show-stops
+                  v-model="element.dependence.durationInvert"
+                  :format-tooltip="(value) => -value"
+                  :format-value-text="(value) => -value"
+                  @change="durationChanged(element)"
                 />
-                {{ element.name }}
-              </div>
-            </el-card>
-          </td>
+                <div class="task-card-content">
+                  <font-awesome-icon
+                    :icon="getIconOfType(element.taskType.toLowerCase())"
+                  />
+                  {{ element.name }}
+                </div>
+              </el-card>
+            </td>
+          </template>
         </draggable>
       </table>
     </div>
@@ -65,7 +67,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import * as taskService from '@/services/task-service';
 import * as cashService from '@/services/cash-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import { VueDraggableNext } from 'vue-draggable-next';
+import draggable from 'vuedraggable';
 import { convertToSaveVersion, Task } from '@/types/api/Task';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { getIconOfType, getColorOfType } from '@/types/enum/TaskCategory';
@@ -73,12 +75,12 @@ import { getIconOfType, getColorOfType } from '@/types/enum/TaskCategory';
 @Options({
   components: {
     FontAwesomeIcon,
-    draggable: VueDraggableNext,
+    draggable,
   },
   emits: [],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TopicDependencySettings extends Vue {
+class TopicDependencySettings extends Vue {
   @Prop({ default: false }) showModal!: boolean;
   @Prop({}) sessionId!: string;
   @Prop({}) topicId!: string;
@@ -156,6 +158,8 @@ export default class TopicDependencySettings extends Vue {
     this.updateTableTasks();
   }
 }
+
+export default TopicDependencySettings;
 </script>
 
 <style lang="scss" scoped>

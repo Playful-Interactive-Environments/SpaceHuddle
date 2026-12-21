@@ -46,8 +46,8 @@
               ? 'all'
               : 'none'
             : order[index] > moderatedIndex
-            ? 'all'
-            : 'none',
+              ? 'all'
+              : 'none',
         }"
         @transitionend="
           moderatedIndex =
@@ -113,6 +113,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -127,7 +128,7 @@ import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: false }) readonly timerEnded!: boolean;
@@ -235,6 +236,8 @@ export default class PublicScreen extends Vue {
     }
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style scoped lang="scss">

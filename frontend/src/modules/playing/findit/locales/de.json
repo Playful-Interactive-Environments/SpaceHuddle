@@ -28,7 +28,7 @@
     "place": "Platzieren",
     "play": "Start",
     "newLevel": "neues Level erstellen",
-    "lotText": "Du hast leider zu lange ein gefährliches Objekt nicht gefunden, das nun einen Schaden verursacht hat. Du hast verloren, bitte versuche es noch einmal.",
+    "lostText": "Du hast leider zu lange ein gefährliches Objekt nicht gefunden, das nun einen Schaden verursacht hat. Du hast verloren, bitte versuche es noch einmal.",
     "win": "Geschafft!",
     "winText": "Du hast es geschafft, die Umwelt vor den gefährlichen Objekten zu schützen!",
     "lost": "Nicht rechtzeitig!",

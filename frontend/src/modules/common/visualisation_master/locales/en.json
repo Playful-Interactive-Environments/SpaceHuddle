@@ -104,6 +104,42 @@
             }
           }
         }
+      },
+      "module": {
+        "billboard": "Problem products",
+        "highscore": "Highscore",
+        "join": "Join at:",
+        "drivingStats": {
+          "maxSpeed": "Max",
+          "avgSpeed": "Ø",
+          "consumption": "Consumption",
+          "distance": "Distance",
+          "persons": "Persons",
+          "collected": "collected",
+          "time": "Driving time",
+          "goal": "Goal reached!"
+        },
+        "coolItStats": {
+          "temperature": "Temperature",
+          "normalisedTime": "Time",
+          "moleculeHitCount": "Molecule hits"
+        },
+        "shopItStats": {
+          "units": {
+            "kg": "kg",
+            "kwh": "kwh",
+            "years": "years",
+            "l": "l",
+            "price": "€"
+          },
+          "cardProperties": {
+            "CO²": "CO²",
+            "electricity": "Energy",
+            "lifetime": "Lifetime",
+            "water": "Water",
+            "money": "Money"
+          }
+        }
       }
     }
   }

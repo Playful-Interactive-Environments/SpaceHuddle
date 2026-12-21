@@ -45,10 +45,13 @@
         :data="routePath"
         :lineMetrics="true"
       >
+        <!-- vue-maplibre-gl 5 declares filter as Boolean: without it Vue passes false
+          and MapLibre hides the whole line -->
         <mgl-line-layer
           layer-id="routePath"
           :layout="routeLayout"
           :paint="routePaint"
+          :filter="true"
         />
       </mgl-geo-json-source>
       <!--<mgl-geo-json-source source-id="drivenPath" :data="drivenPath">
@@ -386,7 +389,7 @@
       </h2>
       <h2 class="heading heading--regular">
         {{ $t('module.playing.moveit.participant.drivingStats.time') }} :
-        {{ this.driveTime }}s
+        {{ driveTime }}s
       </h2>
       <el-button type="primary" native-type="submit" @click="endGame">
         {{ $t('module.playing.moveit.participant.confirm') }}
@@ -397,6 +400,9 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
+import initCustomPixiRenderer from '@/utils/game/customPixiRenderer';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -418,11 +424,15 @@ import {
   LngLatLike,
   Map,
 } from 'maplibre-gl';
-import { FeatureCollection } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import CustomMapMarker from '@/components/shared/atoms/CustomMapMarker.vue';
 import * as formulas from '@/modules/playing/moveit/utils/formulas';
 import * as configCalculation from '@/modules/playing/moveit/utils/configCalculation';
 import * as turf from '@turf/turf';
+import type {
+  Feature as GeoJSONFeature,
+  LineString as GeoJSONLineString,
+} from 'geojson';
 import * as turfUtils from '@/utils/turf';
 import { Application } from 'vue3-pixi';
 import RoundSlider from 'vue-three-round-slider/src';
@@ -435,8 +445,12 @@ import * as vehicleCalculation from '@/modules/playing/moveit/types/Vehicle';
 import {
   MovingType,
   NavigationType,
-} from '@/modules/playing/moveit/organisms/SelectChallenge.vue';
+} from '@/modules/playing/moveit/utils/navigation';
 import * as mapUtils from '@/modules/playing/moveit/utils/map';
+import {
+  drivingStepTime,
+  intervalCalculationTime,
+} from '@/modules/playing/moveit/utils/consts';
 import {
   TrackingData,
   normalizedTrackingData,
@@ -476,12 +490,14 @@ interface ColorProp {
 }
 
 const minToleratedAngleDeviation = 22.5;
-export const timeScaleFactor = 10;
-const intervalCalculationTime = 50;
-export const drivingStepTime =
-  (intervalCalculationTime / 1000) * timeScaleFactor;
 
 @Options({
+  // registers the custom pixi elements (GameObject, SpriteConverter, ...) once.
+  // Not at module level: customPixiRenderer -> GameObject -> GameContainer is a
+  // circular import, so the call has to wait until all modules are evaluated.
+  beforeCreate() {
+    initCustomPixiRenderer();
+  },
   methods: { getRedColor, getGreenColor },
   components: {
     FontAwesomeIcon,
@@ -498,7 +514,11 @@ export const drivingStepTime =
   },
   emits: ['update:useFullSize', 'goalReached'],
 })
-export default class DriveToLocation extends Vue {
+class DriveToLocation extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare getGreenColor: typeof getGreenColor;
+  declare getRedColor: typeof getRedColor;
+
   //#region prop
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: { category: 'car', type: 'sport' } })
@@ -744,11 +764,11 @@ export default class DriveToLocation extends Vue {
     return drivingStepTime * this.trackingData.length;
   }
 
-  getRoute(): turf.Feature<turf.LineString> | turf.LineString {
+  getRoute(): GeoJSONFeature<GeoJSONLineString> | GeoJSONLineString {
     return turfUtils.getRoute(this.routePath);
   }
 
-  getDrivenRoute(): turf.Feature<turf.LineString> | turf.LineString {
+  getDrivenRoute(): GeoJSONFeature<GeoJSONLineString> | GeoJSONLineString {
     return turfUtils.getRoute(this.drivenPath);
   }
 
@@ -914,7 +934,7 @@ export default class DriveToLocation extends Vue {
 
     const bounds = turf.envelope(points).geometry.coordinates[0] as [
       number,
-      number
+      number,
     ][];
     const min = bounds[0];
     const max = bounds[2];
@@ -944,7 +964,7 @@ export default class DriveToLocation extends Vue {
 
       const bounds = turf.envelope(points).geometry.coordinates[0] as [
         number,
-        number
+        number,
       ][];
       const min = bounds[0];
       const max = bounds[2];
@@ -1233,7 +1253,7 @@ export default class DriveToLocation extends Vue {
   isIncreaseSpeedStarted = false;
   clickPointerId = -1;
   clickTouchId = -1;
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   startIncreaseSpeed(event: PointerEvent | null = null): void {
     this.clickPointerId = event ? event.pointerId : -1;
     this.isIncreaseSpeedStarted = true;
@@ -1248,7 +1268,6 @@ export default class DriveToLocation extends Vue {
     );
   }
 
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
   stopIncreaseSpeed(event: PointerEvent | null = null): void {
     const pointerId = this.getPointerIdForEvent(event);
     if (pointerId === this.clickPointerId) {
@@ -1337,7 +1356,7 @@ export default class DriveToLocation extends Vue {
   }
 
   isDecreaseSpeedStarted = false;
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   startDecreaseSpeed(event: PointerEvent | null = null): void {
     this.clickPointerId = event ? event.pointerId : -1;
     this.isDecreaseSpeedStarted = true;
@@ -1353,7 +1372,6 @@ export default class DriveToLocation extends Vue {
     );
   }
 
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
   stopDecreaseSpeed(event: PointerEvent | null = null): void {
     const pointerId = this.getPointerIdForEvent(event);
     if (pointerId === this.clickPointerId) {
@@ -1641,7 +1659,7 @@ export default class DriveToLocation extends Vue {
           this.chartData,
           this.vehicleParameter
         );
-        chartRef.chart.data = this.chartData;
+        chartRef.chart.data = toRaw(this.chartData);
         chartRef.chart.update();
       }
     }
@@ -1737,9 +1755,7 @@ export default class DriveToLocation extends Vue {
       const mapSize = mapUtils.getMapSize(this.map);
       const bounds = this.map.getBounds();
       if (speedDrivingDistance > 0) {
-        const features: turf.helpers.Feature[] = [
-          turf.point(this.mapDrivingPoint),
-        ];
+        const features: GeoJSONFeature[] = [turf.point(this.mapDrivingPoint)];
         features.push(
           turf.destination(
             this.mapDrivingPoint,
@@ -2147,6 +2163,8 @@ export default class DriveToLocation extends Vue {
     return this.timeDriven;
   }
 }
+
+export default DriveToLocation;
 </script>
 
 <style lang="scss" scoped>
@@ -2351,11 +2369,11 @@ export default class DriveToLocation extends Vue {
   font-size: 0;
 }
 
-.mgl-container::v-deep(.joystick) {
+.mgl-container:deep(.joystick) {
   background: rgba(0, 0, 0, 0.1);
   border: 1px solid var(--color-primary);
 
-  .joystick::v-deep(.joystick__stick) {
+  .joystick__stick {
     background-image: radial-gradient(#ffffff, #dddddd);
     //background: white;
     border: 1px solid var(--color-primary);
@@ -2393,7 +2411,7 @@ export default class DriveToLocation extends Vue {
   font-weight: var(--font-weight-bold);
 }
 
-.accelerationFactor::v-deep(.el-slider__button) {
+.accelerationFactor:deep(.el-slider__button) {
   border-radius: 20% 20% 50% 50%;
   border: 4px solid var(--color-dark-contrast);
   background-color: var(--acceleration-color);

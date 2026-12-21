@@ -21,4 +21,9 @@ interface TransactionInterface
      * Rollback the current transaction.
      */
     public function rollback(): void;
+
+    /**
+     * Is a transaction open?
+     */
+    public function inTransaction(): bool;
 }

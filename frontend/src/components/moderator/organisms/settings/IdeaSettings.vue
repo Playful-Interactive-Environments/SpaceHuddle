@@ -114,9 +114,7 @@ import MarkdownEditor from '@/components/shared/molecules/MarkdownEditor.vue';
   },
   emits: ['update:showModal', 'updateData'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class IdeaSettings extends Vue {
+class IdeaSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -198,6 +196,8 @@ export default class IdeaSettings extends Vue {
     this.isSaving = false;
   }
 }
+
+export default IdeaSettings;
 </script>
 
 <style scoped></style>

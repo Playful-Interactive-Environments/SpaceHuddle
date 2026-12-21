@@ -10,7 +10,7 @@
       id="strataContainer"
       :style="{
         animation: releaseIdeas
-          ? `strataContainerScroll ${this.animationLength}s linear forwards`
+          ? `strataContainerScroll ${animationLength}s linear forwards`
           : '',
       }"
     >
@@ -44,7 +44,7 @@
       <div id="ideaContainer">
         <div
           v-for="(vote, index) in votes"
-          :key="vote.idea.id"
+          :key="vote.idea.id!"
           class="ideaItemContainer"
           :style="{
             top: getIdeaPositionY(vote),
@@ -75,6 +75,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -89,7 +90,7 @@ import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: false }) readonly timerEnded!: boolean;
@@ -125,11 +126,16 @@ export default class PublicScreen extends Vue {
 
   startAnimation(): void {
     this.releaseIdeas = true;
-    setTimeout(() => {
-      this.animationOver = true;
-    }, (this.animationLength + 0.15 + 0.075) * 1000);
+    setTimeout(
+      () => {
+        this.animationOver = true;
+      },
+      (this.animationLength + 0.15 + 0.075) * 1000
+    );
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style scoped lang="scss">
@@ -240,7 +246,7 @@ export default class PublicScreen extends Vue {
     z-index: 10000 !important;
   }
 
-  .ideaItem::v-deep(.el-image-viewer__wrapper) {
+  .ideaItem:deep(.el-image-viewer__wrapper) {
     height: 100vh;
     width: 100vw;
     z-index: 100000;

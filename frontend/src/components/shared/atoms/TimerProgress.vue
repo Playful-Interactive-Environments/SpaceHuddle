@@ -23,7 +23,7 @@ import * as cashService from '@/services/cash-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TimerProgress extends Vue {
+class TimerProgress extends Vue {
   @Prop({ default: TimerEntity.TASK }) entityName!: string;
   @Prop() entity!: any;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -70,7 +70,8 @@ export default class TimerProgress extends Vue {
     timerService.setTotalTime(this.entity, totalTime);
     timerService.setRemainingTime(this.entity, remainingTime);
 
-    remainingTime != null ? this.$emit('timerUpdate') : this.$emit('timerEnds');
+    if (remainingTime != null) this.$emit('timerUpdate');
+    else this.$emit('timerEnds');
 
     if (timerService.getState(item) !== timerService.getState(this.entity)) {
       timerService.setState(this.entity, state);
@@ -83,7 +84,6 @@ export default class TimerProgress extends Vue {
   }
 
   @Watch('entity', { immediate: true, deep: true })
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   onEntityChanged(val: any): void {
     if (this.showTime) {
       if (val) {
@@ -155,10 +155,12 @@ export default class TimerProgress extends Vue {
     clearInterval(this.interval);
   }
 }
+
+export default TimerProgress;
 </script>
 
 <style lang="scss" scoped>
-.el-progress::v-deep(.el-progress-bar__outer) {
+.el-progress:deep(.el-progress-bar__outer) {
   border: 1px var(--color-primary) solid;
 }
 </style>

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 import TaskType from '@/types/enum/TaskType';
 import ViewType from '@/types/enum/ViewType';
 

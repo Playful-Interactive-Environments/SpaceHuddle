@@ -92,7 +92,7 @@ import ModeratorNavigationLayout from '@/components/moderator/organisms/layout/M
     ModeratorNavigationLayout,
   },
 })
-export default class ChangePassword extends Vue {
+class ChangePassword extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   dataForm(): ValidationMethods {
@@ -128,6 +128,8 @@ export default class ChangePassword extends Vue {
       );
   }
 }
+
+export default ChangePassword;
 </script>
 
 <style lang="scss" scoped>

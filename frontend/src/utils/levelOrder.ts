@@ -35,10 +35,7 @@ const compareLevels = (a: Level, b: Level, orderType: string): number => {
 /**
  * Does the level match the text filter (name or description)?
  */
-export const matchesTextFilter = (
-  level: Level,
-  textFilter: string
-): boolean => {
+const matchesTextFilter = (level: Level, textFilter: string): boolean => {
   const text = (textFilter ?? '').toLowerCase();
   return (
     !text ||

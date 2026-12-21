@@ -8,13 +8,5 @@ async function loadConfig(): Promise<void> {
 await loadConfig();
 
 export function getString(name: string): string {
-  return config[name] || process.env[name];
-}
-
-export function getNumber(name: string): number {
-  return JSON.parse(config[name] || process.env[name]);
-}
-
-export function getBool(name: string): boolean {
-  return JSON.parse(config[name] || process.env[name]);
+  return config[name] || import.meta.env[name];
 }

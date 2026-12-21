@@ -29,7 +29,7 @@
     <div
       class="card__image"
       :class="{ 'image-height': !!imageHeight }"
-      :style="{ '--image-height': imageHeight }"
+      :style="{ '--image-height': imageHeight ?? undefined }"
     >
       <IdeaMediaViewer
         v-if="idea.image || idea.link"
@@ -80,6 +80,15 @@
         </span>
         <span class="actions">
           <slot name="action"></slot>
+          <span
+            v-if="showDetailsButton"
+            role="button"
+            class="card__details"
+            :title="$t('moderator.organism.settings.ideaSettings.showDetails')"
+            @click="detailsButtonClicked"
+          >
+            <font-awesome-icon icon="expand" />
+          </span>
           <span class="state" v-if="showState && stateIcon">
             <font-awesome-icon
               v-if="stateIcon"
@@ -215,6 +224,13 @@
       :authHeaderTyp="authHeaderTyp"
       @updateData="updateData"
     />
+    <IdeaDetailDialog
+      v-if="showDetails"
+      v-model:show="showDetails"
+      :idea="idea"
+    >
+      <slot name="details"></slot>
+    </IdeaDetailDialog>
   </el-card>
 </template>
 
@@ -225,6 +241,7 @@ import * as ideaService from '@/services/idea-service';
 import { Idea } from '@/types/api/Idea';
 import IdeaStates from '@/types/enum/IdeaStates';
 import IdeaSettings from '@/components/moderator/organisms/settings/IdeaSettings.vue';
+import IdeaDetailDialog from '@/components/moderator/organisms/cards/IdeaDetailDialog.vue';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as themeColors from '@/utils/themeColors';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
@@ -243,6 +260,7 @@ export enum CollapseIdeas {
     IdeaMediaViewer,
     ToolTip,
     IdeaSettings,
+    IdeaDetailDialog,
   },
   emits: [
     'ideaDeleted',
@@ -256,7 +274,7 @@ export enum CollapseIdeas {
   ],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class IdeaCard extends Vue {
+class IdeaCard extends Vue {
   @Prop() idea!: Idea;
   @Prop({ default: true }) isEditable!: boolean;
   @Prop({ default: true }) canBeChanged!: boolean;
@@ -267,7 +285,7 @@ export default class IdeaCard extends Vue {
   @Prop({ default: false }) isSelectable!: boolean;
   @Prop({ default: '#0192d0' }) selectionColor!: string;
   @Prop({ default: '#ffffff' }) backgroundColor!: string;
-  @Prop({ default: false, reactive: true }) isSelected!: boolean;
+  @Prop({ default: false }) isSelected!: boolean;
   @Prop({ default: false }) isDraggable!: boolean;
   @Prop({ default: false }) cutLongTexts!: boolean;
   @Prop({ default: false }) fadeIn!: boolean;
@@ -282,9 +300,15 @@ export default class IdeaCard extends Vue {
   @Prop({ default: false }) showDragArea!: boolean;
   @Prop({ default: null }) fixHeight!: string | null;
   @Prop({ default: null }) imageHeight!: string | null;
+  // click on the card shows the idea large in a dialog, as long as the card has no other
+  // click action (click listener of the parent, selection)
+  @Prop({ default: true }) showDetailsOnClick!: boolean;
+  // own button to show the idea large, for cards whose click already has another function
+  @Prop({ default: false }) showDetailsButton!: boolean;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
   showSettings = false;
+  showDetails = false;
   limitedTextLength = false;
   isLongText = false;
   ideaHeight = '50px';
@@ -307,11 +331,33 @@ export default class IdeaCard extends Vue {
         setTimeout(() => {
           if (this.stopPropagationTimeStamp < Date.now() - 1000) {
             this.$emit('click', event);
+            this.openDetails(event);
           }
         }, 100);
     } else {
       this.$emit('click', event);
+      this.openDetails(event);
     }
+  }
+
+  get hasClickListener(): boolean {
+    const props = this.$.vnode.props;
+    return !!props && !!props.onClick;
+  }
+
+  openDetails(event: Event): void {
+    if (!this.showDetailsOnClick || this.isSelectable || this.hasClickListener)
+      return;
+    // links in the text and the menu keep their own function
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('a, .el-dropdown-link, .collapse, .card__details'))
+      return;
+    this.showDetails = true;
+  }
+
+  detailsButtonClicked(event: Event): void {
+    this.stopPropagation(event);
+    this.showDetails = true;
   }
 
   touchDown: Touch | null = null;
@@ -534,10 +580,12 @@ export default class IdeaCard extends Vue {
     this.$emit('update:collapseIdeas', CollapseIdeas.custom);
   }
 }
+
+export default IdeaCard;
 </script>
 
 <style lang="scss" scoped>
-.actions::v-deep(> *) {
+.actions:deep(> *) {
   margin-left: 0.5rem;
 }
 
@@ -577,7 +625,7 @@ export default class IdeaCard extends Vue {
     border-color: var(--card-color);
   }
 
-  &__selected.el-card::v-deep(.el-card__body) {
+  &__selected.el-card:deep(.el-card__body) {
     border-style: solid;
     --card-color: var(--selection-color);
     border-color: var(--card-color);
@@ -632,21 +680,21 @@ export default class IdeaCard extends Vue {
   left: 0;
 }
 
-.el-image::v-deep(img) {
+.el-image:deep(img) {
   width: unset;
 }
 
-.el-image::v-deep(> img) {
+.el-image:deep(> img) {
   height: 100%;
   width: 100%;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   display: flex;
   flex-direction: column;
 }
 
-.landscape::v-deep(.el-card__body) {
+.landscape:deep(.el-card__body) {
   display: flex;
   flex-direction: row;
 
@@ -674,6 +722,10 @@ export default class IdeaCard extends Vue {
     font-size: 3rem;
     padding-top: 0;
   }
+}
+
+.card__details {
+  cursor: pointer;
 }
 
 .state {

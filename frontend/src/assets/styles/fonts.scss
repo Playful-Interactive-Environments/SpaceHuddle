@@ -4,9 +4,9 @@
   font-style: normal;
   font-weight: 400;
   src: local(''),
-    url('~@/assets/fonts/work-sans-regular/work-sans-v9-latin-regular.woff2')
+    url('@/assets/fonts/work-sans-regular/work-sans-v9-latin-regular.woff2')
       format('woff2'),
-    url('~@/assets/fonts/work-sans-regular/work-sans-v9-latin-regular.woff')
+    url('@/assets/fonts/work-sans-regular/work-sans-v9-latin-regular.woff')
       format('woff');
 }
 /* work-sans-600 - latin */
@@ -15,9 +15,9 @@
   font-style: normal;
   font-weight: 600;
   src: local(''),
-    url('~@/assets/fonts/work-sans-semibold/work-sans-v9-latin-600.woff2')
+    url('@/assets/fonts/work-sans-semibold/work-sans-v9-latin-600.woff2')
       format('woff2'),
-    url('~@/assets/fonts/work-sans-semibold/work-sans-v9-latin-600.woff')
+    url('@/assets/fonts/work-sans-semibold/work-sans-v9-latin-600.woff')
       format('woff');
 }
 /* work-sans-700 - latin */
@@ -26,9 +26,9 @@
   font-style: normal;
   font-weight: 700;
   src: local(''),
-    url('~@/assets/fonts/work-sans-bold/work-sans-v9-latin-700.woff2')
+    url('@/assets/fonts/work-sans-bold/work-sans-v9-latin-700.woff2')
       format('woff2'),
-    url('~@/assets/fonts/work-sans-bold/work-sans-v9-latin-700.woff')
+    url('@/assets/fonts/work-sans-bold/work-sans-v9-latin-700.woff')
       format('woff');
 }
 /* Font Awesome 6 Free - Solid */
@@ -37,8 +37,8 @@
   font-style: normal;
   font-weight: 700;
   src: local(''),
-    url('~@/assets/fonts/fontawesome-free/fa-solid-900.woff2')
+    url('@/assets/fonts/fontawesome-free/fa-solid-900.woff2')
       format('woff2'),
-    url('~@/assets/fonts/fontawesome-free/fa-solid-900.ttf')
+    url('@/assets/fonts/fontawesome-free/fa-solid-900.ttf')
       format('ttf');
 }

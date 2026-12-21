@@ -6,7 +6,7 @@
         title="ExternalSource"
         width="100%"
         height="100%"
-        :src="cachedBlobUrl"
+        :src="cachedBlobUrl ?? undefined"
       >
       </iframe>
     </div>
@@ -40,8 +40,7 @@ import { Task } from '@/types/api/Task';
     IdeaCard,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -51,7 +50,7 @@ export default class Participant extends Vue {
   sourceLink = '';
   participantView = false;
   private currentBlobUrl: string | null = null;
-  private cachedBlobUrl: string | null = null;
+  cachedBlobUrl: string | null = null;
 
   @Watch('moduleId', { immediate: true })
   onModuleIdChanged(): void {
@@ -138,6 +137,8 @@ export default class Participant extends Vue {
     );
   }
 }
+
+export default Participant;
 </script>
 
 <style scoped>

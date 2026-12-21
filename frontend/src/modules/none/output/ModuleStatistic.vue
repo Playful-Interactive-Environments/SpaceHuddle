@@ -9,9 +9,9 @@ import { Prop } from 'vue-property-decorator';
 @Options({
   components: {},
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
 }
+
+export default ModuleStatistic;
 </script>

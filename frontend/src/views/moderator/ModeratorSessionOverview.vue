@@ -75,8 +75,7 @@ import { Watch } from 'vue-property-decorator';
     ModeratorNavigationLayout,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorSessionOverview extends Vue {
+class ModeratorSessionOverview extends Vue {
   sessions: Session[] = [];
   filteredSessions: Session[] = [];
   showSettings = false;
@@ -170,10 +169,12 @@ export default class ModeratorSessionOverview extends Vue {
     this.deregisterAll();
   }
 }
+
+export default ModeratorSessionOverview;
 </script>
 
 <style lang="scss" scoped>
-@import '~@/assets/styles/breakpoints.scss';
+@use '@/assets/styles/breakpoints.scss' as *;
 
 .column {
   max-width: 25rem;

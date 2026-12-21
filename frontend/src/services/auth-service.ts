@@ -1,4 +1,4 @@
-import jwt_decode from 'jwt-decode';
+import { jwtDecode as jwt_decode } from 'jwt-decode';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { Avatar } from '@/types/api/Participant';
 import { useCookies } from 'vue3-cookies';
@@ -85,7 +85,7 @@ export const getUserRole = (): UserRoleType => {
   ) as UserRoleType;
 };
 
-export const getAccessToken = (
+const getAccessToken = (
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): string | null => {
   switch (authHeaderType) {
@@ -95,10 +95,6 @@ export const getAccessToken = (
       return getAccessTokenParticipant();
   }
   return cookies.get(JWT_KEY);
-};
-
-export const setAccessToken = (jwt: string): void => {
-  cookies.set(JWT_KEY, 'Bearer ' + jwt);
 };
 
 export const setAccessTokenModerator = (jwt: string): void => {

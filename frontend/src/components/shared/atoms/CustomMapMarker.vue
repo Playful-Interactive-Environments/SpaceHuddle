@@ -36,7 +36,7 @@ const MARKER_OPTION_KEYS: Array<keyof MarkerOptions> = [
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class CustomMapMarker extends Vue {
+class CustomMapMarker extends Vue {
   @Prop() readonly coordinates!: LngLatLike;
   @Prop() readonly offset!: PointLike;
   @Prop() readonly anchor!: PositionAnchor;
@@ -52,14 +52,14 @@ export default class CustomMapMarker extends Vue {
   @Prop({ default: false }) readonly clone!: boolean;
   @Prop({ default: true }) readonly interactive!: boolean;
   marker: Marker | undefined = undefined;
-  map!: ShallowRef<Map | null>;
+  map!: ShallowRef<Map | undefined>;
   observer!: MutationObserver;
   elementDisplay = 'block';
 
   mounted(): void {
     //initialise observer in mounted as otherwise this references observer
     this.observer = new MutationObserver(this.domChanged);
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+
     this.map = inject(mapSymbol)!;
     if (this.$slots.icon) {
       setTimeout(() => {
@@ -101,7 +101,7 @@ export default class CustomMapMarker extends Vue {
       }
     }
     const marker = new Marker(opts);
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+
     marker.setLngLat(this.coordinates).addTo(this.map.value!);
     marker.on('dragend', (event) => this.$emit('dragend', event));
     marker
@@ -182,6 +182,8 @@ export default class CustomMapMarker extends Vue {
     this.observer.disconnect();
   }
 }
+
+export default CustomMapMarker;
 </script>
 
 <style lang="scss">

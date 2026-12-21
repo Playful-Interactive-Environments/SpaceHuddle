@@ -60,9 +60,7 @@ import * as userService from '@/services/user-service';
   },
   emits: ['update:showModal'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LanguageSettings extends Vue {
+class LanguageSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop({ default: false }) showModal!: boolean;
   @Prop({ default: true }) isParticipant!: boolean;
@@ -79,7 +77,7 @@ export default class LanguageSettings extends Vue {
       const language = navigator.language.substring(0, 2);
       return language && ['en', 'de'].includes(language)
         ? language
-        : process.env.VUE_APP_I18N_LOCALE || 'en';
+        : import.meta.env.VUE_APP_I18N_LOCALE || 'en';
     }
     return storedLanguage;
   }
@@ -117,6 +115,8 @@ export default class LanguageSettings extends Vue {
     this.$emit('update:showModal', false);
   }
 }
+
+export default LanguageSettings;
 </script>
 
 <style lang="scss" scoped>

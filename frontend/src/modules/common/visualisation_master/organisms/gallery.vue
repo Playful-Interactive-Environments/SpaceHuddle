@@ -2,7 +2,7 @@
   <div ref="gallery" class="gallery">
     <el-carousel
       v-if="ideas.length > 0"
-      :height="`${this.contentHeight}px`"
+      :height="`${contentHeight}px`"
       :type="type"
       :arrow="arrow"
       :initial-index="0"
@@ -42,9 +42,7 @@ import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
     IdeaCard,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -75,6 +73,8 @@ export default class PublicScreen extends Vue {
     this.galleryIndex = newIndex;
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -83,7 +83,7 @@ export default class PublicScreen extends Vue {
   width: 100%;
 }
 
-.el-carousel::v-deep(.el-carousel__item) {
+.el-carousel:deep(.el-carousel__item) {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -92,7 +92,7 @@ export default class PublicScreen extends Vue {
   -ms-overflow-style: none;
 }
 
-.el-carousel::v-deep(.el-carousel__item)::-webkit-scrollbar {
+.el-carousel:deep(.el-carousel__item)::-webkit-scrollbar {
   display: none;
 }
 
@@ -109,7 +109,7 @@ export default class PublicScreen extends Vue {
   max-height: 500px;
 }
 
-.el-carousel::v-deep(.el-carousel__mask) {
+.el-carousel:deep(.el-carousel__mask) {
   background-color: unset;
 }
 
@@ -118,17 +118,17 @@ export default class PublicScreen extends Vue {
   height: 100%;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.el-card.landscape::v-deep(.el-card__body) {
+.el-card.landscape:deep(.el-card__body) {
   flex-direction: row;
 }
 
-.el-card::v-deep(.card__text) {
+.el-card:deep(.card__text) {
   flex-basis: auto;
   flex-grow: 1;
   flex-shrink: 1;
@@ -142,7 +142,7 @@ export default class PublicScreen extends Vue {
   overflow-y: auto;
 }
 
-.el-card::v-deep(.card__image) {
+.el-card:deep(.card__image) {
   max-height: 70%;
 }
 </style>

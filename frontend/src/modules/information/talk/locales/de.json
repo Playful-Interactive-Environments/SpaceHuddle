@@ -2,5 +2,12 @@
   "description": {
     "title": "Gespräch",
     "description": "Rufe den Wissensstatus ab "
+  },
+  "analytics": {
+    "highscore": {
+      "points": "Punkte",
+      "stars": "Sterne",
+      "sumCorrect": "Richtige Antworten"
+    }
   }
 }

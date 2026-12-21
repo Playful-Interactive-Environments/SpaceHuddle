@@ -53,13 +53,6 @@ export const registerGetLevels = (
   );
 };
 
-export const deregisterGetLevels = (
-  taskId: string,
-  callback: (result: Level[]) => void
-): void => {
-  cashService.deregisterGet(levelsUrl(taskId), callback);
-};
-
 export const refreshLevels = (taskId: string): void => {
   cashService.refreshCash(levelsUrl(taskId));
 };
@@ -77,13 +70,6 @@ export const registerGetLevel = (
     authHeaderType,
     maxDelaySeconds
   );
-};
-
-export const deregisterGetLevel = (
-  id: string,
-  callback: (result: Level) => void
-): void => {
-  cashService.deregisterGet(levelUrl(id), callback);
 };
 
 /**
@@ -164,14 +150,7 @@ export const registerGetLevelResults = (
   );
 };
 
-export const deregisterGetLevelResults = (
-  taskId: string,
-  callback: (result: LevelResult[]) => void
-): void => {
-  cashService.deregisterGet(resultsUrl(taskId), callback);
-};
-
-export const refreshLevelResults = (taskId: string): void => {
+const refreshLevelResults = (taskId: string): void => {
   cashService.refreshCash(resultsUrl(taskId));
 };
 

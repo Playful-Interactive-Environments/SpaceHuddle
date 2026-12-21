@@ -27,13 +27,14 @@ import { ValidationRuleDefinition, defaultFormRules } from '@/utils/formRules';
 @Options({
   components: {},
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class FromSubmitItem extends Vue {
+class FromSubmitItem extends Vue {
   @Prop({ default: '' }) formStateMessage!: string;
   @Prop({ default: 'submit' }) submitLabelKey!: string;
   @Prop({ default: false }) disabled!: boolean;
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 }
+
+export default FromSubmitItem;
 </script>
 
 <style lang="scss" scoped></style>

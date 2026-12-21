@@ -124,7 +124,7 @@ enum GameState {
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -316,7 +316,6 @@ export default class Participant extends Vue {
     }
   }
 
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
   async InstantiateGame() {
     await this.checkAvailability();
     await until(() => this.checkedAvailability);
@@ -366,7 +365,6 @@ export default class Participant extends Vue {
     this.checkedAvailability = true;
   }
 
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
   async joinGame() {
     levelService.registerGetLevels(
       this.taskId,
@@ -631,6 +629,8 @@ export default class Participant extends Vue {
     }
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>

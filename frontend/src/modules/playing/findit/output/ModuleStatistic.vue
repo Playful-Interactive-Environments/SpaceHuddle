@@ -12,9 +12,9 @@ import Highscore from '@/modules/playing/findit/organisms/Highscore.vue';
 @Options({
   components: { LevelStatistic, Highscore },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
 }
+
+export default ModuleStatistic;
 </script>

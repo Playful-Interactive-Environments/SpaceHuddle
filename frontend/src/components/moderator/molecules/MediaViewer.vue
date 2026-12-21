@@ -19,25 +19,21 @@
 </template>
 
 <script lang="ts">
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 import { Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 import * as imageUtil from '@/utils/image';
 
-export default class MediaViewer extends Vue {
+class MediaViewer extends Vue {
   @Prop() src!: string;
   @Prop() cssClass!: string;
   @Prop({ default: '' }) fit!:
-    | ''
-    | 'fill'
-    | 'contain'
-    | 'cover'
-    | 'none'
-    | 'scale-down';
+    '' | 'fill' | 'contain' | 'cover' | 'none' | 'scale-down';
 
   convertToEmbed = imageUtil.convertToEmbed;
   isLinkVideo = imageUtil.isLinkVideo;
 }
+
+export default MediaViewer;
 </script>
 
 <style scoped lang="scss">

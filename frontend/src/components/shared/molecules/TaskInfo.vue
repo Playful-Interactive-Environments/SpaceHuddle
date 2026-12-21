@@ -83,7 +83,7 @@ import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
 @Options({
   components: { MarkdownRender },
 })
-export default class TaskInfo extends Vue {
+class TaskInfo extends Vue {
   @Prop() taskId!: string;
   /** Already loaded task data (e.g. from the task list), saves one request per task. */
   @Prop({ default: null }) task!: Task | null;
@@ -165,9 +165,13 @@ export default class TaskInfo extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TaskInfo;
 </script>
 
 <style lang="scss" scoped>
+@use '@/assets/styles/breakpoints.scss' as *;
+
 .media-content {
   align-self: center;
 }
@@ -179,8 +183,6 @@ export default class TaskInfo extends Vue {
   align-self: center;
   margin-left: 0.5rem;
 }
-
-@import '~@/assets/styles/breakpoints.scss';
 
 .module-info {
   flex-grow: 1;
@@ -227,14 +229,14 @@ export default class TaskInfo extends Vue {
   }
 }
 
-.el-breadcrumb::v-deep(.el-breadcrumb__inner),
-.el-breadcrumb::v-deep(.el-breadcrumb__item):last-child .el-breadcrumb__inner,
-.el-breadcrumb::v-deep(.el-breadcrumb__separator) {
+.el-breadcrumb:deep(.el-breadcrumb__inner),
+.el-breadcrumb:deep(.el-breadcrumb__item):last-child .el-breadcrumb__inner,
+.el-breadcrumb:deep(.el-breadcrumb__separator) {
   color: unset;
   margin: unset;
 }
 
-.el-breadcrumb::v-deep(.el-breadcrumb__item) {
+.el-breadcrumb:deep(.el-breadcrumb__item) {
   float: unset;
   display: inline;
 }
@@ -245,11 +247,11 @@ export default class TaskInfo extends Vue {
   margin-bottom: 0;
 }
 
-.el-collapse::v-deep(.el-collapse-item__wrap) {
+.el-collapse:deep(.el-collapse-item__wrap) {
   border-bottom: unset;
 }
 
-.el-collapse::v-deep(.el-collapse-item__header) {
+.el-collapse:deep(.el-collapse-item__header) {
   border-bottom: unset;
   justify-content: flex-start;
   align-items: unset;
@@ -257,7 +259,7 @@ export default class TaskInfo extends Vue {
   height: unset;
 }
 
-.el-collapse::v-deep(.el-collapse-item__arrow) {
+.el-collapse:deep(.el-collapse-item__arrow) {
   margin: 0.5rem;
 }
 </style>

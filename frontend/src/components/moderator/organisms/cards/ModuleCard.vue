@@ -66,7 +66,7 @@ import TaskType from '@/types/enum/TaskType';
   },
   emits: ['update:modelValue', 'update:mainModule'],
 })
-export default class ModuleCard extends Vue {
+class ModuleCard extends Vue {
   @Prop() moduleTask!: ModuleTask;
   @Prop({ default: false }) modelValue!: boolean;
   @Prop({ default: ModuleTask.createEmpty() }) mainModule!: ModuleTask;
@@ -142,10 +142,12 @@ export default class ModuleCard extends Vue {
     }
   }
 }
+
+export default ModuleCard;
 </script>
 
 <style lang="scss" scoped>
-.el-radio::v-deep(.el-radio__label) {
+.el-radio:deep(.el-radio__label) {
   padding-left: unset;
 }
 

@@ -1,5 +1,7 @@
 <template>
   <div class="gameArea">
+    <!-- borders-collide false: the borders never collided (game behaviour),
+      objects leaving the area wrap around instead of bouncing -->
     <GameContainer
       ref="gameContainer"
       v-model:width="width"
@@ -18,6 +20,7 @@
           : BackgroundMovement.Break
       "
       :collision-borders="CollisionBorderType.Background"
+      :borders-collide="false"
       :auto-pan-speed="0.8"
       :auto-pan-direction="[0, -1]"
       :endless-panning="true"
@@ -86,8 +89,8 @@
               mass: 0,
               collisionFilter: {
                 group: 0,
-                category: this.CollisionGroups.HEAT_RAY,
-                mask: this.CollisionGroups.GREENHOUSE_MOLECULE,
+                category: CollisionGroups.HEAT_RAY,
+                mask: CollisionGroups.GREENHOUSE_MOLECULE,
               },
             }"
             :is-static="true"
@@ -113,7 +116,7 @@
               :y="0"
               :scale="0.2"
               :tint="redColor"
-              :points="rayDisplayPoints"
+              :points="rayDisplayPoints as PIXI.IPoint[]"
               :alpha="1"
             />
           </GameObject>
@@ -157,7 +160,7 @@
               :height="molecule.size * moleculeSize"
               :tint="molecule.color"
               :alpha="1"
-              :points="moleculeDisplayPoints"
+              :points="moleculeDisplayPoints as PIXI.IPoint[]"
             />
             <text
               v-if="
@@ -462,10 +465,16 @@ interface MoleculeData {
       return ObjectSpaceType;
     },
   },
-  components: { GameContainer, DrawerBottomOverlay },
+  components: {
+    GameContainer,
+    DrawerBottomOverlay,
+  },
   emits: ['done'],
 })
-export default class heat extends Vue {
+class heat extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare ObjectSpace: typeof ObjectSpaceType;
+
   renderer!: PIXI.Renderer;
   width = 0;
   height = 0;
@@ -550,8 +559,12 @@ export default class heat extends Vue {
     return this.width / 50;
   }
 
+  // limited by the height as well, like in the game (see PlayLevel.moleculeScaleFactor)
   get moleculeSize(): number {
-    return this.textScaleFactor * 270;
+    const factor = this.height
+      ? Math.min(this.textScaleFactor, this.height / 1260)
+      : this.textScaleFactor;
+    return factor * 270;
   }
 
   get goalY(): number {
@@ -583,7 +596,9 @@ export default class heat extends Vue {
   }
 
   getTotalPanDistance(): number {
-    const gameContainer = this.$refs['gameContainer'] as GameContainer;
+    const gameContainer = this.$refs['gameContainer'] as InstanceType<
+      typeof GameContainer
+    >;
     if (gameContainer) return gameContainer.totalPanDistance;
     return 0;
   }
@@ -750,12 +765,11 @@ export default class heat extends Vue {
 
   readonly reactTime = 500;
   async rayCollision(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     rayObject: GameObject,
     obstacleObject: GameObject,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     rayBody: Matter.Body,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     obstacleBody: Matter.Body
   ): Promise<void> {
     if (
@@ -780,7 +794,9 @@ export default class heat extends Vue {
       this.hitAnimation.amplitude = config.globalWarmingFactor * 25;
       this.hitAnimation.wavelength = config.globalWarmingFactor * 50;
 
-      const gameContainer = this.$refs['gameContainer'] as GameContainer;
+      const gameContainer = this.$refs['gameContainer'] as InstanceType<
+        typeof GameContainer
+      >;
       if (gameContainer) {
         matterUtil.resetBody(obstacleBody, gameContainer.mouseConstraint);
         for (const molecule of this.moleculeList) {
@@ -997,6 +1013,8 @@ export default class heat extends Vue {
     graphics.endFill();
   }
 }
+
+export default heat;
 </script>
 
 <style lang="scss" scoped>
@@ -1097,7 +1115,7 @@ export default class heat extends Vue {
   background-image: url('@/modules/playing/coolit/assets/thermometer.png');
 }
 
-.thermometer::v-deep(.el-slider__bar) {
+.thermometer:deep(.el-slider__bar) {
   background-color: var(--color-red);
 }
 

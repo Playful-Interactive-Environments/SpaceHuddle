@@ -342,8 +342,7 @@ export class TrackingManager {
     ideaId: string | null,
     stars: number | null = null,
     starLimitRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null
+      ((step: TaskParticipantIterationStep) => boolean) | null = null
   ): number {
     if (stars !== null) {
       let starPoints = stars ? this.getStarPoints(stars) : 0;
@@ -374,8 +373,7 @@ export class TrackingManager {
     pointsSpent: number | null = null,
     updateInstanceSum = false,
     starLimitRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null,
+      ((step: TaskParticipantIterationStep) => boolean) | null = null,
     shareUpdateInstanceSum = true
   ): Promise<void> {
     if (this.iteration) {
@@ -435,8 +433,7 @@ export class TrackingManager {
     updateInstanceSum = false,
     shareUpdateInstanceSum = true,
     deletePreviousPointRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null
+      ((step: TaskParticipantIterationStep) => boolean) | null = null
   ): Promise<void> {
     if (this.iteration) {
       if (deletePreviousPointRule) {
@@ -495,12 +492,10 @@ export class TrackingManager {
     points: number | null = null,
     updateInstanceSum = false,
     starLimitRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null,
+      ((step: TaskParticipantIterationStep) => boolean) | null = null,
     shareUpdateInstanceSum = true,
     deletePreviousPointRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null
+      ((step: TaskParticipantIterationStep) => boolean) | null = null
   ): Promise<void> {
     if (this.iterationStep) {
       if (deletePreviousPointRule) {
@@ -544,8 +539,7 @@ export class TrackingManager {
   async saveIterationStepPoints(
     stars: number,
     starLimitRule:
-      | ((step: TaskParticipantIterationStep) => boolean)
-      | null = null
+      ((step: TaskParticipantIterationStep) => boolean) | null = null
   ): Promise<void> {
     if (this.iterationStep) {
       this.iterationStep.parameter.gameplayResult = this.getGameplayResult(

@@ -8,4 +8,6 @@ export interface Module {
   state: string;
   syncPublicParticipant: boolean;
   parameter: any;
+  // set on the client from the module config (see ParticipantModuleContent)
+  icon?: [string, string];
 }

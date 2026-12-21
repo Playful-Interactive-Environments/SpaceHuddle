@@ -32,7 +32,7 @@ const handleOSRMError = (error) => {
 class CustomClient<
   ResponseType,
   GetParams extends Record<string | number, any> | undefined = undefined,
-  PostParams extends Record<string | number, any> | undefined = undefined
+  PostParams extends Record<string | number, any> | undefined = undefined,
 > extends Client<ResponseType, GetParams, PostParams> {
   constructor(
     baseURL,
@@ -59,7 +59,7 @@ class CustomClient<
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
     this.headers = Object.assign(
-      Object.assign(Object.assign({}, options.defaultHeaders, source)),
+      Object.assign(Object.assign({}, (options as any).defaultHeaders, source)),
       this.headers
     );
     this.axiosOptions = Object.assign(

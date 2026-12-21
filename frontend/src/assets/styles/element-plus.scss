@@ -1,5 +1,5 @@
 /* theme color */
-@forward "~element-plus/theme-chalk/src/common/var.scss" with (
+@forward "element-plus/theme-chalk/src/common/var.scss" with (
   $colors: (
         "primary": (
                 "base": $color-dark-contrast,
@@ -22,7 +22,7 @@
   )
 );
 /*@use '../themes/variables' as *;
-@forward "~element-plus/theme-chalk/src/common/var.scss" with (
+@forward "element-plus/theme-chalk/src/common/var.scss" with (
   $colors: (
         "primary": (
                 "base": $color-dark-contrast,
@@ -81,7 +81,7 @@ $--border-color: (
 );
 
 /* icon font path, required */
-//$--font-path: '~element-plus/lib/theme-chalk/fonts';
+//$--font-path: 'element-plus/lib/theme-chalk/fonts';
 
 $--font-size: (
         "extra-large": 20pt,
@@ -93,7 +93,8 @@ $--font-size: (
 );
 
 
-@import "~element-plus/theme-chalk/src/index";
+// configured by the @forward of var.scss at the top
+@use "element-plus/theme-chalk/src/index";
 
 :root {
         --color-primary: var(--color-dark-contrast);
@@ -491,18 +492,42 @@ $--font-size: (
         --el-select-input-color: var(--color-primary);
         --el-select-input-font-size: var(--font-size-default);
 
-        .el-select__tags > span {
+        // multiple: the selected tags stay in one line (side by side, as many as fit) instead of
+        // wrapping and making the select higher (Element Plus >= 2.5 structure, before .el-select__tags)
+        .el-select__selection {
+                flex-wrap: nowrap;
+        }
+
+        // only with tags: in a single select the selection only contains the absolutely positioned
+        // value (height 0), which would be clipped
+        .el-select__selection:has(.el-tag) {
                 overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
         }
 
-        .el-select__tags .el-tag--info {
+        .el-select__selected-item {
+                flex-shrink: 0;
+        }
+
+        .el-select__selection .el-tag {
+                // not the margins of the global .el-tag (they made the select higher); the gap of
+                // .el-select__selection separates the tags
+                margin: 1px 0;
+        }
+
+        // as high as an el-input (line-height 40px + border, see .el-input): up to Element Plus 2.4
+        // the select was an el-input; since 2.5 it has its own, lower wrapper
+        .el-select__wrapper {
+                min-height: 42px;
+        }
+
+        // with tags (32px + margin) the same height, also for size large
+        .el-select__wrapper:has(.el-tag) {
+                padding-top: 4px;
+                padding-bottom: 4px;
+        }
+
+        .el-select__selection .el-tag--info {
                 background-color: unset;
-        }
-
-        .el-select-tags-wrapper.has-prefix {
-                margin-left: 33px;
         }
 }
 
@@ -667,6 +692,13 @@ $--font-size: (
         width: 0.5rem;
         transition: transform 0.15s ease-in 0.05s;
         transform-origin: center;
+}
+
+// Element Plus >= 2.5 centres the checkmark with top/left 50% and translate(-45%, -60%) in the
+// checked state; together with the fixed left/top above the checkmark sat off-centre.
+// Keep the previous geometry: only rotate and show it.
+.el-checkbox__input.is-checked .el-checkbox__inner::after {
+        transform: rotate(45deg) scaleY(1);
 }
 
 .el-collapse {

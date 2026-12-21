@@ -10,7 +10,8 @@
   },
   "moderatorContent": {
     "settingsTitle": "Ideeneinstellungen",
-    "displayAll": "Alle Anzeigen"
+    "displayAll": "Alle Anzeigen",
+    "selectOnMap": "Idee und Pin auf der Karte markieren"
   },
   "publicScreen": {
     "noIdeas": "Noch keine Ideen - Bleib dran."

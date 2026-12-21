@@ -88,7 +88,7 @@ import { UserRoleType } from '@/types/enum/UserRoleType';
   },
   emits: ['update:sidebarVisible'],
 })
-export default class ModeratorNavigationLayout extends Vue {
+class ModeratorNavigationLayout extends Vue {
   @Prop({ default: false }) white!: boolean;
   @Prop({ default: '' }) readonly currentRouteTitle!: string;
   @Prop({ default: null }) readonly contentClass!: string | null;
@@ -110,11 +110,13 @@ export default class ModeratorNavigationLayout extends Vue {
   }
 
   getIconName(): string[] {
-    return process.env.VUE_APP_THEME == 'ecopolis'
+    return import.meta.env.VUE_APP_THEME == 'ecopolis'
       ? ['fac', 'EcopolisLogoWithName']
       : ['fac', 'logoWithName'];
   }
 }
+
+export default ModeratorNavigationLayout;
 </script>
 
 <style lang="scss" scoped>

@@ -41,6 +41,12 @@
               color: contrastColor,
             },
           },
+          tooltip: {
+            callbacks: {
+              label: (context) =>
+                `${context.dataset.label}: ${formatCount(context.raw)}`,
+            },
+          },
         },
       }"
     />
@@ -50,36 +56,42 @@
       ref="chartRef"
       :data="chartData"
       :options="{
+        maintainAspectRatio: false,
+        responsive: true,
         scales: {
           x: {
-            min: minCount,
-            max: maxCount,
+            min: minCount - 0.5,
+            max: maxCount + 0.5,
             title: {
               display: true,
               text: $t(
                 `module.information.personalityTest.${test}.participant.secondary`
               ),
             },
+            afterBuildTicks: setTypeTicks,
             ticks: {
               color: contrastColor,
               precision: 0,
               stepSize: 1,
+              autoSkip: false,
               callback: (value, index) => getResultTypeName(value),
             },
           },
           y: {
-            min: minCount,
-            max: maxCount,
+            min: minCount - 0.5,
+            max: maxCount + 0.5,
             title: {
               display: true,
               text: $t(
                 `module.information.personalityTest.${test}.participant.primary`
               ),
             },
+            afterBuildTicks: setTypeTicks,
             ticks: {
               color: contrastColor,
               precision: 0,
               stepSize: 1,
+              autoSkip: false,
               callback: (value, index) => getResultTypeName(value),
             },
           },
@@ -90,12 +102,7 @@
           },
           tooltip: {
             callbacks: {
-              label: (context) => {
-                context.formattedValue = (
-                  context.raw.r / zoomFactor
-                ).toString();
-                return context.formattedValue;
-              },
+              label: (context) => formatCount(context.raw.v),
               title: (context) => {
                 if (context[0].raw) {
                   return `${getResultTypeName(
@@ -113,6 +120,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar, Bubble } from 'vue-chartjs';
@@ -124,7 +133,13 @@ import * as quizService from '@/services/quiz-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import Color from 'colorjs.io';
-import { getResultTypeList } from '@/modules/information/personalityTest/types/ResultType';
+import {
+  formatWeightedCount,
+  getBubbleRadius,
+  getClassWeights,
+  getResultTypeList,
+} from '@/modules/information/personalityTest/types/ResultType';
+import { getStateResultTypeValues } from '@/modules/information/personalityTest/types/ScoreStage';
 
 @Options({
   components: {
@@ -134,13 +149,12 @@ import { getResultTypeList } from '@/modules/information/personalityTest/types/R
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ResultTypeValuesChart extends Vue {
+class ResultTypeValuesChart extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: false }) readonly showAll!: boolean;
   @Prop({ default: false }) readonly showDetails!: boolean;
   @Prop({ default: 'big5' }) readonly test!: string;
 
-  readonly zoomFactor = 5;
   chartData: any = {
     labels: [],
     datasets: [],
@@ -150,9 +164,19 @@ export default class ResultTypeValuesChart extends Vue {
     return themeColors.getContrastColor();
   }
 
+  /** one tick per type on both axes of the primary / secondary grid (fresh objects per axis) */
+  setTypeTicks(axis: { ticks: { value: number }[] }): void {
+    const count = this.ResultTypeList.length;
+    if (count > 0)
+      axis.ticks = Array.from({ length: count }, (_, i) => ({ value: i }));
+  }
+
   get chartHeight(): number {
     const headHeight = 5;
     const itemHeight = 3;
+    // primary / secondary grid: one row per type plus room for the rotated axis labels
+    if (this.showDetails)
+      return this.ResultTypeList.length * itemHeight + 2 * headHeight;
     const calcHeight = this.chartData.labels.length * itemHeight + headHeight;
     const minHeight = headHeight + itemHeight * 2;
     if (calcHeight < minHeight) return minHeight;
@@ -195,27 +219,56 @@ export default class ResultTypeValuesChart extends Vue {
     );
   }
 
+  formatCount(value: number): string {
+    return formatWeightedCount(value, this.$i18n.locale);
+  }
+
+  /** weighted rank positions per type (rank distribution chart) */
   resultTypeCount: { [key: string]: number[] } = {};
+  primaryCount: { [key: string]: number } = {};
+  secondaryCount: { [key: string]: number } = {};
   resultTypeCombinedCount: { [key: string]: { [key: string]: number } } = {};
+
+  /**
+   * Adds the weighted classes of one participant: each participant counts 1 per class,
+   * split between tied types (see getClassWeights).
+   */
+  countRanks(values: { [key: string]: number }): void {
+    const weights = getClassWeights(values);
+    for (const [type, weight] of Object.entries(weights.primary)) {
+      if (type in this.primaryCount) this.primaryCount[type] += weight;
+    }
+    for (const [type, weight] of Object.entries(weights.secondary)) {
+      if (type in this.secondaryCount) this.secondaryCount[type] += weight;
+    }
+    for (const pair of weights.combined) {
+      if (
+        this.resultTypeCombinedCount[pair.primary]?.[pair.secondary] !==
+        undefined
+      )
+        this.resultTypeCombinedCount[pair.primary][pair.secondary] +=
+          pair.weight;
+    }
+    for (const item of weights.positions) {
+      const counts = this.resultTypeCount[item.resultType];
+      if (counts && item.position < counts.length)
+        counts[item.position] += item.weight;
+    }
+  }
+
   updateState(result: TaskParticipantState[]): void {
     for (const resultType of this.ResultTypeList) {
       this.resultTypeCount[resultType] = this.ResultTypeList.map(() => 0);
+      this.primaryCount[resultType] = 0;
+      this.secondaryCount[resultType] = 0;
       this.resultTypeCombinedCount[resultType] = {};
       for (const resultType2 of this.ResultTypeList) {
         this.resultTypeCombinedCount[resultType][resultType2] = 0;
       }
     }
     for (const state of result) {
-      const values = state.parameter;
-      if (values.resultTypeValues) {
-        const rankingList = Object.keys(values.resultTypeValues).sort(
-          (a, b) => values.resultTypeValues[b] - values.resultTypeValues[a]
-        );
-        this.resultTypeCombinedCount[rankingList[0]][rankingList[1]] += 1;
-        for (let i = 0; i < this.ResultTypeList.length; i++) {
-          this.resultTypeCount[rankingList[i]][i] += 1;
-        }
-      }
+      const values = getStateResultTypeValues(this.test, state.parameter);
+      if (values) this.countRanks(values);
     }
     if (this.resultData) {
       this.chartData.labels = this.resultData.labels;
@@ -228,7 +281,7 @@ export default class ResultTypeValuesChart extends Vue {
     const datasets: any[] = [];
     if (this.showDetails) {
       const resultTypeList = this.ResultTypeList;
-      const data: { x: number; y: number; r: number }[] = [];
+      const data: { x: number; y: number; r: number; v: number }[] = [];
       for (let i = 0; i < resultTypeList.length; i++) {
         const resultType1 = resultTypeList[i];
         for (let j = 0; j < resultTypeList.length; j++) {
@@ -238,7 +291,8 @@ export default class ResultTypeValuesChart extends Vue {
             data.push({
               x: j,
               y: i,
-              r: value * this.zoomFactor,
+              r: getBubbleRadius(value),
+              v: value,
             });
           }
         }
@@ -285,7 +339,7 @@ export default class ResultTypeValuesChart extends Vue {
             `module.information.personalityTest.${this.test}.participant.primary`
           ),
           data: Object.keys(this.resultTypeCount).map(
-            (item) => this.resultTypeCount[item][0]
+            (item) => this.primaryCount[item]
           ),
           borderRadius: 5,
           borderSkipped: false,
@@ -297,7 +351,7 @@ export default class ResultTypeValuesChart extends Vue {
             `module.information.personalityTest.${this.test}.participant.secondary`
           ),
           data: Object.keys(this.resultTypeCount).map(
-            (item) => this.resultTypeCount[item][1]
+            (item) => this.secondaryCount[item]
           ),
           borderRadius: 5,
           borderSkipped: false,
@@ -325,13 +379,15 @@ export default class ResultTypeValuesChart extends Vue {
       if (this.$refs.chartRef) {
         const chartRef = this.$refs.chartRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartData;
+          chartRef.chart.data = toRaw(this.chartData);
           chartRef.chart.update();
         }
       }
     }
   }
 }
+
+export default ResultTypeValuesChart;
 </script>
 
 <style lang="scss" scoped>

@@ -66,7 +66,7 @@ interface TaskDataObject {
   components: { ToolTip },
   emits: ['update:elements'],
 })
-export default class taskSelectionDropdown extends Vue {
+class taskSelectionDropdown extends Vue {
   @Prop({
     type: Array,
     required: true,
@@ -84,6 +84,8 @@ export default class taskSelectionDropdown extends Vue {
   })
   availableElements!: TaskDataObject[];
   @Prop({ default: 'add' }) mode!: string;
+  // position of the element to replace in 'update' mode
+  @Prop({ default: 0 }) index!: number;
 
   @Watch('elements', { deep: true })
   onValueChanged(newValue: { taskData: TaskData }[]) {
@@ -131,6 +133,8 @@ export default class taskSelectionDropdown extends Vue {
     );
   }
 }
+
+export default taskSelectionDropdown;
 </script>
 
 <style scoped lang="scss">

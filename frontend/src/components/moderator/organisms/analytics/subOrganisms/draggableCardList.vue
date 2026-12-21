@@ -98,7 +98,7 @@
 
         <ToolTip
           :text="
-            this.expandedElements.find(
+            expandedElements.find(
               (elId) => elId === element.taskData.taskId + 'card' + index
             )
               ? $t('moderator.organism.analytics.collapse')
@@ -112,7 +112,7 @@
           >
             <font-awesome-icon
               v-if="
-                !this.expandedElements.find(
+                !expandedElements.find(
                   (elId) => elId === element.taskData.taskId + 'card' + index
                 )
               "
@@ -210,21 +210,15 @@ interface Axis {
     'update:expanded',
   ],
 })
-export default class DraggableCardList extends Vue {
+class DraggableCardList extends Vue {
   @Prop({ required: true }) expanded!: string;
   @Prop({ required: true }) readonly chartData!:
-    | RadarData[]
-    | SurveyData[]
-    | Axis[];
+    RadarData[] | SurveyData[] | Axis[];
   @Prop({ required: true }) readonly selectedElements!:
-    | RadarData[]
-    | SurveyData[]
-    | Axis[];
+    RadarData[] | SurveyData[] | Axis[];
   @Prop({ default: () => [] }) selectedParticipantIds!: string[];
   @Prop({ default: () => [] }) dropdownItems!:
-    | RadarData[]
-    | SurveyData[]
-    | Axis[];
+    RadarData[] | SurveyData[] | Axis[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars
   @Prop({ default: () => (item: any) => 0 }) getParticipantCount!: (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -310,6 +304,8 @@ export default class DraggableCardList extends Vue {
     }
   }
 }
+
+export default DraggableCardList;
 </script>
 
 <style lang="scss" scoped>

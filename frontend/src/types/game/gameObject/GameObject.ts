@@ -72,7 +72,7 @@ export default class GameObject
     }
   }
 
-  setGameContainer(gameContainer: GameContainer): void {
+  setGameContainer(gameContainer: InstanceType<typeof GameContainer>): void {
     this.gameContainerObject.setGameContainer(gameContainer);
     this.initPosition();
     //this.physcics.manageEngin();

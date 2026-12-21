@@ -89,7 +89,7 @@ import { pasteFromClipboard } from '@/utils/date';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ImageUploader extends Vue {
+class ImageUploader extends Vue {
   @Prop({ default: null }) modelValue!: string | null;
   @Prop({ default: false }) showModal!: boolean;
 
@@ -154,7 +154,6 @@ export default class ImageUploader extends Vue {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   defaultSize({ imageSize, visibleArea }) {
     return {
       width: (visibleArea || imageSize).width,
@@ -162,7 +161,6 @@ export default class ImageUploader extends Vue {
     };
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   uploadFile(res: any): boolean {
     const url = URL.createObjectURL(res.file);
     this.uploadData = {
@@ -196,6 +194,8 @@ export default class ImageUploader extends Vue {
     });
   }
 }
+
+export default ImageUploader;
 </script>
 
 <style lang="scss" scoped>
@@ -206,26 +206,26 @@ export default class ImageUploader extends Vue {
   width: 100%;
 }
 
-.el-upload::v-deep(.el-upload) {
+.el-upload:deep(.el-upload) {
   width: 100%;
 }
 
-.el-upload::v-deep(.el-upload-dragger) {
+.el-upload:deep(.el-upload-dragger) {
   width: unset;
   height: unset;
   padding: 2rem;
 }
 
-.vue-advanced-cropper::v-deep(.vue-advanced-cropper__background),
-.vue-advanced-cropper::v-deep(.vue-advanced-cropper__foreground) {
+.vue-advanced-cropper:deep(.vue-advanced-cropper__background),
+.vue-advanced-cropper:deep(.vue-advanced-cropper__foreground) {
   background: white;
 }
 
-.vue-advanced-cropper::v-deep(.vue-simple-handler) {
+.vue-advanced-cropper:deep(.vue-simple-handler) {
   background: var(--color-primary);
 }
 
-.vue-advanced-cropper::v-deep(.vue-simple-line) {
+.vue-advanced-cropper:deep(.vue-simple-line) {
   border-color: var(--color-primary);
   border-style: dashed;
   border-width: 0.5px;

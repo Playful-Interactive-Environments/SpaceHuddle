@@ -5,7 +5,7 @@ export interface PDFOptions {
   margin: number | [number, number] | [number, number, number, number];
   filename: string;
   image: {
-    type: string;
+    type: 'jpeg' | 'png' | 'webp';
     quality: number;
   };
   enableLinks: boolean;

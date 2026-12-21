@@ -7,6 +7,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import ResultTypeResult from '@/modules/information/personalityTest/organisms/ResultTypeResult.vue';
@@ -20,9 +21,7 @@ import { ResultChartType } from '@/modules/information/personalityTest/types/Res
 @Options({
   components: { ResultTypeResult, Bar },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
 
   ResultChartType = ResultChartType;
@@ -51,4 +50,6 @@ export default class ModuleStatistic extends Vue {
     this.test = task.modules[0].parameter.test;
   }
 }
+
+export default ModuleStatistic;
 </script>

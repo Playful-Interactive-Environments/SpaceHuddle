@@ -1,5 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-
 export interface Keyframe {
   keyframe: number;
   position?: 'random';

@@ -16,7 +16,19 @@
           :authHeaderTyp="EndpointAuthorisationType.PARTICIPANT"
           @ideaDeleted="refreshIdeas"
           @ideaStartEdit="editIdea(idea)"
-        />
+        >
+          <template #details>
+            <IdeaMap
+              v-if="module"
+              class="detailMap"
+              :ideas="[idea]"
+              :parameter="module.parameter"
+              :canChangePosition="() => false"
+              :calculate-size="false"
+              :selected-idea="idea"
+            />
+          </template>
+        </IdeaCard>
       </el-scrollbar>
       <div v-on:click="editNewImage" class="button">
         <font-awesome-icon icon="circle-plus" />
@@ -74,7 +86,7 @@ import { TrackingManager } from '@/types/tracking/TrackingManager';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
@@ -223,6 +235,8 @@ export default class Participant extends Vue {
     if (this.trackingManager) this.trackingManager.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -235,6 +249,13 @@ export default class Participant extends Vue {
   position: absolute;
   bottom: 0.5rem;
   right: 1rem;
+}
+
+.detailMap {
+  height: 15rem;
+  margin: 1rem 0 0;
+  border-radius: var(--border-radius-small);
+  overflow: hidden;
 }
 
 .ideaCard {

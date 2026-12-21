@@ -91,10 +91,12 @@
             :authHeaderTyp="EndpointAuthorisationType.PARTICIPANT"
             :fix-height="`${targetHeight - 50}px`"
             image-height="33%"
-            v-on:click="ideaClicked(element)"
+            @click="
+              ideaClicked(element);
+              showDetails = true;
+            "
             @ideaDeleted="refreshIdeas"
             @ideaStartEdit="editIdea(element)"
-            @click="() => (showDetails = true)"
           >
             <template #icon>
               <font-awesome-icon icon="person-booth" />
@@ -388,7 +390,12 @@ interface ProgressValues {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare IdeaStates: typeof IdeaStates;
+  declare MissionProgressParameter: typeof MissionProgressParameter;
+  declare gameConfig: typeof gameConfig;
+
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
@@ -993,7 +1000,6 @@ export default class Participant extends Vue {
     }
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(): Promise<void> {
     for (const [index, item] of this.orderedIdeas.entries()) {
       await this.saveRate(item, index);
@@ -1148,6 +1154,8 @@ export default class Participant extends Vue {
       });
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss">
@@ -1180,7 +1188,7 @@ export default class Participant extends Vue {
   right: 1rem;
 }
 
-.el-button::v-deep(.el-icon) {
+.el-button:deep(.el-icon) {
   width: unset;
 }
 
@@ -1196,7 +1204,7 @@ export default class Participant extends Vue {
   min-height: unset;
 }
 
-.add::v-deep(.el-card__body) {
+.add:deep(.el-card__body) {
   min-height: unset;
 }
 
@@ -1205,7 +1213,7 @@ export default class Participant extends Vue {
   //padding-bottom: 1rem;
 }
 
-.module-content::v-deep(.fixed) {
+.module-content:deep(.fixed) {
   background-color: unset;
 }
 
@@ -1213,11 +1221,11 @@ export default class Participant extends Vue {
   margin: 0 2rem;
 }
 
-.el-card::v-deep(.card__image) {
+.el-card:deep(.card__image) {
   max-height: 50%;
 }
 
-.landscape.el-card::v-deep(.card__image) {
+.landscape.el-card:deep(.card__image) {
   max-height: unset;
 }
 
@@ -1229,7 +1237,8 @@ export default class Participant extends Vue {
   .el-card {
     border-radius: var(--border-radius);
     border: solid var(--color-dark-contrast) 5px;
-    background: linear-gradient(
+    background:
+      linear-gradient(
         color-mix(in srgb, var(--background-color) 45%, transparent),
         color-mix(in srgb, var(--background-color) 45%, transparent)
       ),
@@ -1237,17 +1246,17 @@ export default class Participant extends Vue {
     //filter: drop-shadow(0.3rem 0.3rem 0.5rem var(--color-gray-dark));
   }
 
-  .el-card::v-deep(.card__image) {
+  .el-card:deep(.card__image) {
     background-color: color-mix(in srgb, var(--card-color) 30%, transparent);
     border-radius: 0;
   }
 
-  .landscape.el-card::v-deep(.card__image) {
+  .landscape.el-card:deep(.card__image) {
     border-radius: calc(var(--border-radius) - 5px) 0 0
       calc(var(--border-radius) - 5px);
   }
 
-  .el-card::v-deep(.el-card__body) {
+  .el-card:deep(.el-card__body) {
     border-radius: var(--border-radius);
   }
 
@@ -1257,24 +1266,25 @@ export default class Participant extends Vue {
   }
 }
 
-[module-theme='preparation'].module-content::v-deep(.media) {
+[module-theme='preparation'].module-content:deep(.media) {
   --module-color: var(--color-dark-contrast);
 }
 
-.module-content::v-deep(.participant-content) {
+.module-content:deep(.participant-content) {
   margin-bottom: -1rem;
   margin-left: -2rem;
   margin-right: -2rem;
 }
 
-[module-theme='preparation'].module-content::v-deep(.mapSpace) {
+[module-theme='preparation'].module-content:deep(.mapSpace) {
   filter: drop-shadow(0.3rem 0.3rem 0.5rem var(--color-gray-dark));
 }
 
-[module-theme='preparation'].module-content::v-deep(.task-info) {
+[module-theme='preparation'].module-content:deep(.task-info) {
   padding: 1rem;
   //border-radius: 0;
-  background: linear-gradient(
+  background:
+    linear-gradient(
       color-mix(in srgb, var(--color-informing) 45%, transparent),
       color-mix(in srgb, var(--color-informing) 45%, transparent)
     ),
@@ -1284,9 +1294,12 @@ export default class Participant extends Vue {
 }
 
 [module-theme='meeting'] {
-  background-image: url('@/modules/brainstorming/missionmap/assets/lectern.png'),
+  background-image:
+    url('@/modules/brainstorming/missionmap/assets/lectern.png'),
     url('@/modules/brainstorming/missionmap/assets/stage.png');
-  background-position: center bottom, left top;
+  background-position:
+    center bottom,
+    left top;
   background-repeat: no-repeat;
   background-size: contain, cover;
 
@@ -1301,21 +1314,21 @@ export default class Participant extends Vue {
     border-width: 5px;
   }
 
-  .el-card::v-deep(.card__image) {
+  .el-card:deep(.card__image) {
     background-color: color-mix(in srgb, var(--card-color) 30%, transparent);
     border-radius: 0;
   }
 
-  .landscape.el-card::v-deep(.card__image) {
+  .landscape.el-card:deep(.card__image) {
     border-radius: calc(var(--border-radius) - 5px) 0 0
       calc(var(--border-radius) - 5px);
   }
 
-  .landscape.el-card::v-deep(.card__drag) {
+  .landscape.el-card:deep(.card__drag) {
     border-radius: 0 calc(var(--border-radius) - 5px) 0 0;
   }
 
-  .el-card::v-deep(.el-card__body) {
+  .el-card:deep(.el-card__body) {
     border-radius: var(--border-radius) var(--border-radius) 0
       var(--border-radius);
   }
@@ -1327,11 +1340,11 @@ export default class Participant extends Vue {
   }
 }
 
-[module-theme='meeting'].module-content::v-deep(.mapSpace) {
+[module-theme='meeting'].module-content:deep(.mapSpace) {
   border: var(--color-dark-contrast) solid 0.5rem;
 }
 
-[module-theme='meeting'].module-content::v-deep(.task-info) {
+[module-theme='meeting'].module-content:deep(.task-info) {
   border-radius: var(--border-radius) var(--border-radius) var(--border-radius)
     0;
   background-color: color-mix(in srgb, var(--color-informing) 80%, transparent);
@@ -1339,7 +1352,7 @@ export default class Participant extends Vue {
   padding: 0.5rem;
 }
 
-.el-form-item::v-deep(.el-form-item__label) {
+.el-form-item:deep(.el-form-item__label) {
   color: var(--parameter-color);
 }
 
@@ -1370,7 +1383,7 @@ export default class Participant extends Vue {
   font-size: var(--font-size-large);
 }
 
-.descending .el-image::v-deep(.el-image__inner) {
+.descending .el-image:deep(.el-image__inner) {
   max-height: 20rem;
   height: 100%;
   width: auto;
@@ -1382,8 +1395,8 @@ export default class Participant extends Vue {
   padding: 1rem 0;
 }
 
-.el-tabs::v-deep(.el-tabs__nav-next),
-.el-tabs::v-deep(.el-tabs__nav-prev) {
+.el-tabs:deep(.el-tabs__nav-next),
+.el-tabs:deep(.el-tabs__nav-prev) {
   line-height: unset;
   font-weight: var(--font-weight-bold);
 }
@@ -1443,7 +1456,7 @@ export default class Participant extends Vue {
   height: unset;
 }
 
-.landscape::v-deep(.card__image__overlay) {
+.landscape:deep(.card__image__overlay) {
   top: unset;
   bottom: 0;
   text-align: center;

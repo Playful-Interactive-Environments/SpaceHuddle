@@ -43,6 +43,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { ChartData } from 'chart.js';
 import { Options, Vue } from 'vue-class-component';
 import { Bar, Line } from 'vue-chartjs';
@@ -64,7 +65,7 @@ import Highscore from '@/modules/playing/shopit/organisms/Highscore.vue';
   components: { Bar, Line, Highscore },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
   allSteps: TaskParticipantIterationStep[] = [];
   // steps which count in the statistic (without moderator test data)
@@ -523,6 +524,8 @@ export default class ModuleStatistic extends Vue {
     setTimeout(() => (this.displayLabels = true), 2000);
   }
 }
+
+export default ModuleStatistic;
 </script>
 
 <style scoped lang="scss">

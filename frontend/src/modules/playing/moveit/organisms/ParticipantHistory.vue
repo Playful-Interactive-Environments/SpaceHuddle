@@ -214,6 +214,9 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
+import * as cashService from '@/services/cash-service';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import * as taskParticipantService from '@/services/task-participant-service';
@@ -232,7 +235,7 @@ import gameConfig from '@/modules/playing/moveit/data/gameConfig.json';
 import * as configCalculation from '@/modules/playing/moveit/utils/configCalculation';
 import * as constants from '@/modules/playing/moveit/utils/consts';
 import * as themeColors from '@/utils/themeColors';
-import { drivingStepTime } from '@/modules/playing/moveit/organisms/DriveToLocation.vue';
+import { drivingStepTime } from '@/modules/playing/moveit/utils/consts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 interface DatasetData {
@@ -255,7 +258,7 @@ interface VehicleData {
   },
   emits: [],
 })
-export default class ParticipantHistory extends Vue {
+class ParticipantHistory extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly vehicle!: VehicleData;
   steps: TaskParticipantIterationStep[] = [];
@@ -344,6 +347,7 @@ export default class ParticipantHistory extends Vue {
   @Watch('taskId', { immediate: true })
   onTaskIdChanged(): void {
     if (this.taskId) {
+      cashService.deregisterAllGet(this.updateIterationSteps);
       taskParticipantService.registerGetIterationStepList(
         this.taskId,
         this.updateIterationSteps,
@@ -416,13 +420,13 @@ export default class ParticipantHistory extends Vue {
 
     let chartRef = this.$refs.chartSpeed as any;
     if (chartRef && chartRef.chart) {
-      chartRef.chart.data = this.chartDataSpeed;
+      chartRef.chart.data = toRaw(this.chartDataSpeed);
       chartRef.chart.update();
     }
 
     chartRef = this.$refs.distanceSpeed as any;
     if (chartRef && chartRef.chart) {
-      chartRef.chart.data = this.chartDataDistance;
+      chartRef.chart.data = toRaw(this.chartDataDistance);
       chartRef.chart.update();
     }
 
@@ -434,7 +438,7 @@ export default class ParticipantHistory extends Vue {
 
     chartRef = this.$refs.chartPersons as any;
     if (chartRef && chartRef.chart) {
-      chartRef.chart.data = this.chartDataPersons;
+      chartRef.chart.data = toRaw(this.chartDataPersons);
       chartRef.chart.update();
     }
 
@@ -466,7 +470,7 @@ export default class ParticipantHistory extends Vue {
 
     chartRef = this.$refs.chartInput as any;
     if (chartRef && chartRef.chart) {
-      chartRef.chart.data = this.chartDataInput;
+      chartRef.chart.data = toRaw(this.chartDataInput);
       chartRef.chart.update();
     }
   }
@@ -499,11 +503,17 @@ export default class ParticipantHistory extends Vue {
     }
     return 0;
   }
+
+  unmounted(): void {
+    cashService.deregisterAllGet(this.updateIterationSteps);
+  }
 }
+
+export default ParticipantHistory;
 </script>
 
 <style lang="scss" scoped>
-.el-carousel::v-deep(.el-carousel__container) {
+.el-carousel:deep(.el-carousel__container) {
   height: 12rem;
 }
 

@@ -10,8 +10,7 @@ import { Prop, Watch } from 'vue-property-decorator';
   components: {},
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class absorb extends Vue {
+class absorb extends Vue {
   @Prop() readonly id!: string;
 
   mounted(): void {
@@ -23,6 +22,8 @@ export default class absorb extends Vue {
     //todo
   }
 }
+
+export default absorb;
 </script>
 
 <style lang="scss" scoped></style>

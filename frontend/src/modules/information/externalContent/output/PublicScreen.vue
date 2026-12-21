@@ -9,7 +9,7 @@
       title="ExternalSource"
       width="100%"
       height="100%"
-      :src="cachedBlobUrl"
+      :src="cachedBlobUrl ?? undefined"
     ></iframe>
   </div>
   <p v-else-if="sourceLink">
@@ -18,6 +18,7 @@
 </template>
 
 <script lang="ts">
+import * as cashService from '@/services/cash-service';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import * as taskService from '@/services/task-service';
@@ -27,12 +28,12 @@ import { Module } from '@/types/api/Module';
 @Options({
   emits: ['update'],
 })
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   task!: Task;
   sourceLink = '';
   private currentBlobUrl: string | null = null;
-  private cachedBlobUrl: string | null = null;
+  cachedBlobUrl: string | null = null;
 
   mounted() {
     this.reloadTaskSettings();
@@ -47,6 +48,7 @@ export default class PublicScreen extends Vue {
 
   @Watch('taskId', { immediate: true })
   reloadTaskSettings(): void {
+    cashService.deregisterAllGet(this.updateTask);
     taskService.registerGetTaskById(this.taskId, this.updateTask);
   }
 
@@ -115,11 +117,14 @@ export default class PublicScreen extends Vue {
   }
 
   unmounted(): void {
+    cashService.deregisterAllGet(this.updateTask);
     if (this.currentBlobUrl) {
       URL.revokeObjectURL(this.currentBlobUrl);
     }
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>

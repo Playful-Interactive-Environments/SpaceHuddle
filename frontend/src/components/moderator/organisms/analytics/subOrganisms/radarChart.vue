@@ -109,6 +109,7 @@ import { Prop, Watch } from 'vue-property-decorator';
 import { Avatar } from '@/types/api/Participant';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
 import TaskType from '@/types/enum/TaskType';
+import { getPrimarySecondaryIndices } from '@/modules/information/personalityTest/types/ResultType';
 
 @Options({
   components: {
@@ -116,7 +117,7 @@ import TaskType from '@/types/enum/TaskType';
   },
   emits: ['update:selectedParticipantIds'],
 })
-export default class RadarChart extends Vue {
+class RadarChart extends Vue {
   @Prop({ type: Array, required: true }) readonly labels!: string[];
   @Prop({ default: () => '' }) readonly test!: string;
   @Prop({ default: () => '' }) readonly title!: string;
@@ -192,17 +193,23 @@ export default class RadarChart extends Vue {
   }
 
   get datasetColors(): Record<string, string> {
-    return this.datasets.reduce((acc, dataset) => {
-      acc[dataset.avatar.id] = this.getColor(dataset);
-      return acc;
-    }, {} as Record<string, string>);
+    return this.datasets.reduce(
+      (acc, dataset) => {
+        acc[dataset.avatar.id] = this.getColor(dataset);
+        return acc;
+      },
+      {} as Record<string, string>
+    );
   }
 
   get datasetOpacities(): Record<string, number> {
-    return this.datasets.reduce((acc, dataset) => {
-      acc[dataset.avatar.id] = this.calculateOpacity(dataset);
-      return acc;
-    }, {} as Record<string, number>);
+    return this.datasets.reduce(
+      (acc, dataset) => {
+        acc[dataset.avatar.id] = this.calculateOpacity(dataset);
+        return acc;
+      },
+      {} as Record<string, number>
+    );
   }
 
   getColor(dataset: { data: unknown[]; avatar: Avatar }): string {
@@ -315,8 +322,10 @@ export default class RadarChart extends Vue {
   getParticipantsOfPrimaryClass(index: number): Avatar[] {
     const participants: Avatar[] = [];
 
-    for (const entry of this.normalizedDatasets) {
-      if (entry.data[index] >= Math.max(...entry.data)) {
+    // raw values (not normalized): ties count for all tied types,
+    // values <= 0 are never primary / secondary
+    for (const entry of this.datasets) {
+      if (getPrimarySecondaryIndices(entry.data).primary.includes(index)) {
         participants.push(entry.avatar);
       }
     }
@@ -326,12 +335,8 @@ export default class RadarChart extends Vue {
   getParticipantsOfSecondaryClass(index: number): Avatar[] {
     const participants: Avatar[] = [];
 
-    for (const entry of this.normalizedDatasets) {
-      const value = entry.data[index];
-      const sortedData = [...entry.data].sort((a, b) => b - a);
-      const secondMaxValue = sortedData[1];
-
-      if (value === secondMaxValue) {
+    for (const entry of this.datasets) {
+      if (getPrimarySecondaryIndices(entry.data).secondary.includes(index)) {
         participants.push(entry.avatar);
       }
     }
@@ -349,6 +354,8 @@ export default class RadarChart extends Vue {
     return participants;
   }
 }
+
+export default RadarChart;
 </script>
 
 <style lang="scss" scoped>

@@ -62,8 +62,7 @@ export interface ModuleInfoEntryData {
   components: { ParticipantTutorial, SpriteCanvas },
   emits: ['infoRead', 'tutorialNotShown'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleInfo extends Vue {
+class ModuleInfo extends Vue {
   @Prop({ default: [] })
   readonly moduleInfoEntryDataList!: (string | ModuleInfoEntryData)[];
   @Prop({ default: '' }) readonly translationPath!: string;
@@ -136,6 +135,8 @@ export default class ModuleInfo extends Vue {
     this.gameHeight = height;
   }
 }
+
+export default ModuleInfo;
 </script>
 
 <style scoped lang="scss">
@@ -165,12 +166,12 @@ export default class ModuleInfo extends Vue {
   margin: 2vh 1vh 1vh 1vh;
 }
 
-.infoArea::v-deep(.next) {
+.infoArea:deep(.next) {
   top: calc(50vh);
   bottom: unset;
 }
 
-.infoArea::v-deep(.prev) {
+.infoArea:deep(.prev) {
   top: calc(50vh);
   bottom: unset;
 }

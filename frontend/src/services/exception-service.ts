@@ -1,6 +1,7 @@
 import { AxiosError, AxiosResponse } from 'axios';
 import ApiError from '@/types/api/ApiError';
-import app from '@/main';
+import { activeI18n } from '@/i18n';
+import router from '@/router';
 import HttpStatusCode from '@/types/enum/HttpStatusCode ';
 import {
   removeAccessToken,
@@ -21,8 +22,7 @@ export const getSingleErrorKey = (error: AxiosError): string => {
     ?.message;
   if (errorMessage) {
     let field = (error.response?.data as any)?.error?.details?.[0]?.field as
-      | string
-      | undefined;
+      string | undefined;
     field &&= field + '.';
     return `${field ?? ''}${errorMessage}`;
   }
@@ -36,7 +36,7 @@ export const getSingleTranslatedErrorMessage = (error: AxiosError): string => {
   return getErrorMessageWithFallback(errorKey, undefined, keyPrefix);
 };
 
-export const getErrorMessageWithFallback = (
+const getErrorMessageWithFallback = (
   item: string,
   itemContent?: string[],
   prefix = ''
@@ -67,7 +67,7 @@ const translateOrGetFallback = (
   fallback: string,
   itemContent?: string[]
 ) => {
-  const t = app.config.globalProperties.$t;
+  const t = (key: string): string => (activeI18n?.global as any).t(key);
   let translation = t(key) || fallback;
 
   if (translation.length === 0) {
@@ -88,17 +88,7 @@ const translateOrGetFallback = (
   return translation;
 };
 
-export const getErrorMessage = (error: AxiosError): string[] => {
-  if (
-    error.response &&
-    (error.response.data as any) &&
-    (error.response.data as any).errorMessage
-  )
-    return (error.response.data as any).errorMessage;
-  return [];
-};
-
-export const addError = (
+const addError = (
   errorList: string[],
   newError: string | string[],
   prefix = ''
@@ -114,11 +104,6 @@ export const addError = (
       errorList.push(errorMessage);
     }
   });
-  return errorList;
-};
-
-export const clearErrors = (errorList: string[]): string[] => {
-  errorList.length = 0;
   return errorList;
 };
 
@@ -172,7 +157,7 @@ export const apiErrorHandling = async (
       /*if (errorHistory.length > 10) {
         errorHistory.length = 0;
         removeAccessToken();
-        app.config.globalProperties.$router.push({
+        router.push({
           name: 'home',
         });
       }*/
@@ -213,27 +198,25 @@ export const apiErrorHandling = async (
 
     if (response.status === HttpStatusCode.UNAUTHORIZED) {
       removeAccessToken();
-      app.config.globalProperties.$router.push({
+      router.push({
         name: 'home',
       });
     }
 
     if (response.status === HttpStatusCode.FORBIDDEN) {
-      const currentRouteName =
-        app.config.globalProperties.$router.currentRoute.value.name;
+      const currentRouteName = router.currentRoute.value.name;
       if (currentRouteName !== RouteName.PUBLIC_SCREEN) {
         const goToModeratorOverview =
           authHeaderType === EndpointAuthorisationType.MODERATOR
             ? isUser()
             : !isParticipant();
-        app.config.globalProperties.$router.push({
+        router.push({
           name: goToModeratorOverview
             ? RouteName.MODERATOR_SESSION_OVERVIEW
             : RouteName.PARTICIPANT_OVERVIEW,
         });
       } else {
-        const sessionId = app.config.globalProperties.$router.currentRoute.value
-          .params.sessionId as string;
+        const sessionId = router.currentRoute.value.params.sessionId as string;
         sessionService.refreshGetPublicScreen(sessionId);
       }
     }
@@ -243,18 +226,18 @@ export const apiErrorHandling = async (
 
 const reportErrors = (errors: string[]): void => {
   //console.log('reportErrors', errors);
-  const t = app.config.globalProperties.$t;
+
+  const t = (key: string): string => (activeI18n?.global as any).t(key);
   errors.forEach((error) => {
     ElMessage({
       message: t(error),
       type: 'error',
-      center: true,
       showClose: true,
     });
   });
 };
 
-export const apiErrorLog = async (error: AxiosError): Promise<void> => {
+const apiErrorLog = async (error: AxiosError): Promise<void> => {
   if (showLog) {
     if (error.response)
       console.error((error.response.data as any).error.message);

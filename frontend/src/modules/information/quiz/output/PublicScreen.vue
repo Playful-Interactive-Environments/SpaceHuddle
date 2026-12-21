@@ -18,7 +18,7 @@
       >
         <div
           v-for="answer in publicAnswerList"
-          :key="answer.answer.id"
+          :key="answer.answer.id!"
           class="answer"
           :class="{
             correct: answer.answer.isCorrect && answer.isFinished,
@@ -48,7 +48,7 @@
       >
         <div
           v-for="(answer, index) in orderAnswers"
-          :key="answer.answer.id"
+          :key="answer.answer.id!"
           class="answer"
           :class="{ correct: state === QuestionState.RESULT_ANSWER }"
         >
@@ -69,17 +69,17 @@
         </div>
       </el-space>
       <div class="slider" v-if="activeQuestionType === QuestionType.SLIDER">
-        <p>{{ activeQuestion.minValue }}</p>
+        <p>{{ activeQuestion?.minValue }}</p>
         <el-slider
-          :min="activeQuestion.minValue ?? 0"
-          :max="activeQuestion.maxValue ?? 0"
+          :min="activeQuestion?.minValue ?? 0"
+          :max="activeQuestion?.maxValue ?? 0"
           :disabled="true"
           size="large"
           input-size="large"
           v-model="answerValue"
           :marks="marks"
         />
-        <p>{{ activeQuestion.maxValue }}</p>
+        <p>{{ activeQuestion?.maxValue }}</p>
       </div>
       <div class="numbers" v-if="activeQuestionType === QuestionType.NUMBER">
         <div
@@ -96,7 +96,7 @@
         v-else-if="activeQuestionType === QuestionType.INFO"
         class="questionInfo"
       >
-        {{ activeQuestion.description }}
+        {{ activeQuestion?.description }}
       </el-space>
     </template>
   </PublicBase>
@@ -126,7 +126,10 @@ import { QuestionState } from '@/modules/information/quiz/types/QuestionState';
     PublicBase,
   },
 })
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare QuestionState: typeof QuestionState;
+
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -197,6 +200,8 @@ export default class PublicScreen extends Vue {
     this.state = state;
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>

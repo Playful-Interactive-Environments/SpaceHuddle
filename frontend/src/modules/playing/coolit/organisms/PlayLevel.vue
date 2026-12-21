@@ -8,6 +8,8 @@
       :pixi-filter-list="[...collisionAnimation, ...hitAnimation]"
       :pixi-filter-list-background="[colorFilter]"
     -->
+    <!-- borders-collide false: the borders never collided (game behaviour),
+      objects leaving the area wrap around instead of bouncing -->
     <GameContainer
       v-if="!gameOver && spriteSheetsLoaded"
       ref="gameContainer"
@@ -28,6 +30,7 @@
       @backgroundSizeChanged="containerTextureSizeChanged"
       :show-bounds="false"
       :collision-borders="CollisionBorderType.Background"
+      :borders-collide="false"
       :auto-pan-speed="autoPanSpeed"
       :reset-position-on-speed-changed="gameOver"
       :waitForDataLoad="waitForDataLoad"
@@ -60,7 +63,7 @@
             @collision="obstacleCollision"
           >
             <SpriteConverter
-              v-if="obstacle.texture && obstacle.texture.valid"
+              v-if="isValidTexture(obstacle.texture)"
               :texture="obstacle.texture"
               :anchor="obstacle.pivot"
               :space-width="obstacle.width"
@@ -84,7 +87,8 @@
               :height="vehicleHeight"
               :x="vehicleXPosition"
               :y="vehicleYPosition"
-              :anchor="[0.5, 1]"
+              :anchor-x="0.5"
+              :anchor-y="1"
               playing
               :loop="vehicleIsActive && !gameOver"
             />
@@ -123,7 +127,7 @@
               :height="gameHeight"
               :x="gameWidth / 2"
               :y="gameHeight / 2"
-              :anchor="[0.5, 0.5]"
+              :anchor="0.5"
               playing
               :loop="true"
             />
@@ -159,10 +163,10 @@
               />
               <sprite
                 v-for="obstacle in obstacleList.filter(
-                  (item) => item.calculateTemperature > 0
+                  (item) => item.calculateTemperature
                 )"
                 :key="obstacle.uuid"
-                :texture="temperatureMarkerTexture"
+                :texture="temperatureMarkerTexture!"
                 :x="getTemperatureRange(obstacle.temperature) * gameWidth"
                 :width="2"
                 :height="12"
@@ -170,7 +174,7 @@
                 :tint="contrastColor"
               ></sprite>
               <sprite
-                :texture="temperatureMarkerTexture"
+                :texture="temperatureMarkerTexture!"
                 :x="getTemperatureRange(averageTemperature) * gameWidth"
                 :width="4"
                 :height="20"
@@ -238,14 +242,14 @@
                 v-if="
                   weatherStylesheets &&
                   ray.gameObject &&
-                  !ray.gameObject?.isSleeping
+                  !ray.gameObject.physcics.isSleeping
                 "
                 :texture="weatherStylesheets.textures['light.png']"
                 :x="0"
                 :y="0"
                 :scale="0.2"
                 :tint="ray.type === RayType.light ? yellowColor : redColor"
-                :points="ray.displayPoints"
+                :points="ray.displayPoints as PIXI.IPoint[]"
                 :alpha="ray.type === RayType.heatReadonly ? 0.5 : 1"
               />
             </GameObject>
@@ -344,7 +348,7 @@
               :width="gameWidth"
             />
             <sprite
-              :texture="riverTexture"
+              :texture="riverTexture!"
               :width="containerTextureSize[0]"
               :height="containerTextureSize[1]"
               :x="(-panOffset[0] * (containerTextureSize[0] - gameWidth)) / 100"
@@ -359,12 +363,9 @@
               :key="obstacle.uuid"
               :x="
                 ((obstacle.position[0] - panOffsetMin[0]) / 100) *
-                $refs.gameContainerReplay.backgroundTextureSize[0]
+                getReplayTextureSize()[0]
               "
-              :y="
-                (obstacle.position[1] / 100) *
-                $refs.gameContainerReplay.backgroundTextureSize[1]
-              "
+              :y="(obstacle.position[1] / 100) * getReplayTextureSize()[1]"
               :pivot="obstacle.pivot"
               :scale="obstacle.scale"
               @pointerdown="obstacleClicked(obstacle)"
@@ -707,9 +708,7 @@ interface MoleculeData extends CoolItHitRegion, IGameObjectSource {
 }
 
 interface CoolItObstacle
-  extends placeable.Placeable,
-    CoolItHitRegion,
-    IGameObjectSource {}
+  extends placeable.Placeable, CoolItHitRegion, IGameObjectSource {}
 
 interface ColorValues {
   code: number;
@@ -732,13 +731,19 @@ interface ColorValues {
     },
   },
   components: {
+    GameContainer,
     FontAwesomeIcon,
     DrawerBottomOverlay,
     SpriteCanvas,
   },
   emits: ['finished', 'replayFinished'],
 })
-export default class PlayLevel extends Vue {
+class PlayLevel extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare BackgroundMovement: typeof BackgroundMovement;
+  declare BackgroundPosition: typeof BackgroundPosition;
+  declare ObjectSpace: typeof ObjectSpaceType;
+
   //#region parameters
   @Prop() readonly taskId!: string;
   @Prop({ default: null }) readonly level!: Level | null;
@@ -1194,6 +1199,18 @@ export default class PlayLevel extends Vue {
     return 1;
   }
 
+  isValidTexture(texture: string | PIXI.Texture | null | undefined): boolean {
+    // a texture given as url string is not loaded yet
+    return !!texture && typeof texture !== 'string' && texture.valid;
+  }
+
+  // method, not getter: $refs is not reactive, so a computed value would be cached
+  getReplayTextureSize(): [number, number] {
+    const container = this.$refs.gameContainerReplay as
+      InstanceType<typeof GameContainer> | undefined;
+    return container?.backgroundTextureSize ?? [0, 0];
+  }
+
   getRotation(rayPoints: { x: number; y: number }[]): number {
     const p1 = rayPoints[0];
     const p2 = rayPoints[1];
@@ -1299,8 +1316,18 @@ export default class PlayLevel extends Vue {
     return this.gameWidth / 700;
   }
 
+  /**
+   * The molecules were scaled with the width only. On low game areas (small landscape screens,
+   * where the game is turned) they filled the whole sky. The height limits the size as well,
+   * the reference is a portrait phone (700 x 1260): there nothing changes.
+   */
+  get moleculeScaleFactor(): number {
+    if (!this.gameHeight) return this.textScaleFactor;
+    return Math.min(this.textScaleFactor, this.gameHeight / 1260);
+  }
+
   get moleculeSize(): number {
-    return this.textScaleFactor * 270;
+    return this.moleculeScaleFactor * 270;
   }
 
   get vehicleWidth(): number {
@@ -1486,12 +1513,15 @@ export default class PlayLevel extends Vue {
     }
     if (this.vehicleXPosition > this.gameWidth + this.vehicleWidth / 2) {
       this.setRandomAnimation();
-      setTimeout(() => {
-        // the level may have been left in the meantime: the textures of the vehicle are then already unloaded
-        if (!this.active) return;
-        this.vehicleIsActive = true;
-        if (this.vehicleSprite) this.vehicleSprite.play();
-      }, 1000 + Math.random() * 10000);
+      setTimeout(
+        () => {
+          // the level may have been left in the meantime: the textures of the vehicle are then already unloaded
+          if (!this.active) return;
+          this.vehicleIsActive = true;
+          if (this.vehicleSprite) this.vehicleSprite.play();
+        },
+        1000 + Math.random() * 10000
+      );
     } else if (
       this.vehicleXPosition > this.gameWidth * 0.5 &&
       !this.vehicleHasEmitted
@@ -2220,7 +2250,7 @@ export default class PlayLevel extends Vue {
 
     const displayWidth = this.panOffsetMax[0] - this.panOffsetMin[0];
     const containerAspect = (
-      this.$refs.gameContainer as GameContainer
+      this.$refs.gameContainer as InstanceType<typeof GameContainer>
     ).getBackgroundAspect();
     const possibleEmitList = this.obstacleList
       .filter(
@@ -2452,8 +2482,8 @@ export default class PlayLevel extends Vue {
         minRelativeFrequencyValue === 0
           ? minTotalFrequencyValue * 10
           : minRelativeFrequencyValue < minTotalFrequencyValue
-          ? minTotalFrequencyValue
-          : minRelativeFrequencyValue;
+            ? minTotalFrequencyValue
+            : minRelativeFrequencyValue;
       if (this.hail.frequency === 0) this.hail.startTime = Date.now();
       if (frequency < minFrequency) this.hail.frequency = minFrequency;
       else if (frequency > maxFrequency) this.hail.frequency = maxFrequency;
@@ -2483,11 +2513,11 @@ export default class PlayLevel extends Vue {
       temperatureRange + preRenderer.lowerTemperatureLimit;
     const lostColor = new Color(`#${sourceColor.toString(16)}`);
     if (this.averageTemperature < neutralTemperature) {
-      lostColor.lch.l += 20;
-      lostColor.lch.c -= 40;
-      lostColor.lch.h += 100;
+      lostColor.lch.l = (lostColor.lch.l ?? 0) + 20;
+      lostColor.lch.c = (lostColor.lch.c ?? 0) - 40;
+      lostColor.lch.h = (lostColor.lch.h ?? 0) + 100;
     } else {
-      lostColor.lch.h -= 100;
+      lostColor.lch.h = (lostColor.lch.h ?? 0) - 100;
     }
     const temperatureDifference =
       this.averageTemperature < neutralTemperature
@@ -2993,6 +3023,8 @@ export default class PlayLevel extends Vue {
   }
   //#endregion replay
 }
+
+export default PlayLevel;
 </script>
 
 <style scoped lang="scss">
@@ -3067,13 +3099,13 @@ export default class PlayLevel extends Vue {
     height: 1.5rem;
   }
 
-  .el-rate::v-deep(.el-rate__item) {
+  .el-rate:deep(.el-rate__item) {
     //height: 3rem;
     line-height: 1.5rem;
     vertical-align: bottom;
   }
 
-  .el-rate::v-deep(.el-icon) {
+  .el-rate:deep(.el-icon) {
     height: 1.5em;
     width: 1.5em;
 

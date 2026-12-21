@@ -197,33 +197,33 @@
       <el-page-header :title="$t('general.back')" @back="showQRCode = false" />
       <div class="details">
         <div class="details-left">
-          <span v-on:click="copyToClipboard(`${session.connectionKey}.new`)">
-            {{ session.connectionKey }}.new
+          <span v-on:click="copyToClipboard(`${session?.connectionKey}.new`)">
+            {{ session?.connectionKey }}.new
           </span>
           <QrcodeVue
             :foreground="contrastColor"
             :background="backgroundColor"
             render-as="svg"
-            :value="getJoinLink(`${session.connectionKey}.new`)"
+            :value="getJoinLink(`${session?.connectionKey}.new`)"
             :size="200"
             level="H"
             v-on:click="
-              copyToClipboard(getJoinLink(`${session.connectionKey}.new`))
+              copyToClipboard(getJoinLink(`${session?.connectionKey}.new`))
             "
           />
         </div>
         <div class="details-right">
-          <span v-on:click="copyToClipboard(session.connectionKey)">
-            {{ session.connectionKey }}
+          <span v-on:click="copyToClipboard(session?.connectionKey ?? '')">
+            {{ session?.connectionKey }}
           </span>
           <QrcodeVue
             :foreground="contrastColor"
             :background="backgroundColor"
             render-as="svg"
-            :value="getJoinLink(session.connectionKey)"
+            :value="getJoinLink(session?.connectionKey)"
             :size="200"
             level="H"
-            v-on:click="copyToClipboard(getJoinLink(session.connectionKey))"
+            v-on:click="copyToClipboard(getJoinLink(session?.connectionKey))"
           />
         </div>
       </div>
@@ -258,7 +258,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantSettings extends Vue {
+class ParticipantSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -455,6 +455,8 @@ ${this.$t('moderator.organism.settings.participantSettings.link')}: ${link}`;
       });
   }
 }
+
+export default ParticipantSettings;
 </script>
 
 <style lang="scss" scoped>
@@ -470,13 +472,13 @@ ${this.$t('moderator.organism.settings.participantSettings.link')}: ${link}`;
   margin-left: 0.5em;
 }
 
-.el-table::v-deep(.cell) {
+.el-table:deep(.cell) {
   span {
     margin-right: 0.5rem;
   }
 }
 
-.allow.el-form-item::v-deep(.el-form-item__content) {
+.allow.el-form-item:deep(.el-form-item__content) {
   .el-form-item__content {
     display: flex;
     justify-content: space-between;

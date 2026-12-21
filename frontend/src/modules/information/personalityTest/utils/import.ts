@@ -6,7 +6,7 @@ import surveyConfig from '@/modules/information/personalityTest/data/survey.json
 export async function importCalculation(test: string): Promise<any> {
   const config = surveyConfig[test].calculation;
   const input = await import(
-    `@/modules/information/personalityTest/types/${config.file}`
+    `@/modules/information/personalityTest/types/${config.file}.ts`
   );
   return new input[config.class]();
 }

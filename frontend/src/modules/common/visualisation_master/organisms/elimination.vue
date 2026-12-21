@@ -6,20 +6,19 @@
         <p>Start</p>
       </span>
     </el-button>
-    <div class="numbers" v-if="this.votes.length > 0">
+    <div class="numbers" v-if="votes.length > 0">
       <div
         class="num"
-        v-for="num in this.bestIdeaCount"
+        v-for="num in bestIdeaCount"
         :key="'ratingNum' + num"
         :id="'ratingNum' + num"
         :style="{
-          width: 100 / this.bestIdeaCount + '%',
+          width: 100 / bestIdeaCount + '%',
         }"
       >
         <p>
           {{
-            Math.round((this.votes[num - 1].ratingSum + Number.EPSILON) * 100) /
-            100
+            Math.round((votes[num - 1].ratingSum + Number.EPSILON) * 100) / 100
           }}
         </p>
       </div>
@@ -35,7 +34,7 @@
       />
     </div>
     <div
-      v-if="this.votes.slice(bestIdeaCount).length > 0"
+      v-if="votes.slice(bestIdeaCount).length > 0"
       id="revealOtherVotes"
       :style="{
         opacity: ended ? 1 : 0,
@@ -49,7 +48,7 @@
       </a>
     </div>
     <div
-      v-if="this.votes.slice(bestIdeaCount).length > 0"
+      v-if="votes.slice(bestIdeaCount).length > 0"
       id="otherVotesContainer"
       class="columnLayout"
       :style="{
@@ -59,7 +58,7 @@
       }"
     >
       <IdeaCard
-        v-for="vote in this.votes.slice(bestIdeaCount)"
+        v-for="vote in votes.slice(bestIdeaCount)"
         :key="vote.idea.id"
         :idea="vote.idea"
         :is-editable="false"
@@ -69,6 +68,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -81,9 +81,7 @@ import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
     Bar,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: 0 }) readonly timeModifier!: number;
   @Prop({ default: false }) readonly timerEnded!: boolean;
@@ -107,9 +105,12 @@ export default class PublicScreen extends Vue {
       this.setRandomPosition,
       (this.animationLength / 1.5) * 1000
     );
-    setTimeout(() => {
-      this.loaded = true;
-    }, (this.animationLength / 1.5) * 1000);
+    setTimeout(
+      () => {
+        this.loaded = true;
+      },
+      (this.animationLength / 1.5) * 1000
+    );
   }
   getIdeaTransitionConfig(): string {
     return 'all ' + this.animationLength + 's ease';
@@ -195,6 +196,8 @@ export default class PublicScreen extends Vue {
     this.clearAllIntervals();
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style scoped lang="scss">

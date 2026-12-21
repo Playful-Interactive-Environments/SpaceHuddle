@@ -11,11 +11,12 @@ import { ResultValue } from '@/modules/information/personalityTest/types/ResultT
   components: {},
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantResult extends Vue {
+class ParticipantResult extends Vue {
   @Prop() readonly test!: string;
   @Prop() readonly resultValue!: ResultValue;
 }
+
+export default ParticipantResult;
 </script>
 
 <style lang="scss" scoped></style>

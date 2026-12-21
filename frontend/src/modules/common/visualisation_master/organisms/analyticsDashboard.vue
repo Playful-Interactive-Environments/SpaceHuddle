@@ -208,7 +208,7 @@ interface VehicleData {
     PublicScreenComponent: getEmptyComponent(),
   },
 })
-export default class AnalyticsDashboard extends Vue {
+class AnalyticsDashboard extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly task!: Task;
   @Prop({ default: 0 }) readonly timeModifier!: number;
@@ -959,6 +959,8 @@ export default class AnalyticsDashboard extends Vue {
     }
   }
 }
+
+export default AnalyticsDashboard;
 </script>
 
 <style lang="scss" scoped>

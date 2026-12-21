@@ -26,7 +26,7 @@
             </template>
           </el-tab-pane>
           <el-tab-pane
-            v-if="showProgress && module.parameter.effectElectricity"
+            v-if="showProgress && module?.parameter.effectElectricity"
             :name="MissionProgressParameter.electricity"
             :label="
               $t('module.brainstorming.missionmap.participant.tabs.electricity')
@@ -152,7 +152,11 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare MissionProgressParameter: typeof MissionProgressParameter;
+  declare gameConfig: typeof gameConfig;
+
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -302,6 +306,8 @@ export default class PublicScreen extends Vue {
     unregisterDomElement(this.domKey);
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>

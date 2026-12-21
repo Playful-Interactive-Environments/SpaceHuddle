@@ -87,7 +87,7 @@ import ToolTip from '@/components/shared/atoms/ToolTip.vue';
   components: { ToolTip, SidebarHeader, SessionCode, TutorialStep },
   emits: ['openSettings', 'delete'],
 })
-export default class Sidebar extends Vue {
+class Sidebar extends Vue {
   @Prop({ default: '' }) readonly title!: string;
   @Prop({ default: '' }) readonly description!: string;
   @Prop({ default: true }) readonly canModify!: boolean;
@@ -100,6 +100,8 @@ export default class Sidebar extends Vue {
     return `${window.innerWidth}, ${window.innerHeight}, ${window.outerWidth}, ${window.outerHeight}, ${doc.clientWidth}, ${doc.clientHeight}, ${window.screen.availWidth}, ${window.screen.availHeight}`;
   }
 }
+
+export default Sidebar;
 </script>
 
 <style lang="scss" scoped>
@@ -199,16 +201,16 @@ export default class Sidebar extends Vue {
   display: inline-block;
 }
 
-.el-page-header::v-deep(.el-page-header__content) {
+.el-page-header:deep(.el-page-header__content) {
   text-transform: uppercase;
   font-size: 14px;
 }
 
-.el-page-header::v-deep(.el-page-header__left) {
+.el-page-header:deep(.el-page-header__left) {
   margin-right: 0; // 20px;
 }
 
-.el-page-header::v-deep(.el-page-header__left)::after {
+.el-page-header:deep(.el-page-header__left)::after {
   right: -10px;
 }
 

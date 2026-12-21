@@ -11,12 +11,13 @@ import { ResultChartType } from '@/modules/information/personalityTest/types/Res
   components: {},
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ResultChart extends Vue {
+class ResultChart extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: ResultChartType.MODERATOR })
   readonly chartType!: ResultChartType;
 }
+
+export default ResultChart;
 </script>
 
 <style lang="scss" scoped></style>

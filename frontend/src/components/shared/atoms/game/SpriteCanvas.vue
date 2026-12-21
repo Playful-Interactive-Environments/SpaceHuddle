@@ -38,6 +38,7 @@
 </template>
 
 <script lang="ts">
+import initCustomPixiRenderer from '@/utils/game/customPixiRenderer';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Application } from 'vue3-pixi';
@@ -45,11 +46,16 @@ import * as PIXI from 'pixi.js';
 import * as pixiUtil from '@/utils/pixi';
 
 @Options({
+  // registers the custom pixi elements (GameObject, SpriteConverter, ...) once.
+  // Not at module level: customPixiRenderer -> GameObject -> GameContainer is a
+  // circular import, so the call has to wait until all modules are evaluated.
+  beforeCreate() {
+    initCustomPixiRenderer();
+  },
   components: { Application },
   emits: ['update:renderer', 'initRenderer'],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SpriteCanvas extends Vue {
+class SpriteCanvas extends Vue {
   @Prop({ default: 100 }) readonly width!: number;
   @Prop({ default: 100 }) readonly height!: number;
   @Prop({ default: 1 }) readonly scaleFactor!: number;
@@ -204,6 +210,8 @@ export default class SpriteCanvas extends Vue {
     }
   }
 }
+
+export default SpriteCanvas;
 </script>
 
 <style scoped lang="scss"></style>

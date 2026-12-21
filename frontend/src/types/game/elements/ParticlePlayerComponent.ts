@@ -33,8 +33,7 @@ export type ParticlePlayerComponent = DefineComponent<
   VNodeProps & AllowedPixiProps,
   Readonly<ParticlePlayerProps> & {
     [key in keyof ParticleContainerEvents as `on${Capitalize<key>}`]?:
-      | ((...args: ParticleContainerEvents[key]) => any)
-      | undefined;
+      ((...args: ParticleContainerEvents[key]) => any) | undefined;
   },
   any
 >;

@@ -87,6 +87,7 @@ import CollectedState from '@/modules/playing/findit/organisms/CollectedState.vu
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import * as levelService from '@/services/level-service';
+import { GameStep } from '@/modules/playing/findit/utils/gameStep';
 
 /**
  * Highscore value of a result: collected items, plus the correct classified items if all were collected.
@@ -95,16 +96,9 @@ const getHighScoreRating = (parameter: Partial<PlayStateResult>): number => {
   const collected = parameter.collected ?? 0;
   return (
     collected +
-    (collected === parameter.total ? parameter.correctClassified ?? 0 : 0)
+    (collected === parameter.total ? (parameter.correctClassified ?? 0) : 0)
   );
 };
-
-export enum GameStep {
-  Select = 'select',
-  Build = 'build',
-  Play = 'play',
-  Collect = 'collect',
-}
 
 enum GameState {
   Info = 'info',
@@ -123,7 +117,7 @@ enum GameState {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -403,6 +397,8 @@ export default class Participant extends Vue {
     }
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>

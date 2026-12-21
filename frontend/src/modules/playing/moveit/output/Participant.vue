@@ -86,10 +86,11 @@ import * as cashService from '@/services/cash-service';
 import CleanUpParticles, {
   ParticleState,
 } from '@/modules/playing/moveit/organisms/CleanUpParticles.vue';
-import SelectChallenge, {
+import SelectChallenge from '@/modules/playing/moveit/organisms/SelectChallenge.vue';
+import {
   MovingType,
   NavigationType,
-} from '@/modules/playing/moveit/organisms/SelectChallenge.vue';
+} from '@/modules/playing/moveit/utils/navigation';
 import ShowResult from '@/modules/playing/moveit/organisms/ShowResult.vue';
 import ModuleInfo, {
   ModuleInfoEntryData,
@@ -100,7 +101,7 @@ import * as taskService from '@/services/task-service';
 import { Task } from '@/types/api/Task';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import * as vehicleCalculation from '@/modules/playing/moveit/types/Vehicle';
-import { FeatureCollection } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import * as turf from '@turf/turf';
 import * as particleStateUtil from '@/modules/playing/moveit/utils/particleState';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
@@ -131,7 +132,7 @@ enum GameState {
   emits: ['update:useFullSize'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -659,6 +660,8 @@ export default class Participant extends Vue {
     this.levelDone = true;
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>

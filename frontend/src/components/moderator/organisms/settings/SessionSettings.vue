@@ -69,7 +69,7 @@
         <el-input
           type="textarea"
           v-model="formData.description"
-          rows="3"
+          :rows="3"
           :placeholder="
             $t('moderator.organism.settings.sessionSettings.descriptionExample')
           "
@@ -234,7 +234,7 @@ import AddItem from '@/components/moderator/atoms/AddItem.vue';
   ],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SessionSettings extends Vue {
+class SessionSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop({ default: false }) showModal!: boolean;
   @Prop({}) sessionId!: string;
@@ -265,7 +265,7 @@ export default class SessionSettings extends Vue {
   SessionVisibilityType = SessionVisibilityType;
 
   get showCoins(): boolean {
-    return JSON.parse(process.env.VUE_APP_SHOW_COINS);
+    return JSON.parse(import.meta.env.VUE_APP_SHOW_COINS);
   }
 
   get isAdmin(): boolean {
@@ -502,6 +502,8 @@ export default class SessionSettings extends Vue {
     this.isSaving = false;
   }
 }
+
+export default SessionSettings;
 </script>
 
 <style lang="scss" scoped>

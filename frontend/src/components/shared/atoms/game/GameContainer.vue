@@ -64,7 +64,7 @@
         ></sprite>
         <slot name="preRender"></slot>
       </container>
-      <container :filters="pixiFilterList" :gameContainer="this">
+      <container :filters="pixiFilterList ?? undefined" :gameContainer="this">
         <sprite
           v-if="
             backgroundTexturePositionSprite &&
@@ -77,7 +77,7 @@
           :height="backgroundTexturePositionSize[1]"
           :x="backgroundTexturePosition[0]"
           :y="backgroundTexturePosition[1]"
-          :filters="pixiFilterListBackground"
+          :filters="pixiFilterListBackground ?? undefined"
         ></sprite>
         <container
           v-for="region of regionBodyList"
@@ -239,7 +239,9 @@
 </template>
 
 <script lang="ts">
+import initCustomPixiRenderer from '@/utils/game/customPixiRenderer';
 import { Options, Vue } from 'vue-class-component';
+import { markRaw, toRaw } from 'vue';
 import { Prop, Watch } from 'vue-property-decorator';
 import * as Matter from 'matter-js/build/matter';
 import { Application } from 'vue3-pixi';
@@ -254,70 +256,41 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { ObjectSpaceType } from '@/types/enum/ObjectSpaceType';
 import * as pixiUtil from '@/utils/pixi';
 import * as matterUtil from '@/utils/matter';
-import { getPolygonCenter } from '@/utils/polygon';
 import { delay, until } from '@/utils/wait';
 import { registerDomElement, unregisterDomElement } from '@/vunit';
 import * as TWEEDLE from 'tweedle.js';
+import {
+  BackgroundMovement,
+  BackgroundPosition,
+  CollisionBorderType,
+  CollisionBounds,
+  CollisionRegion,
+  CollisionRegionData,
+  Vec2,
+} from './container/types';
+import * as viewport from './container/viewport';
+import * as physics from './container/physics';
+import * as regions from './container/regions';
+import * as rendering from './container/rendering';
+import * as input from './container/input';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
-export enum BackgroundPosition {
-  Stretch = 'stretch',
-  Contain = 'contain',
-  Cover = 'cover',
-  None = 'none',
-}
+// The GameContainer shows a pixi application with a matter.js physics world.
+// The logic lives in ./container (viewport, physics, regions, rendering,
+// input) as stateless functions; this component keeps the (reactive) state,
+// the props / events and the API used by GameObject, SpaceObject and modules.
 
-export enum BackgroundMovement {
-  None = 'none',
-  Pan = 'pan',
-  Auto = 'auto',
-  Map = 'map',
-  Break = 'break',
-}
-
-export enum CollisionBorderType {
-  None = 'none',
-  Screen = 'screen',
-  Background = 'background',
-}
-
-export interface CollisionRegion {
-  path: [number, number][];
-  source: any;
-  options: {
-    [key: string]: string | number | boolean | object;
-  };
-  filter: any[];
-  color: string;
-  alpha: number;
-  text: string;
-}
-
-interface CollisionRegionData {
-  region: CollisionRegion;
-  position: [number, number];
-  relativePosition: [number, number];
-  size: [number, number];
-  body: Matter.Body | null;
-  graphic: PIXI.Graphics | null;
-  anchor: number;
-}
-
-interface CollisionBounds {
-  top: Matter.Body;
-  bottom: Matter.Body;
-  left: Matter.Body;
-  right: Matter.Body;
-  topPosition: [number, number];
-  bottomPosition: [number, number];
-  leftPosition: [number, number];
-  rightPosition: [number, number];
-  width: number;
-  height: number;
-}
+export { BackgroundMovement, BackgroundPosition, CollisionBorderType };
+export type { CollisionRegion };
 
 @Options({
+  // registers the custom pixi elements (GameObject, SpriteConverter, ...) once.
+  // Not at module level: customPixiRenderer -> GameObject -> GameContainer is a
+  // circular import, so the call has to wait until all modules are evaluated.
+  beforeCreate() {
+    initCustomPixiRenderer();
+  },
   computed: {
     BackgroundMovement() {
       return BackgroundMovement;
@@ -342,7 +315,10 @@ interface CollisionBounds {
     'sizeReady',
   ],
 })
-export default class GameContainer extends Vue {
+class GameContainer extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare BackgroundMovement: typeof BackgroundMovement;
+
   //#region props
   @Prop({ default: true }) readonly hasMouseInput!: boolean;
   @Prop({ default: true }) readonly detectCollision!: boolean;
@@ -372,8 +348,7 @@ export default class GameContainer extends Vue {
     default: undefined,
   })
   readonly collisionsFilter!:
-    | ((collision: Matter.Collision) => boolean)
-    | undefined;
+    ((collision: Matter.Collision) => boolean) | undefined;
   @Prop({ default: false }) readonly combinedActiveCollisionToChain!: boolean;
   @Prop({ default: [] }) readonly collisionRegions!: CollisionRegion[];
   @Prop({ default: false }) readonly showBounds!: boolean;
@@ -388,6 +363,13 @@ export default class GameContainer extends Vue {
   @Prop({ default: false }) readonly waitForDataLoad!: boolean;
   @Prop({ default: true }) readonly usePreCalculation!: boolean;
   @Prop({ default: true }) readonly showRegionText!: boolean;
+  // false: the borders of collisionBorders are calculated and moved with the
+  // background, but not added to the physics world (nothing collides with them)
+  @Prop({ default: true }) readonly bordersCollide!: boolean;
+  // optional: converts a click position before the hit test, e.g. when a filter (magnifier)
+  // displays the content at another position than it is
+  @Prop({ default: null }) readonly inputPositionMapping!:
+    ((position: { x: number; y: number }) => { x: number; y: number }) | null;
   //#endregion props
 
   //#region variables
@@ -404,17 +386,16 @@ export default class GameContainer extends Vue {
   runner!: typeof Matter.Runner;
   mouseConstraint!: typeof Matter.MouseConstraint;
   hierarchyObserver!: MutationObserver;
-  //resizeObserver!: ResizeObserver;
   app: PIXI.Application | null = null;
   regionBodyList: CollisionRegionData[] = [];
 
-  gameObjects: GameObject[] = [];
-  spaceObjects: SpaceObject[] = [];
+  // markRaw: these lists are iterated every physics frame; reactive proxies around
+  // pixi / matter objects would make each property access go through Vue
+  gameObjects: GameObject[] = markRaw([]);
+  spaceObjects: SpaceObject[] = markRaw([]);
   activeObject: GameObject | null = null;
   activeComposition: Matter.Composite | null = null;
 
-  readonly intervalTimePan = 50;
-  intervalPan = -1;
   loading = false;
 
   backgroundPositionOffset: [number, number] = [0, 0];
@@ -423,12 +404,12 @@ export default class GameContainer extends Vue {
   backgroundTextureSize: [number, number] = [100, 100];
   CollisionBorderType = CollisionBorderType;
 
-  freePoolBody: { [key: string]: Matter.Body[] } = {};
+  freePoolBody: { [key: string]: Matter.Body[] } = markRaw({});
   //#endregion variables
 
   //#region get
   get showFPS(): boolean {
-    return JSON.parse(process.env.VUE_APP_SHOW_FPS);
+    return JSON.parse(import.meta.env.VUE_APP_SHOW_FPS);
   }
 
   get isBackgroundLoaded(): boolean {
@@ -438,30 +419,27 @@ export default class GameContainer extends Vue {
   }
 
   get backgroundTextureAspect(): number {
-    if (this.backgroundSprite && this.backgroundSprite.orig) {
-      const textureWidth = this.backgroundSprite.orig.width;
-      const textureHeight = this.backgroundSprite.orig.height;
-      return textureWidth / textureHeight;
-    }
+    if (this.backgroundSprite && this.backgroundSprite.orig)
+      return (
+        this.backgroundSprite.orig.width / this.backgroundSprite.orig.height
+      );
     return -1;
   }
 
   get mapHeight(): number {
-    if (this.backgroundMovement === BackgroundMovement.Map) {
-      if (this.backgroundTextureAspect > 0) {
-        return this.gameWidth / this.backgroundTextureAspect;
-      }
-    }
+    if (
+      this.backgroundMovement === BackgroundMovement.Map &&
+      this.backgroundTextureAspect > 0
+    )
+      return this.gameWidth / this.backgroundTextureAspect;
     return 0;
   }
 
   get isGameDisplayHeightReady(): boolean {
-    if (this.backgroundMovement === BackgroundMovement.Map) {
-      if (this.backgroundTextureAspect <= 0) {
-        return false;
-      }
-    }
-    return true;
+    return !(
+      this.backgroundMovement === BackgroundMovement.Map &&
+      this.backgroundTextureAspect <= 0
+    );
   }
 
   get gameDisplayHeight(): number {
@@ -472,177 +450,138 @@ export default class GameContainer extends Vue {
     return this.mapHeight / this.gameDisplayHeight;
   }
 
+  get screenSize(): Vec2 {
+    return [this.gameWidth, this.gameDisplayHeight];
+  }
+
   getBackgroundAspect(): number {
-    if (this.backgroundTextureAspect > 0) {
-      return this.backgroundTextureAspect;
-    }
+    if (this.backgroundTextureAspect > 0) return this.backgroundTextureAspect;
     return this.gameWidth / this.gameDisplayHeight;
   }
 
   get backgroundTexturePosition(): [number, number] {
-    if (!this.endlessPanning) return this.backgroundPositionOffset;
-    if (this.backgroundMovement === BackgroundMovement.Pan) {
-      return [
-        this.backgroundPositionOffset[0] - this.backgroundTextureSize[0] / 2,
-        this.backgroundPositionOffset[1] - this.backgroundTextureSize[1] / 2,
-      ];
-    }
-    return [
-      this.backgroundPositionOffset[0] -
-        (this.backgroundTextureSize[0] / 2) *
-          Math.abs(this.autoPanDirection[0]),
-      this.backgroundPositionOffset[1] -
-        (this.backgroundTextureSize[1] / 2) *
-          Math.abs(this.autoPanDirection[1]),
-    ];
+    return viewport.backgroundTexturePosition(
+      this.backgroundPositionOffset,
+      this.backgroundTextureSize,
+      this.endlessPanning,
+      this.backgroundMovement,
+      this.autoPanDirection
+    );
   }
 
   get backgroundTexturePositionSize(): [number, number] {
-    if (!this.endlessPanning) return this.backgroundTextureSize;
-    if (this.backgroundMovement === BackgroundMovement.Pan) {
-      return [
-        this.backgroundTextureSize[0] * 2,
-        this.backgroundTextureSize[1] * 2,
-      ];
-    }
-    return [
-      this.backgroundTextureSize[0] * (Math.abs(this.autoPanDirection[0]) + 1),
-      this.backgroundTextureSize[1] * (Math.abs(this.autoPanDirection[1]) + 1),
-    ];
+    return viewport.backgroundTexturePositionSize(
+      this.backgroundTextureSize,
+      this.endlessPanning,
+      this.backgroundMovement,
+      this.autoPanDirection
+    );
   }
 
   get backgroundTexturePositionSprite(): PIXI.Texture | null {
+    const valid = (texture: PIXI.Texture | null): texture is PIXI.Texture =>
+      !!texture && texture.valid;
     if (this.usePreCalculation) {
-      if (
-        this.endlessPanning &&
-        this.preRenderTextureEndless &&
-        this.preRenderTextureEndless.valid
-      )
+      if (this.endlessPanning && valid(this.preRenderTextureEndless))
         return this.preRenderTextureEndless;
-      if (this.preRenderTexture && this.preRenderTexture.valid)
-        return this.preRenderTexture;
+      if (valid(this.preRenderTexture)) return this.preRenderTexture;
     }
-    if (
-      this.endlessPanning &&
-      this.backgroundSpriteEndlessPanning &&
-      this.backgroundSpriteEndlessPanning.valid
-    )
+    if (this.endlessPanning && valid(this.backgroundSpriteEndlessPanning))
       return this.backgroundSpriteEndlessPanning;
-    if (
-      !this.endlessPanning &&
-      this.backgroundSprite &&
-      this.backgroundSprite.valid
-    )
+    if (!this.endlessPanning && valid(this.backgroundSprite))
       return this.backgroundSprite;
     return null;
   }
 
   getGameObjectForBody(body: Matter.Body): GameObject | null {
-    if (body) {
-      const obj = this.gameObjects.find(
+    if (!body) return null;
+    return (
+      this.gameObjects.find(
         (obj) => obj.physcics.body && obj.physcics.bodyId === body.id
-      );
-      if (obj) return obj;
-    }
-    return null;
+      ) ?? null
+    );
   }
 
   getBodyForId(id: number): Matter.Body | null {
-    const body = this.engine.world.bodies.find((item) => item.id === id);
-    if (body) return body;
-    if (this.combinedActiveCollisionToChain && this.activeComposition) {
-      const body = this.activeComposition.bodies.find((item) => item.id === id);
-      if (body) return body;
-    }
-    return null;
+    return physics.findBody(
+      this.engine,
+      this.combinedActiveCollisionToChain ? this.activeComposition : null,
+      id
+    );
   }
 
   getCollisionRegionForBody(body: Matter.Body): CollisionRegion | null {
-    if (body) {
-      const obj = this.regionBodyList.find(
-        (obj) => obj.body && obj.body.id === body.id
-      );
-      if (obj) return obj.region;
-    }
-    return null;
+    if (!body) return null;
+    const obj = this.regionBodyList.find(
+      (obj) => obj.body && obj.body.id === body.id
+    );
+    return obj ? obj.region : null;
   }
 
   getBodyWidth(body: Matter.Body): number {
-    return body.bounds.max.x - body.bounds.min.x;
+    return physics.bodyWidth(body);
   }
 
   getBodyHeight(body: Matter.Body): number {
-    return body.bounds.max.y - body.bounds.min.y;
+    return physics.bodyHeight(body);
   }
 
   get backgroundPositionOffsetCircle(): [number, number] {
-    return [
-      this.backgroundPositionOffset[0] - this.backgroundTextureSize[0],
-      this.backgroundPositionOffset[1] - this.backgroundTextureSize[1],
-    ];
+    return viewport.circleOffset(
+      this.backgroundPositionOffset,
+      this.backgroundTextureSize
+    );
   }
 
   get gameObjectOffsetRelativeToBackground(): [number, number] {
-    return [
-      this.backgroundTextureSize[0] / 2 - this.backgroundPositionOffset[0],
-      this.backgroundTextureSize[1] / 2 - this.backgroundPositionOffset[1],
-    ] as [number, number];
+    return viewport.offsetRelativeTo(
+      this.backgroundTextureSize,
+      this.backgroundPositionOffset
+    );
   }
 
   get gameObjectOffsetRelativeToScreen(): [number, number] {
-    return [
-      this.gameWidth / 2 - this.backgroundPositionOffset[0],
-      this.gameDisplayHeight / 2 - this.backgroundPositionOffset[1],
-    ] as [number, number];
-    /*return [
-      this.backgroundPositionOffset[0] - this.gameWidth / 2,
-      this.backgroundPositionOffset[1] - this.gameDisplayHeight / 2,
-    ] as [number, number];*/
+    return viewport.offsetRelativeTo(
+      this.screenSize,
+      this.backgroundPositionOffset
+    );
   }
 
   get gameObjectOffsetRelativeToScreenMin(): [number, number] {
-    return [
-      -(this.gameWidth / 2 - this.backgroundPositionOffsetMin[0]),
-      -(this.gameDisplayHeight / 2 - this.backgroundPositionOffsetMin[1]),
-    ] as [number, number];
+    const offset = viewport.offsetRelativeTo(
+      this.screenSize,
+      this.backgroundPositionOffsetMin
+    );
+    return [-offset[0], -offset[1]];
   }
 
   get gameObjectOffsetRelativeToScreenMax(): [number, number] {
-    return [
-      -(this.gameWidth / 2 - this.backgroundPositionOffsetMax[0]),
-      -(this.gameDisplayHeight / 2 - this.backgroundPositionOffsetMax[1]),
-    ] as [number, number];
+    const offset = viewport.offsetRelativeTo(
+      this.screenSize,
+      this.backgroundPositionOffsetMax
+    );
+    return [-offset[0], -offset[1]];
   }
 
   get gameObjectOffsetRelativeToBackgroundCircle(): [number, number] {
-    return [
-      this.backgroundTextureSize[0] / 2 -
-        this.backgroundPositionOffsetCircle[0],
-      this.backgroundTextureSize[1] / 2 -
-        this.backgroundPositionOffsetCircle[1],
-    ] as [number, number];
+    return viewport.offsetRelativeTo(
+      this.backgroundTextureSize,
+      this.backgroundPositionOffsetCircle
+    );
   }
 
   get gameObjectOffsetRelativeToScreenCircle(): [number, number] {
-    return [
-      this.gameWidth / 2 - this.backgroundPositionOffsetCircle[0],
-      this.gameDisplayHeight / 2 - this.backgroundPositionOffsetCircle[1],
-    ] as [number, number];
+    return viewport.offsetRelativeTo(
+      this.screenSize,
+      this.backgroundPositionOffsetCircle
+    );
   }
 
   get visibleScreenMin(): [number, number] {
-    /*return [
-      this.gameObjectOffsetRelativeToBackground[0] - this.gameWidth / 2,
-      this.gameObjectOffsetRelativeToBackground[1] - this.gameDisplayHeight / 2,
-    ];*/
     return [0, 0];
   }
 
   get visibleScreenMax(): [number, number] {
-    /*return [
-      this.gameObjectOffsetRelativeToBackground[0] + this.gameWidth / 2,
-      this.gameObjectOffsetRelativeToBackground[1] + this.gameDisplayHeight / 2,
-    ];*/
     return [this.gameWidth, this.gameDisplayHeight];
   }
 
@@ -663,182 +602,57 @@ export default class GameContainer extends Vue {
   }
 
   get useDefaultBoundsX(): boolean {
-    if (this.backgroundMovement === BackgroundMovement.Pan) {
-      return false;
-    } else if (this.backgroundMovement === BackgroundMovement.Auto) {
-      if (this.autoPanX) return false;
-    }
-    return true;
+    return viewport.usesDefaultBounds(
+      this.backgroundMovement,
+      this.autoPanDirection[0]
+    );
   }
 
   get useDefaultBoundsY(): boolean {
-    if (this.backgroundMovement === BackgroundMovement.Pan) {
-      return false;
-    } else if (this.backgroundMovement === BackgroundMovement.Auto) {
-      if (this.autoPanY) return false;
-    }
-    return true;
+    return viewport.usesDefaultBounds(
+      this.backgroundMovement,
+      this.autoPanDirection[1]
+    );
   }
 
   get boundsScaleFactor(): [number, number] {
     return [this.useDefaultBoundsX ? 1 : 3, this.useDefaultBoundsY ? 1 : 3];
   }
 
+  getBoundsSize(collisionBorders: CollisionBorderType): Vec2 {
+    return viewport.boundsSize(
+      collisionBorders,
+      this.screenSize,
+      this.backgroundTextureSize,
+      this.endlessPanning,
+      this.backgroundMovement,
+      this.boundsScaleFactor
+    );
+  }
+
   get boundsWidth(): number {
-    const gameWidth = this.gameWidth ? this.gameWidth : 100;
-    const backgroundTextureWidth =
-      this.endlessPanning && this.backgroundMovement !== BackgroundMovement.None
-        ? this.backgroundTextureSize[0] * this.boundsScaleFactor[0]
-        : this.backgroundTextureSize[0];
-    return this.collisionBorders !== CollisionBorderType.Background
-      ? gameWidth
-      : backgroundTextureWidth;
+    return this.getBoundsSize(this.collisionBorders)[0];
   }
 
   get boundsHeight(): number {
-    const gameHeight = this.gameDisplayHeight ? this.gameDisplayHeight : 100;
-    const backgroundTextureHeight =
-      this.endlessPanning && this.backgroundMovement !== BackgroundMovement.None
-        ? this.backgroundTextureSize[1] * this.boundsScaleFactor[1]
-        : this.backgroundTextureSize[1];
-    return this.collisionBorders !== CollisionBorderType.Background
-      ? gameHeight
-      : backgroundTextureHeight;
+    return this.getBoundsSize(this.collisionBorders)[1];
   }
 
   calculateRegionTextPosition(region: CollisionRegionData): number {
-    const fullyVisible =
-      region.body.position.x - region.size[0] / 2 <= 0 &&
-      region.body.position.x + region.size[0] / 2 >= this.gameWidth;
-    if (fullyVisible) {
-      region.anchor = 0.5;
-      return -region.body.position.x + this.gameWidth / 2;
-    }
-    const partlyVisible =
-      region.body.position.x - region.size[0] / 2 < this.gameWidth &&
-      region.body.position.x + region.size[0] / 2 > 0;
-    if (partlyVisible) {
-      if (
-        region.body.position.x > this.gameWidth &&
-        region.body.position.x - region.size[0] / 2 < this.gameWidth
-      ) {
-        region.anchor = 1;
-        return -region.body.position.x + this.gameWidth;
-      }
-      if (
-        region.body.position.x < 0 &&
-        region.body.position.x + region.size[0] / 2 > 0
-      ) {
-        region.anchor = 0;
-        return -region.body.position.x;
-      }
-      region.anchor = region.body.position.x / this.gameWidth;
-    }
-    return 0;
+    const result = viewport.regionTextPosition(region as any, this.gameWidth);
+    if (result.anchor !== null) region.anchor = result.anchor;
+    return result.x;
   }
   //#endregion get
 
   //#region watch
   @Watch('collisionRegions', { immediate: true })
   async onCollisionRegionChanged(): Promise<void> {
-    const regionBodyList: CollisionRegionData[] = this.collisionRegions.map(
-      (item) => {
-        return {
-          region: item,
-          position: [0, 0],
-          relativePosition: [0, 0],
-          size: [100, 100],
-          body: null,
-          graphic: null,
-          anchor: 0.5,
-        };
-      }
+    this.regionBodyList = regions.createRegionDataList(
+      this.collisionRegions,
+      this.endlessPanning,
+      this.backgroundMovement
     );
-    if (!this.endlessPanning) this.regionBodyList = regionBodyList;
-    else {
-      this.regionBodyList = regionBodyList;
-      if (this.backgroundMovement !== BackgroundMovement.None) {
-        this.regionBodyList.push(
-          ...this.collisionRegions.map((item) => {
-            return {
-              region: item,
-              position: [0, 0],
-              relativePosition: [-100, 0],
-              size: [100, 100],
-              body: null,
-              graphic: null,
-              anchor: 0.5,
-            } as CollisionRegionData;
-          })
-        );
-      }
-      if (this.backgroundMovement === BackgroundMovement.Pan) {
-        this.regionBodyList.push(
-          ...this.collisionRegions.map((item) => {
-            return {
-              region: item,
-              position: [0, 0],
-              relativePosition: [0, -100],
-              size: [100, 100],
-              body: null,
-              graphic: null,
-              anchor: 0.5,
-            } as CollisionRegionData;
-          }),
-          ...this.collisionRegions.map((item) => {
-            return {
-              region: item,
-              position: [0, 0],
-              relativePosition: [-100, -100],
-              size: [100, 100],
-              body: null,
-              graphic: null,
-              anchor: 0.5,
-            } as CollisionRegionData;
-          })
-        );
-      }
-    }
-  }
-
-  private chainObjects: GameObject[] = [];
-  private addChainObject(gameObject: GameObject): void {
-    this.chainObjects.push(gameObject);
-    if (this.activeComposition) {
-      const isMouseObject =
-        this.mouseConstraint &&
-        this.mouseConstraint.body &&
-        this.mouseConstraint.body.id === gameObject.physcics.bodyId;
-      const body = matterUtil.copyBody(gameObject.physcics.body);
-      this.removeFromEngin(gameObject.physcics.body);
-      Matter.Composite.add(this.activeComposition, body);
-      gameObject.physcics.body = body;
-      if (isMouseObject) this.mouseConstraint.body = body;
-    }
-    gameObject.highlighted = true;
-    gameObject.emit('is_part_of_chain_changed', gameObject, true);
-  }
-
-  private removeChainObject(gameObject: GameObject, reAddObject = true): void {
-    gameObject.highlighted = false;
-    gameObject.emit('is_part_of_chain_changed', gameObject, false);
-    if (reAddObject) {
-      const body = matterUtil.copyBody(gameObject.physcics.body);
-      this.addToEngin(body).then(() => (gameObject.physcics.body = body));
-      gameObject.physcics.updatePivot(100, true);
-    }
-  }
-
-  private clearChain(
-    reAddObject: ((item: GameObject) => boolean) | null = null
-  ): void {
-    for (const gameObject of this.chainObjects) {
-      if (reAddObject) {
-        this.removeChainObject(gameObject, reAddObject(gameObject));
-      } else this.removeChainObject(gameObject);
-    }
-    this.chainObjects.length = 0;
-    if (this.activeComposition) Matter.Composite.clear(this.activeComposition);
   }
 
   @Watch('activeObject', { immediate: true })
@@ -857,22 +671,15 @@ export default class GameContainer extends Vue {
 
   @Watch('backgroundTexture', { immediate: true })
   onBackgroundTextureChanged(): void {
-    const loadTexture = (): void => {
-      if (this.backgroundTexture) {
-        pixiUtil
-          .loadTexture(this.backgroundTexture, this.textureToken)
-          .then(async (sprite) => {
-            this.backgroundSprite = sprite;
-            this.calculateBackgroundSize();
-            this.backgroundSpriteEndlessPanning =
-              await this.createBackgroundTexture(sprite);
-          });
-      }
-    };
-
-    if (this.backgroundTexture) {
-      loadTexture();
-    }
+    if (!this.backgroundTexture) return;
+    pixiUtil
+      .loadTexture(this.backgroundTexture, this.textureToken)
+      .then(async (sprite) => {
+        this.backgroundSprite = sprite;
+        this.calculateBackgroundSize();
+        this.backgroundSpriteEndlessPanning =
+          await this.createBackgroundTexture(sprite);
+      });
   }
 
   @Watch('autoPanSpeed', { immediate: true })
@@ -888,12 +695,48 @@ export default class GameContainer extends Vue {
 
   @Watch('borderCategory', { immediate: true })
   onBorderCategoryChanged(): void {
-    if (this.borders) {
-      this.borders.bottom.collisionFilter.category = this.borderCategory;
-      this.borders.top.collisionFilter.category = this.borderCategory;
-      this.borders.right.collisionFilter.category = this.borderCategory;
-      this.borders.left.collisionFilter.category = this.borderCategory;
+    if (this.borders)
+      physics.setBorderCategory(this.borders, this.borderCategory);
+  }
+
+  @Watch('collisionBorders', { immediate: true })
+  onCollisionBordersChanged(): void {
+    if (!this.borders || !this.bordersCollide) return;
+    if (this.collisionBorders === CollisionBorderType.None) {
+      for (const body of physics.borderBodies(this.borders))
+        this.removeFromEngin(body);
+    } else if (!this.getBodyForId(this.borders.bottom.id)) {
+      for (const body of physics.copyBorders(this.borders))
+        this.addToEngin(body);
     }
+  }
+
+  previousBackgroundMovement = BackgroundMovement.None;
+  @Watch('backgroundMovement', { immediate: true })
+  onBackgroundMovementChanged(): void {
+    const restartFromPause =
+      this.previousBackgroundMovement === BackgroundMovement.Break;
+    if (this.isContainerReady) {
+      switch (this.backgroundMovement) {
+        case BackgroundMovement.Break:
+          this.panSpeed = 0;
+          this.panVector = [0, 0];
+          break;
+        case BackgroundMovement.Auto:
+          this.startAutoPan(!restartFromPause);
+          break;
+      }
+    }
+    this.previousBackgroundMovement = this.backgroundMovement;
+  }
+
+  @Watch('gravity', { immediate: true })
+  setGravity(): void {
+    if (this.engine)
+      this.engine.gravity = physics.calculateGravity(
+        this.gravity,
+        this.useGravity
+      );
   }
   //#endregion watch
 
@@ -918,10 +761,8 @@ export default class GameContainer extends Vue {
 
     //initialise observer in mounted as otherwise this references observer
     this.hierarchyObserver = new MutationObserver(this.hierarchyChanged);
-    //this.resizeObserver = new ResizeObserver(this.sizeChanged);
 
     this.setupMatter();
-    //this.resizeObserver.observe(this.$el.parentElement);
     if (this.hasMouseInput) {
       this.hierarchyObserver.observe(this.$refs.gameContainer as HTMLElement, {
         childList: true,
@@ -933,7 +774,7 @@ export default class GameContainer extends Vue {
       await delay(100);
       const pixi = this.$refs.pixi as typeof Application;
       if (pixi) {
-        this.app = pixi.app;
+        this.app = markRaw(pixi.app);
         pixi.app.ticker.add(() => TWEEDLE.Group.shared.update());
         pixi.app.transparent = this.transparent;
         this.$emit('initRenderer', pixi.app.renderer);
@@ -953,51 +794,46 @@ export default class GameContainer extends Vue {
     );
   }
 
+  // the pixi canvas is added: mouse control of the physics bodies
   hierarchyChanged(mutationList: MutationRecord[]): void {
-    const addedNodes: Node[] = [];
-    for (const mutation of mutationList) {
-      if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-        addedNodes.push(...Array.from(mutation.addedNodes));
-      }
-    }
-    const canvasList = addedNodes.filter(
-      (node) => node.nodeName.toLowerCase() === 'canvas'
-    ) as HTMLCanvasElement[];
+    const canvasList = mutationList
+      .filter((mutation) => mutation.type === 'childList')
+      .flatMap((mutation) => Array.from(mutation.addedNodes))
+      .filter(
+        (node) => node.nodeName.toLowerCase() === 'canvas'
+      ) as HTMLCanvasElement[];
     if (canvasList.length) {
       until(() => this.isBackgroundLoaded).then(() => {
         this.setupMouseConstraint(canvasList[canvasList.length - 1]);
       });
-      return;
     }
   }
 
-  /*sizeChanged(entryList: ResizeObserverEntry[]): void {
-    for (const entry of entryList) {
-      //this.setupPixiSpace(entry.contentRect.width, entry.contentRect.height);
-      //this.resizeObserver.disconnect();
-    }
-  }*/
+  createPhysicsHandlers(): physics.PhysicsHandlers {
+    return {
+      collisionStart: this.detectCollision ? this.collisionStart : null,
+      beforeUpdate: this.beforePhysicUpdate,
+      afterUpdate: this.afterPhysicUpdate,
+      afterAdd: this.sortBodies,
+    };
+  }
 
+  private registeredPhysicsHandlers: physics.PhysicsHandlers | null = null;
   unmounted(): void {
     document.body.style.removeProperty('touch-action');
     this.hierarchyObserver.disconnect();
-    //this.resizeObserver.disconnect();
-    clearInterval(this.intervalPan);
     pixiUtil.cleanupToken(this.textureToken);
-    Matter.Events.off(this.engine, 'collisionStart', this.collisionStart);
-    Matter.Events.off(this.engine, 'afterUpdate', this.afterPhysicUpdate);
-    Matter.Events.off(this.engine, 'beforeUpdate', this.beforePhysicUpdate);
-    Matter.Events.off(this.engine.world, 'afterAdd', this.sortBodies);
     this.eventBus.off(
       EventType.TEXTURES_LOADING_START,
       this.texturesLoadingStart
     );
     this.eventBus.off(EventType.ALL_TEXTURES_LOADED, this.allTexturesLoaded);
-
-    Matter.Runner.stop(this.runner);
-    Matter.Composite.clear(this.engine.world);
-    Matter.Engine.clear(this.engine);
-
+    if (this.registeredPhysicsHandlers)
+      physics.stopPhysics(
+        this.engine,
+        this.runner,
+        this.registeredPhysicsHandlers
+      );
     unregisterDomElement(this.domKey);
   }
 
@@ -1024,63 +860,22 @@ export default class GameContainer extends Vue {
   }
 
   calculateBackgroundSize(): void {
-    if (this.backgroundSprite && this.backgroundSprite.orig) {
-      const textureWidth = this.backgroundSprite.orig.width;
-      const textureHeight = this.backgroundSprite.orig.height;
-      const scaleFactorWidth = textureWidth / this.gameWidth;
-      const scaleFactorHeight = textureHeight / this.gameDisplayHeight;
-      switch (this.backgroundPosition) {
-        case BackgroundPosition.None:
-          this.backgroundTextureSize = [textureWidth, textureHeight];
-          break;
-        case BackgroundPosition.Stretch:
-          this.backgroundTextureSize = [this.gameWidth, this.gameDisplayHeight];
-          break;
-        case BackgroundPosition.Contain:
-          if (scaleFactorWidth > scaleFactorHeight)
-            this.backgroundTextureSize = [
-              this.gameWidth,
-              textureHeight / scaleFactorWidth,
-            ];
-          else
-            this.backgroundTextureSize = [
-              textureWidth / scaleFactorHeight,
-              this.gameDisplayHeight,
-            ];
-          break;
-        case BackgroundPosition.Cover:
-          if (scaleFactorWidth > scaleFactorHeight) {
-            this.backgroundTextureSize = [
-              textureWidth / scaleFactorHeight,
-              this.gameDisplayHeight,
-            ];
-          } else
-            this.backgroundTextureSize = [
-              this.gameWidth,
-              textureHeight / scaleFactorWidth,
-            ];
-          break;
-      }
-    } else
-      this.backgroundTextureSize = [this.gameWidth, this.gameDisplayHeight];
-    this.backgroundPositionOffset = [
-      this.gameWidth / 2,
-      this.gameDisplayHeight / 2,
-    ];
-    this.backgroundPositionOffsetMin = [...this.backgroundPositionOffset];
-    this.backgroundPositionOffsetMax = [...this.backgroundPositionOffset];
-    const deltaX = this.backgroundTextureSize[0] - this.gameWidth;
-    const deltaY = this.backgroundTextureSize[1] - this.gameDisplayHeight;
-    if (deltaX > 0) {
-      this.backgroundPositionOffsetMin[0] -= deltaX / 2;
-      this.backgroundPositionOffsetMax[0] += deltaX / 2;
-    }
-    if (deltaY > 0) {
-      this.backgroundPositionOffsetMin[1] -= deltaY / 2;
-      this.backgroundPositionOffsetMax[1] += deltaY / 2;
-    }
-    if (this.backgroundMovement === BackgroundMovement.Auto)
-      this.backgroundPositionOffset = [...this.backgroundPositionOffsetMax];
+    const orig = this.backgroundSprite?.orig;
+    this.backgroundTextureSize = viewport.calculateBackgroundTextureSize(
+      this.backgroundPosition,
+      orig ? [orig.width, orig.height] : null,
+      this.screenSize
+    );
+    const range = viewport.calculateOffsetRange(
+      this.backgroundTextureSize,
+      this.screenSize
+    );
+    this.backgroundPositionOffsetMin = range.min;
+    this.backgroundPositionOffsetMax = range.max;
+    this.backgroundPositionOffset =
+      this.backgroundMovement === BackgroundMovement.Auto
+        ? [...range.max]
+        : range.offset;
     this.notifyCurrentOffset();
     this.$emit('backgroundSizeChanged', this.backgroundTextureSize);
     for (const spaceObject of this.spaceObjects) {
@@ -1089,14 +884,8 @@ export default class GameContainer extends Vue {
     for (const gameObject of this.gameObjects) {
       if (gameObject.moveWithBackground) {
         gameObject.initPosition();
-        if (gameObject.objectSpace === ObjectSpaceType.RelativeToBackground)
-          gameObject.physcics.updateOffset(
-            this.gameObjectOffsetRelativeToBackground
-          );
-        else if (gameObject.objectSpace === ObjectSpaceType.RelativeToScreen)
-          gameObject.physcics.updateOffset(
-            this.gameObjectOffsetRelativeToScreen
-          );
+        const offset = this.objectSpaceOffset(gameObject);
+        if (offset) gameObject.physcics.updateOffset(offset);
       }
     }
 
@@ -1105,72 +894,33 @@ export default class GameContainer extends Vue {
       this.setupBound();
   }
 
+  // offset of a game object that moves with the background
+  objectSpaceOffset(gameObject: GameObject): Vec2 | null {
+    if (gameObject.objectSpace === ObjectSpaceType.RelativeToBackground)
+      return this.gameObjectOffsetRelativeToBackground;
+    if (gameObject.objectSpace === ObjectSpaceType.RelativeToScreen)
+      return this.gameObjectOffsetRelativeToScreen;
+    return null;
+  }
+
   setupRegions(): void {
-    //const x = this.backgroundTextureSize[0] / 2;
-    //const y = this.backgroundTextureSize[1] / 2;
-    const width = this.backgroundTextureSize[0];
-    const height = this.backgroundTextureSize[1];
-    if (!width || !height) return;
+    if (!this.backgroundTextureSize[0] || !this.backgroundTextureSize[1])
+      return;
     for (const region of this.regionBodyList) {
-      const collisionRegion = region.region;
-      const center = getPolygonCenter(collisionRegion.path);
-      const x =
-        this.backgroundTextureSize[0] * (center[0] / 100) +
-        (region.relativePosition[0] / 100) * width;
-      const y =
-        this.backgroundTextureSize[1] * (center[1] / 100) +
-        (region.relativePosition[1] / 100) * height;
-      if (!region.body) {
-        collisionRegion.options.isStatic = true;
-        collisionRegion.options.isSensor = true;
-        const body = matterUtil.createPolygonBody(
-          collisionRegion.options,
-          x,
-          y,
-          width,
-          height,
-          collisionRegion.path,
-          false
-        );
-        this.addToEngin(body);
-        region.body = body;
-        region.position = [
-          x - this.backgroundPositionOffsetMax[0],
-          y - this.backgroundPositionOffsetMax[1],
-        ];
-        region.size = [this.getBodyWidth(body), this.getBodyHeight(body)];
-      } else {
-        collisionRegion.options.isStatic = true;
-        const body = matterUtil.createPolygonBody(
-          collisionRegion.options,
-          x,
-          y,
-          width,
-          height,
-          collisionRegion.path,
-          false
-        );
-        Matter.Body.setVertices(region.body, body.vertices);
-        Matter.Body.setPosition(region.body, body.position);
-        region.position = [
-          body.position.x - this.backgroundPositionOffsetMax[0],
-          body.position.y - this.backgroundPositionOffsetMax[1],
-        ];
-        region.size = [
-          this.getBodyWidth(region.body),
-          this.getBodyHeight(region.body),
-        ];
-        if (this.showBounds && region.graphic) this.redrawRegion(region);
-      }
+      const newBody = regions.layoutRegion(
+        region,
+        this.backgroundTextureSize,
+        this.backgroundPositionOffsetMax
+      );
+      if (newBody) this.addToEngin(newBody);
+      else if (this.showBounds && region.graphic) this.redrawRegion(region);
     }
   }
 
   setupMouseConstraint(canvas: HTMLCanvasElement | undefined): void {
     if (this.engine && canvas) {
-      // add mouse control
-      const mouse = Matter.Mouse.create(canvas);
       const mouseConstraint = Matter.MouseConstraint.create(this.engine, {
-        mouse: mouse,
+        mouse: Matter.Mouse.create(canvas),
         constraint: {
           stiffness: 0.2,
         },
@@ -1183,16 +933,12 @@ export default class GameContainer extends Vue {
 
   //#region register object
   registerGameObject(gameObject: GameObject): void {
+    // the lists hold raw objects (markRaw), so compare without reactive proxy
+    gameObject = toRaw(gameObject);
     if (this.gameObjects.includes(gameObject)) return;
     if (gameObject.moveWithBackground) {
-      if (gameObject.objectSpace === ObjectSpaceType.RelativeToBackground)
-        gameObject.transformation.initOffset(
-          this.gameObjectOffsetRelativeToBackground
-        );
-      else if (gameObject.objectSpace === ObjectSpaceType.RelativeToScreen)
-        gameObject.transformation.initOffset(
-          this.gameObjectOffsetRelativeToScreen
-        );
+      const offset = this.objectSpaceOffset(gameObject);
+      if (offset) gameObject.transformation.initOffset(offset);
     }
     this.gameObjects.push(gameObject);
     this.setupGameObjectBody(gameObject);
@@ -1226,6 +972,8 @@ export default class GameContainer extends Vue {
   }
 
   deregisterGameObject(gameObject: GameObject): void {
+    // the lists hold raw objects (markRaw), so compare without reactive proxy
+    gameObject = toRaw(gameObject);
     if (
       gameObject.physcics.bodyId > -1 &&
       this.engine &&
@@ -1239,6 +987,7 @@ export default class GameContainer extends Vue {
       this.gameObjects.splice(index, 1);
     }
     if (this.useObjectPooling) {
+      // park the body outside the world for the next object of this type
       matterUtil.resetBody(gameObject.physcics.body, this.mouseConstraint);
       Matter.Body.setPosition(gameObject.physcics.body, {
         x: -10000,
@@ -1255,34 +1004,25 @@ export default class GameContainer extends Vue {
   }
 
   registerSpaceObject(spaceObject: SpaceObject): void {
+    // the lists hold raw objects (markRaw), so compare without reactive proxy
+    spaceObject = toRaw(spaceObject);
     if (this.spaceObjects.includes(spaceObject)) return;
     this.spaceObjects.push(spaceObject);
     spaceObject.setGameContainer(this);
   }
 
   deregisterSpaceObject(spaceObject: SpaceObject): void {
+    // the lists hold raw objects (markRaw), so compare without reactive proxy
+    spaceObject = toRaw(spaceObject);
     const index = this.spaceObjects.indexOf(spaceObject);
     if (index > -1) {
       this.spaceObjects.splice(index, 1);
     }
   }
-  //#endregion register object
 
-  //#region game object bodies
   async setupGameObjectBody(gameObject: GameObject): Promise<void> {
     await delay(100);
-    let body: Matter.Body | null = null;
-    switch (gameObject.shape) {
-      case 'rect':
-        body = this.addRect(gameObject);
-        break;
-      case 'circle':
-        body = this.addCircle(gameObject);
-        break;
-      case 'polygon':
-        body = this.addPolygon(gameObject);
-        break;
-    }
+    const body = physics.createBodyForGameObject(gameObject);
     if (body) {
       (body as any).zIndex = gameObject.zIndex;
       await this.addToEngin(body);
@@ -1290,57 +1030,10 @@ export default class GameContainer extends Vue {
       gameObject.isPartOfEngin = true;
     }
   }
-
-  addRect(gameObject: GameObject): Matter.Body {
-    gameObject.options.isStatic = gameObject.isStatic;
-    const colliderWidth =
-      gameObject.transformation.displayWidth + gameObject.colliderDelta * 2;
-    const colliderHeight =
-      gameObject.transformation.displayHeight + gameObject.colliderDelta * 2;
-    return Matter.Bodies.rectangle(
-      gameObject.x,
-      gameObject.y,
-      colliderWidth,
-      colliderHeight,
-      { ...gameObject.options }
-    );
-  }
-
-  addCircle(gameObject: GameObject): Matter.Body {
-    gameObject.options.isStatic = gameObject.isStatic;
-    const width = gameObject.transformation.displayWidth;
-    const height = gameObject.transformation.displayHeight;
-    const radius =
-      (width > height ? width / 2 : height / 2) + gameObject.colliderDelta;
-    return Matter.Bodies.circle(gameObject.x, gameObject.y, radius, {
-      ...gameObject.options,
-    });
-  }
-
-  addPolygon(gameObject: GameObject): Matter.Body {
-    gameObject.options.isStatic = gameObject.isStatic;
-    return matterUtil.createPolygonBody(
-      { ...gameObject.options },
-      gameObject.x,
-      gameObject.y,
-      gameObject.transformation.displayWidth,
-      gameObject.transformation.displayHeight,
-      [...gameObject.polygonShape]
-    );
-  }
-  //#endregion game object bodies
+  //#endregion register object
 
   //#region force
   addWind(): void {
-    const calcForce = (body: Matter.Body): number => {
-      const windForce = this.windForce > 0 ? this.windForce : 1;
-      const forceMagnitude = (0.05 + body.frictionAir) * windForce;
-      return (
-        (forceMagnitude + Matter.Common.random() * forceMagnitude) *
-        Matter.Common.choose([1, -1])
-      );
-    };
-
     for (const gameObject of this.gameObjects) {
       if (
         gameObject.physcics.bodyId > -1 &&
@@ -1348,12 +1041,12 @@ export default class GameContainer extends Vue {
         !gameObject.isStatic &&
         gameObject.physcics.isVisible()
       ) {
-        const body = this.getBodyForId(gameObject.physcics.bodyId); //gameObject.body;
-        const newVelocity = {
-          x: body.velocity.x + calcForce(body),
-          y: body.velocity.y + calcForce(body),
-        };
-        if (body) Matter.Body.setVelocity(body, newVelocity);
+        const body = this.getBodyForId(gameObject.physcics.bodyId);
+        if (body)
+          Matter.Body.setVelocity(
+            body,
+            physics.windVelocity(body, this.windForce)
+          );
       }
     }
   }
@@ -1363,7 +1056,10 @@ export default class GameContainer extends Vue {
   readonly minClickTimeDelta = 10;
   isMouseDown = false;
   gameContainerClicked(event: any): void {
-    const mousePosition = { x: event.offsetX, y: event.offsetY };
+    const screenPosition = { x: event.offsetX, y: event.offsetY };
+    const mousePosition = this.inputPositionMapping
+      ? this.inputPositionMapping(screenPosition)
+      : screenPosition;
     const clickedBodies = Matter.Query.point(
       this.gameObjects
         .filter((gameObj) => gameObj.physcics.body)
@@ -1371,9 +1067,9 @@ export default class GameContainer extends Vue {
       mousePosition
     );
     if (clickedBodies.length > 0) {
-      const clickedGameObjects = clickedBodies.map((body) => {
-        return this.getGameObjectForBody(body);
-      });
+      const clickedGameObjects = clickedBodies.map((body) =>
+        this.getGameObjectForBody(body)
+      );
       for (const obj of clickedGameObjects) {
         obj.physcics.gameObjectClicked();
       }
@@ -1382,33 +1078,19 @@ export default class GameContainer extends Vue {
       this.$emit('update:selectedObject', null);
     }
     this.isMouseDown = true;
+    // a click on a game object activates it within minClickTimeDelta
     setTimeout(() => {
       if (!this.activeObject) {
-        const relativeMousePositionToScreen = {
-          x:
-            ((mousePosition.x + this.gameObjectOffsetRelativeToScreen[0]) /
-              this.gameWidth) *
-            100,
-          y:
-            ((mousePosition.y + this.gameObjectOffsetRelativeToScreen[1]) /
-              this.gameDisplayHeight) *
-            100,
-        };
-        const relativeMousePositionToBackground = {
-          x:
-            ((mousePosition.x + this.gameObjectOffsetRelativeToBackground[0]) /
-              this.backgroundTextureSize[0]) *
-            100,
-          y:
-            ((mousePosition.y + this.gameObjectOffsetRelativeToBackground[1]) /
-              this.backgroundTextureSize[1]) *
-            100,
-        };
-        this.$emit('click', {
-          mousePosition: mousePosition,
-          relativeMousePositionToScreen: relativeMousePositionToScreen,
-          relativeMousePositionToBackground: relativeMousePositionToBackground,
-        });
+        this.$emit(
+          'click',
+          input.containerClick(
+            mousePosition,
+            this.gameObjectOffsetRelativeToScreen,
+            this.screenSize,
+            this.gameObjectOffsetRelativeToBackground,
+            this.backgroundTextureSize
+          )
+        );
       }
     }, this.minClickTimeDelta);
   }
@@ -1427,143 +1109,23 @@ export default class GameContainer extends Vue {
     const startTime = Date.now();
     if (this.preRenderStarted) return;
     this.preRenderStarted = true;
-    const renderTexture = (renderer: PIXI.IRenderer): PIXI.Texture => {
-      const bounds = new PIXI.Rectangle(
-        0,
-        0,
-        Math.round(this.backgroundTextureSize[0]),
-        Math.round(this.backgroundTextureSize[1])
-      );
-      return renderer.generateTexture(container, {
-        region: bounds,
-      });
-    };
-
-    const containerChildren = (
-      container: PIXI.Container
-    ): PIXI.DisplayObject[] => {
-      return container.children.filter(
-        (item) => item.constructor.name !== 'Empty'
-      );
-    };
-
-    const containerContainer = (
-      container: PIXI.Container
-    ): PIXI.Container[] => {
-      return container.children.filter(
-        (item) => item.constructor.name === '_Container2'
-      ) as PIXI.Container[];
-    };
-
     await until(
       () =>
         !!this.app && !!this.backgroundSprite && this.backgroundSprite?.valid
     );
-    //const startPos = [...this.backgroundPositionOffset] as [number, number];
     if (this.app) {
-      await until(
-        () =>
-          containerChildren(container).length > 1 &&
-          Date.now() - startTime < 60000
+      const texture = await rendering.preRenderContainer(
+        this.app.renderer,
+        container,
+        this.backgroundTextureSize,
+        startTime
       );
-      if (containerChildren(container).length === 0) return;
-      const subContainerList = containerContainer(container);
-      for (const subContainer of subContainerList) {
-        await until(
-          () =>
-            containerChildren(subContainer).length > 0 &&
-            Date.now() - startTime < 30000
-        );
-        if (containerChildren(subContainer).length === 0) return;
-      }
-      await delay(1000);
-      const localBounds = container.getLocalBounds();
-      const mainTile = renderTexture(this.app.renderer);
-      const graphics = new PIXI.Graphics();
-      graphics.beginTextureFill({
-        texture: mainTile,
-        alpha: 1,
-      });
-      graphics.drawRect(0, 0, mainTile.width, mainTile.height);
-      graphics.endFill();
-
-      /*this.backgroundPositionOffset = [
-        this.backgroundPositionOffsetMax[0] + this.gameWidth / 2,
-        this.backgroundPositionOffset[1],
-      ];
-      await delay(1000);
-      const borderTile = renderTexture(this.app.renderer);
-      const matrix: PIXI.Matrix = new PIXI.Matrix();
-      matrix.translate(
-        -this.gameWidth / 2,
-        0
-      );
-      graphics.beginTextureFill({
-        texture: borderTile,
-        alpha: 1,
-        matrix: matrix,
-      });
-      graphics.drawRect(0, 0, this.gameWidth / 2, borderTile.height);
-      graphics.endFill();*/
-      if (localBounds.x < 0) {
-        const previousTile = this.app.renderer.generateTexture(container, {
-          region: new PIXI.Rectangle(
-            localBounds.x,
-            0,
-            -localBounds.x,
-            Math.round(this.backgroundTextureSize[1])
-          ),
-        });
-
-        const matrix: PIXI.Matrix = new PIXI.Matrix();
-        matrix.translate(
-          Math.round(this.backgroundTextureSize[0]) + localBounds.x,
-          0
-        );
-        graphics.beginTextureFill({
-          texture: previousTile,
-          alpha: 1,
-          matrix: matrix,
-        });
-        graphics.drawRect(
-          Math.round(this.backgroundTextureSize[0]) + localBounds.x,
-          0,
-          previousTile.width,
-          previousTile.height
-        );
-        graphics.endFill();
-      }
-      if (
-        localBounds.width + localBounds.x >
-        Math.round(this.backgroundTextureSize[0])
-      ) {
-        const nextTile = this.app.renderer.generateTexture(container, {
-          region: new PIXI.Rectangle(
-            Math.round(this.backgroundTextureSize[0]),
-            0,
-            localBounds.width -
-              (Math.round(this.backgroundTextureSize[0]) - localBounds.x),
-            Math.round(this.backgroundTextureSize[1])
-          ),
-        });
-
-        const matrix: PIXI.Matrix = new PIXI.Matrix();
-        matrix.translate(0, 0);
-        graphics.beginTextureFill({
-          texture: nextTile,
-          alpha: 1,
-          matrix: matrix,
-        });
-        graphics.drawRect(0, 0, nextTile.width, nextTile.height);
-        graphics.endFill();
-      }
-      this.preRenderTexture = this.app.renderer.generateTexture(graphics);
-      this.preRenderTextureEndless = await this.createBackgroundTexture(
-        this.preRenderTexture
-      );
+      if (!texture) return;
+      this.preRenderTexture = texture;
+      this.preRenderTextureEndless =
+        await this.createBackgroundTexture(texture);
     }
     await delay(1000);
-    //this.backgroundPositionOffset = startPos;
     if (this.preRenderTexture?.valid) {
       this.preRendered = true;
       container.removeFromParent();
@@ -1585,178 +1147,38 @@ export default class GameContainer extends Vue {
     else this.bordersScreen = borders;
   }
 
-  readonly boundsThickness = 100;
   async setupCollisionBound(
     collisionBorderType: CollisionBorderType,
-    borderCategory: number
+    borderCategory: number,
+    addToWorld = true
   ): Promise<CollisionBounds | null> {
     const gameWidth = this.gameWidth ? this.gameWidth : 100;
     await until(() => this.isGameDisplayHeightReady);
     const gameHeight = this.gameDisplayHeight ? this.gameDisplayHeight : 100;
-    const backgroundTextureSize =
-      this.endlessPanning && this.backgroundMovement !== BackgroundMovement.None
-        ? [
-            this.backgroundTextureSize[0] * this.boundsScaleFactor[0],
-            this.backgroundTextureSize[1] * this.boundsScaleFactor[1],
-          ]
-        : this.backgroundTextureSize;
-    const boundsWidth =
-      collisionBorderType !== CollisionBorderType.Background
-        ? gameWidth
-        : backgroundTextureSize[0];
-    const boundsHeight =
-      collisionBorderType !== CollisionBorderType.Background
-        ? gameHeight
-        : backgroundTextureSize[1];
-    const screenCenterX = gameWidth / 2;
-    const screenCenterY = gameHeight / 2;
-    const xLeft =
-      -boundsWidth / 2 - this.boundsThickness / 2 + this.borderDelta;
-    const xRight =
-      boundsWidth / 2 + this.boundsThickness / 2 - this.borderDelta;
-    const xCenter = 0;
-    const yTop =
-      -boundsHeight / 2 - this.boundsThickness / 2 + this.borderDelta;
-    const yBottom =
-      boundsHeight / 2 + this.boundsThickness / 2 - this.borderDelta;
-    const yCenter = 0;
-    const bounds = {
-      bottom: {
-        x: xCenter,
-        y: yBottom,
-        width: boundsWidth,
-        height: this.boundsThickness,
-      },
-      top: {
-        x: xCenter,
-        y: yTop,
-        width: boundsWidth,
-        height: this.boundsThickness,
-      },
-      left: {
-        x: xLeft,
-        y: yCenter,
-        width: this.boundsThickness,
-        height: boundsHeight,
-      },
-      right: {
-        x: xRight,
-        y: yCenter,
-        width: this.boundsThickness,
-        height: boundsHeight,
-      },
-    };
+    const boundsSize = this.getBoundsSize(collisionBorderType);
+    const screenCenter: Vec2 = [gameWidth / 2, gameHeight / 2];
     const containerBorders = this.getBordersForType(collisionBorderType);
+    // no size yet (e.g. background loaded before the container was measured):
+    // wait for the next call, a size of 0 cannot be scaled later
+    if (!physics.isValidBoundsSize(boundsSize)) return containerBorders ?? null;
     if (this.engine && !containerBorders) {
-      const bottom = Matter.Bodies.rectangle(
-        bounds.bottom.x + screenCenterX,
-        bounds.bottom.y + screenCenterY,
-        bounds.bottom.width,
-        bounds.bottom.height,
-        {
-          isStatic: true,
-          isHidden: true,
-          collisionFilter: { group: 0b0001, category: borderCategory },
-        }
+      const borders = physics.createBorders(
+        boundsSize,
+        screenCenter,
+        this.borderDelta,
+        borderCategory
       );
-      if (collisionBorderType !== CollisionBorderType.None)
-        this.addToEngin(bottom);
-      const top = Matter.Bodies.rectangle(
-        bounds.top.x + screenCenterX,
-        bounds.top.y + screenCenterY,
-        bounds.top.width,
-        bounds.top.height,
-        {
-          isStatic: true,
-          isHidden: true,
-          collisionFilter: { group: 0b0001, category: borderCategory },
-        }
-      );
-      if (collisionBorderType !== CollisionBorderType.None)
-        this.addToEngin(top);
-      const right = Matter.Bodies.rectangle(
-        bounds.right.x + screenCenterX,
-        bounds.right.y + screenCenterY,
-        bounds.right.width,
-        bounds.right.height,
-        {
-          isStatic: true,
-          isHidden: true,
-          collisionFilter: { group: 0b0001, category: borderCategory },
-        }
-      );
-      if (collisionBorderType !== CollisionBorderType.None)
-        this.addToEngin(right);
-      const left = Matter.Bodies.rectangle(
-        bounds.left.x + screenCenterX,
-        bounds.left.y + screenCenterY,
-        bounds.left.width,
-        bounds.left.height,
-        {
-          isStatic: true,
-          isHidden: true,
-          collisionFilter: { group: 0b0001, category: borderCategory },
-        }
-      );
-      if (collisionBorderType !== CollisionBorderType.None)
-        this.addToEngin(left);
-      const borders: CollisionBounds = {
-        top: top,
-        bottom: bottom,
-        left: left,
-        right: right,
-        topPosition: [bounds.top.x, bounds.top.y],
-        bottomPosition: [bounds.bottom.x, bounds.bottom.y],
-        leftPosition: [bounds.left.x, bounds.left.y],
-        rightPosition: [bounds.right.x, bounds.right.y],
-        width: boundsWidth,
-        height: boundsHeight,
-      };
+      if (collisionBorderType !== CollisionBorderType.None && addToWorld)
+        for (const body of physics.borderBodies(borders)) this.addToEngin(body);
       this.setBordersForType(collisionBorderType, borders);
       return borders;
     } else if (containerBorders) {
-      Matter.Body.scale(
-        containerBorders.bottom,
-        boundsWidth / containerBorders.width,
-        1
+      physics.updateBorders(
+        containerBorders,
+        boundsSize,
+        screenCenter,
+        this.borderDelta
       );
-      Matter.Body.setPosition(containerBorders.bottom, {
-        x: bounds.bottom.x + screenCenterX,
-        y: bounds.bottom.y + screenCenterY,
-      });
-      Matter.Body.scale(
-        containerBorders.top,
-        boundsWidth / containerBorders.width,
-        1
-      );
-      Matter.Body.setPosition(containerBorders.top, {
-        x: bounds.top.x + screenCenterX,
-        y: bounds.top.y + screenCenterY,
-      });
-      Matter.Body.scale(
-        containerBorders.right,
-        1,
-        boundsHeight / containerBorders.height
-      );
-      Matter.Body.setPosition(containerBorders.right, {
-        x: bounds.right.x + screenCenterX,
-        y: bounds.right.y + screenCenterY,
-      });
-      Matter.Body.scale(
-        containerBorders.left,
-        1,
-        boundsHeight / containerBorders.height
-      );
-      Matter.Body.setPosition(containerBorders.left, {
-        x: bounds.left.x + screenCenterX,
-        y: bounds.left.y + screenCenterY,
-      });
-      containerBorders.width = boundsWidth;
-      containerBorders.height = boundsHeight;
-      containerBorders.topPosition = [bounds.top.x, bounds.top.y];
-      containerBorders.bottomPosition = [bounds.bottom.x, bounds.bottom.y];
-      containerBorders.leftPosition = [bounds.left.x, bounds.left.y];
-      containerBorders.rightPosition = [bounds.right.x, bounds.right.y];
       return containerBorders;
     }
     return null;
@@ -1766,105 +1188,34 @@ export default class GameContainer extends Vue {
   async setupBound(): Promise<void> {
     this.borders = await this.setupCollisionBound(
       this.collisionBorders,
-      this.borderCategory
+      this.borderCategory,
+      this.bordersCollide
     );
-  }
-
-  @Watch('collisionBorders', { immediate: true })
-  onCollisionBordersChanged(): void {
-    if (this.borders) {
-      if (this.collisionBorders === CollisionBorderType.None) {
-        this.removeFromEngin(this.borders.bottom);
-        this.removeFromEngin(this.borders.top);
-        this.removeFromEngin(this.borders.right);
-        this.removeFromEngin(this.borders.left);
-      } else if (!this.getBodyForId(this.borders.bottom.id)) {
-        const bottom = matterUtil.copyBody(this.borders.bottom);
-        this.addToEngin(bottom);
-        this.borders.bottom = bottom;
-        const top = matterUtil.copyBody(this.borders.top);
-        this.addToEngin(top);
-        this.borders.top = top;
-        const right = matterUtil.copyBody(this.borders.right);
-        this.addToEngin(right);
-        this.borders.right = right;
-        const left = matterUtil.copyBody(this.borders.left);
-        this.addToEngin(left);
-        this.borders.left = left;
-      }
-    }
-  }
-
-  previousBackgroundMovement = BackgroundMovement.None;
-  @Watch('backgroundMovement', { immediate: true })
-  onBackgroundMovementChanged(): void {
-    const restartFromPause =
-      this.previousBackgroundMovement === BackgroundMovement.Break;
-    if (this.isContainerReady) {
-      switch (this.backgroundMovement) {
-        case BackgroundMovement.Break:
-          this.panSpeed = 0;
-          this.panVector = [0, 0];
-          break;
-        case BackgroundMovement.Auto:
-          this.startAutoPan(!restartFromPause);
-          break;
-      }
-    }
-    this.previousBackgroundMovement = this.backgroundMovement;
   }
   //#endregion bounds
 
   //#region matterjs
   setupMatter(): void {
-    this.engine = Matter.Engine.create();
-    this.engine.enableSleeping = this.enableSleeping;
-    if (this.detectCollision)
-      Matter.Events.on(this.engine, 'collisionStart', this.collisionStart);
-    Matter.Events.on(this.engine, 'afterUpdate', this.afterPhysicUpdate);
-    Matter.Events.on(this.engine, 'beforeUpdate', this.beforePhysicUpdate);
-    Matter.Events.on(this.engine.world, 'afterAdd', this.sortBodies);
+    const handlers = markRaw(this.createPhysicsHandlers());
+    const { engine, runner } = physics.startPhysics(
+      this.enableSleeping,
+      handlers
+    );
+    this.registeredPhysicsHandlers = handlers;
+    this.engine = engine;
+    this.runner = runner;
     this.$emit('initEngine', this.engine);
     this.setGravity();
-    this.runner = Matter.Runner.create({
-      deltaMax: 1000 / 15,
-      deltaMin: 1000 / 90,
-    });
     Matter.Runner.run(this.runner, this.engine);
     if (this.combinedActiveCollisionToChain) {
       const activeComposition = Matter.Composite.create();
       this.addToEngin(activeComposition);
-      this.activeComposition = activeComposition;
-    }
-  }
-
-  readonly defaultGravityScale = 0.0005;
-  @Watch('gravity', { immediate: true })
-  setGravity(): void {
-    if (this.engine) {
-      const scaleFactor = 1;
-      this.engine.gravity = {
-        x: this.gravity[0] * scaleFactor,
-        y: this.gravity[1] * scaleFactor,
-        scale: this.useGravity
-          ? this.defaultGravityScale * (1 - this.gravity[2]) * scaleFactor
-          : 0,
-      };
+      this.activeComposition = markRaw(activeComposition);
     }
   }
 
   async addToEngin(
-    physicObject:
-      | Matter.Body
-      | Matter.Composite
-      | Matter.Constraint
-      | Matter.MouseConstraint
-      | (
-          | Matter.Body
-          | Matter.Composite
-          | Matter.Constraint
-          | Matter.MouseConstraint
-        )[],
+    physicObject: physics.PhysicObject,
     parent: Matter.Composite | null = null
   ): Promise<void> {
     await until(() => !!this.engine);
@@ -1877,22 +1228,12 @@ export default class GameContainer extends Vue {
   }
 
   sortBodies(): void {
-    this.gameObjects.sort((a, b) => a.zIndex - b.zIndex);
-    this.engine.world.bodies.sort((a, b) => a.zIndex - b.zIndex);
+    physics.sortByZIndex(this.gameObjects);
+    physics.sortByZIndex(this.engine.world.bodies);
   }
 
   removeFromEngin(
-    physicObject:
-      | Matter.Body
-      | Matter.Composite
-      | Matter.Constraint
-      | Matter.MouseConstraint
-      | (
-          | Matter.Body
-          | Matter.Composite
-          | Matter.Constraint
-          | Matter.MouseConstraint
-        )[],
+    physicObject: physics.PhysicObject,
     parent: Matter.Composite | null = null
   ): void {
     try {
@@ -1919,178 +1260,130 @@ export default class GameContainer extends Vue {
     const handleCollision = (
       gameObject: GameObject,
       collisionObject: GameObject | CollisionRegion | null,
-      hitPoint: [number, number],
-      hitPointScreen: [number, number],
       objectBody: Matter.Body,
       collisionBody: Matter.Body
     ): void => {
-      const gameObjectIsPartOfChain =
-        this.combinedActiveCollisionToChain &&
-        this.chainObjects.includes(gameObject);
-      if (gameObjectIsPartOfChain) {
-        this.clearChain(
-          (item) =>
-            !item.physcics.handleCollision(
-              collisionObject,
-              hitPoint,
-              hitPointScreen,
-              objectBody,
-              collisionBody
-            )
-        );
-      } else if (gameObject) {
-        gameObject.highlighted = false;
-        gameObject.physcics.handleCollision(
+      const hitPoint = matterUtil.calculateHitPoint(collisionBody, objectBody);
+      const hitPointScreen = matterUtil.calculateVisibleHitPoint(
+        collisionBody,
+        objectBody,
+        this.gameWidth,
+        this.gameDisplayHeight
+      );
+      const handle = (item: GameObject): boolean =>
+        item.physcics.handleCollision(
           collisionObject,
           hitPoint,
           hitPointScreen,
           objectBody,
           collisionBody
         );
+      if (
+        this.combinedActiveCollisionToChain &&
+        this.chainObjects.includes(gameObject)
+      ) {
+        // the whole chain collides; objects that do not handle it are re-added
+        this.clearChain((item) => !handle(item));
+      } else if (gameObject) {
+        gameObject.highlighted = false;
+        handle(gameObject);
       }
     };
 
-    if (collisions.length > 0) {
-      const validCollisionList = this.collisionsFilter
-        ? collisions.filter((collision) => {
-            if (this.collisionsFilter) return this.collisionsFilter(collision);
-            return true;
-          })
-        : collisions;
-      for (const validCollision of validCollisionList) {
-        const gameObjectA = this.getGameObjectForBody(validCollision.bodyA);
-        const gameObjectB = this.getGameObjectForBody(validCollision.bodyB);
-        const regionObjectA = this.getCollisionRegionForBody(
-          validCollision.bodyA
+    const validCollisionList = this.collisionsFilter
+      ? collisions.filter((collision) => this.collisionsFilter!(collision))
+      : collisions;
+    for (const collision of validCollisionList) {
+      const { bodyA, bodyB } = collision;
+      const gameObjectA = this.getGameObjectForBody(bodyA);
+      const gameObjectB = this.getGameObjectForBody(bodyB);
+      if (gameObjectA)
+        handleCollision(
+          gameObjectA,
+          gameObjectB ?? this.getCollisionRegionForBody(bodyB),
+          bodyA,
+          bodyB
         );
-        const regionObjectB = this.getCollisionRegionForBody(
-          validCollision.bodyB
+      if (gameObjectB)
+        handleCollision(
+          gameObjectB,
+          gameObjectA ?? this.getCollisionRegionForBody(bodyA),
+          bodyB,
+          bodyA
         );
-        if (gameObjectA) {
-          handleCollision(
-            gameObjectA,
-            gameObjectB ?? regionObjectB,
-            matterUtil.calculateHitPoint(
-              validCollision.bodyB,
-              validCollision.bodyA
-            ),
-            matterUtil.calculateVisibleHitPoint(
-              validCollision.bodyB,
-              validCollision.bodyA,
-              this.gameWidth,
-              this.gameDisplayHeight
-            ),
-            validCollision.bodyA,
-            validCollision.bodyB
-          );
-        }
-        if (gameObjectB) {
-          handleCollision(
-            gameObjectB,
-            gameObjectA ?? regionObjectA,
-            matterUtil.calculateHitPoint(
-              validCollision.bodyA,
-              validCollision.bodyB
-            ),
-            matterUtil.calculateVisibleHitPoint(
-              validCollision.bodyA,
-              validCollision.bodyB,
-              this.gameWidth,
-              this.gameDisplayHeight
-            ),
-            validCollision.bodyB,
-            validCollision.bodyA
-          );
-        }
-      }
-    }
-  }
-
-  checkChainCollision(collisions: Matter.Collision[]): void {
-    if (this.activeObject && this.combinedActiveCollisionToChain) {
-      const activeId = this.activeObject.physcics.bodyId;
-      const group = (this.activeObject.options.collisionFilter as any).group;
-      const collisionWithActiveObject = collisions.filter(
-        (collision) =>
-          (collision.bodyA.id === activeId ||
-            collision.bodyB.id === activeId) &&
-          !collision.bodyA.isStatic &&
-          !collision.bodyB.isStatic
-      );
-
-      if (collisionWithActiveObject.length > 0) {
-        for (const collisionObject of collisionWithActiveObject) {
-          const collidingObj =
-            collisionObject.bodyA.id === activeId
-              ? collisionObject.bodyB
-              : collisionObject.bodyA;
-          if (
-            group === collidingObj.collisionFilter.group &&
-            !this.chainObjects.find(
-              (item) => item.physcics.bodyId === collidingObj.id
-            )
-          ) {
-            const gameObject = this.getGameObjectForBody(collidingObj);
-            if (gameObject) {
-              this.addChainObject(gameObject);
-              this.createChain();
-            }
-          }
-        }
-      }
-    }
-  }
-
-  createChain(): void {
-    if (!this.activeComposition) return;
-    const createConstraintForPair = (
-      bodyA: Matter.Body,
-      bodyB: Matter.Body
-    ): void => {
-      const directionVector = [
-        bodyA.position.x - bodyB.position.x,
-        bodyA.position.y - bodyB.position.y,
-      ];
-      const normFactor = Math.sqrt(
-        Math.pow(directionVector[0], 2) + Math.pow(directionVector[1], 2)
-      );
-      directionVector[0] = directionVector[0] / normFactor;
-      directionVector[1] = directionVector[1] / normFactor;
-      const bodyAHeight = this.getBodyHeight(bodyA),
-        bodyAWidth = this.getBodyWidth(bodyA),
-        bodyBHeight = this.getBodyHeight(bodyB),
-        bodyBWidth = this.getBodyWidth(bodyB);
-
-      const constraint = Matter.Constraint.create({
-        bodyA: bodyA,
-        pointA: {
-          x: (bodyAWidth * directionVector[0]) / 2,
-          y: (bodyAHeight * directionVector[1]) / 2,
-        },
-        bodyB: bodyB,
-        pointB: {
-          x: bodyBWidth * (-directionVector[0] / 2),
-          y: bodyBHeight * (-directionVector[1] / 2),
-        },
-        stiffness: 0.1,
-        damping: 1,
-        length: 2,
-        render: { type: 'line' },
-      });
-      this.activeComposition.constraints.push(constraint);
-    };
-
-    for (
-      let i = this.activeComposition.constraints.length + 1;
-      i < this.activeComposition.bodies.length;
-      i++
-    ) {
-      const bodyA = this.activeComposition.bodies[i - 1],
-        bodyB = this.activeComposition.bodies[i];
-      createConstraintForPair(bodyA, bodyB);
     }
   }
   //#endregion matterjs
+
+  //#region chain
+  // combinedActiveCollisionToChain: objects touched by the active object are
+  // linked to it and move together until the chain collides
+  private chainObjects: GameObject[] = [];
+  private addChainObject(gameObject: GameObject): void {
+    this.chainObjects.push(gameObject);
+    if (this.activeComposition) {
+      const isMouseObject =
+        this.mouseConstraint &&
+        this.mouseConstraint.body &&
+        this.mouseConstraint.body.id === gameObject.physcics.bodyId;
+      const body = matterUtil.copyBody(gameObject.physcics.body);
+      this.removeFromEngin(gameObject.physcics.body);
+      Matter.Composite.add(this.activeComposition, body);
+      gameObject.physcics.body = body;
+      if (isMouseObject) this.mouseConstraint.body = body;
+    }
+    gameObject.highlighted = true;
+    gameObject.emit('is_part_of_chain_changed', gameObject, true);
+  }
+
+  private removeChainObject(gameObject: GameObject, reAddObject = true): void {
+    gameObject.highlighted = false;
+    gameObject.emit('is_part_of_chain_changed', gameObject, false);
+    if (reAddObject) {
+      const body = matterUtil.copyBody(gameObject.physcics.body);
+      this.addToEngin(body).then(() => (gameObject.physcics.body = body));
+      gameObject.physcics.updatePivot(100, true);
+    }
+  }
+
+  private clearChain(
+    reAddObject: ((item: GameObject) => boolean) | null = null
+  ): void {
+    for (const gameObject of this.chainObjects) {
+      this.removeChainObject(
+        gameObject,
+        reAddObject ? reAddObject(gameObject) : true
+      );
+    }
+    this.chainObjects.length = 0;
+    if (this.activeComposition) Matter.Composite.clear(this.activeComposition);
+  }
+
+  checkChainCollision(collisions: Matter.Collision[]): void {
+    if (!this.activeObject || !this.combinedActiveCollisionToChain) return;
+    // every object of the chain collects touching objects of the same group,
+    // not only the dragged one (otherwise the chain grows only at its head)
+    const candidates = physics.findNewChainBodies(
+      collisions,
+      (this.activeObject.options.collisionFilter as any).group,
+      (bodyId) =>
+        !!this.chainObjects.find((item) => item.physcics.bodyId === bodyId)
+    );
+    for (const { body, partner } of candidates) {
+      const gameObject = this.getGameObjectForBody(body);
+      if (gameObject && !this.chainObjects.includes(gameObject)) {
+        this.addChainObject(gameObject);
+        // linked to the chain object it touches (addChainObject replaced the body)
+        if (this.activeComposition)
+          physics.linkChainBodies(
+            this.activeComposition,
+            partner,
+            gameObject.physcics.body
+          );
+      }
+    }
+  }
+  //#endregion chain
 
   //#region loop
   loopCount = 0;
@@ -2099,14 +1392,13 @@ export default class GameContainer extends Vue {
   afterPhysicUpdate(): void {
     if (!this.isBackgroundLoaded) return;
     for (const gameObject of this.gameObjects) {
-      if (gameObject.moveWithBackground && !this.isBackgroundLoaded) continue;
       gameObject.checkTrigger();
       gameObject.physcics.afterPhysicUpdate();
       if (
         this.showAllEnginColliders &&
         this.nextDrawUpdateTime < this.loopTime
       ) {
-        this.nextDrawUpdateTime = this.loopTime + this.oneTickDelta * 50; // += this.oneTickDelta * 50;
+        this.nextDrawUpdateTime = this.loopTime + this.oneTickDelta * 50;
         this.drawAllCollider();
       }
     }
@@ -2117,60 +1409,46 @@ export default class GameContainer extends Vue {
   nextDrawUpdateTime = 0;
   readonly oneTickDelta = 50;
   frameDelta = 0;
-  frameDeltaList: number[] = [];
+  frameDeltaList: number[] = markRaw([]);
   beforePhysicUpdate(): void {
     const updateTime = Date.now();
     const deltaTime = updateTime - this.updateTime;
     this.updateTime = updateTime;
     this.loopTime += deltaTime;
     this.loopCount++;
+    // average of the last 30 frames for the fps display
     this.frameDeltaList.splice(0, 0, deltaTime);
     if (this.frameDeltaList.length > 30) this.frameDeltaList.length = 30;
     this.frameDelta =
       this.frameDeltaList.reduce((sum, a) => sum + a, 0) /
       this.frameDeltaList.length;
-    //let velocityIterations = 4;
-    //if (deltaTime > 50) velocityIterations -= Math.round((deltaTime - 50) / 10);
-    //this.engine.velocityIterations =
-    //  velocityIterations > 0 ? velocityIterations : 1;
     for (const gameObject of this.gameObjects) {
       if (gameObject.moveWithBackground && !this.isBackgroundLoaded) continue;
       gameObject.physcics.beforePhysicUpdate();
     }
 
     if (this.windForce > 0 && this.nextWindUpdateTime < this.loopTime) {
-      this.nextWindUpdateTime = this.loopTime + this.oneTickDelta * 20; // += this.oneTickDelta * 10;
+      this.nextWindUpdateTime = this.loopTime + this.oneTickDelta * 20;
       this.addWind();
     }
     if (this.panSpeed > 0 && this.nextPanUpdateTime < this.loopTime) {
       while (this.nextPanUpdateTime < this.loopTime) {
-        const panTimeDelta =
+        this.nextPanUpdateTime =
+          this.loopTime +
           this.oneTickDelta * this.getPanInterval(this.panSpeed);
-        this.nextPanUpdateTime = this.loopTime + panTimeDelta; // += panTimeDelta;
         this.pan();
       }
     }
-    /*console.log(
-      'matter update',
-      deltaTime,
-      Date.now() - updateTime,
-      this.engine.world.bodies.length
-    );*/
   }
   //#endregion loop
 
   //#region pan and scroll
   get panDefaultInterval(): number {
-    let interval = Math.round(1400 / this.gameWidth);
-    if (interval < 1) interval = 1;
-    return interval;
+    return viewport.panDefaultInterval(this.gameWidth);
   }
 
   getPanInterval(panSpeed: number): number {
-    let interval = this.panDefaultInterval;
-    if (panSpeed > 0) interval = Math.round(interval / panSpeed);
-    if (interval < 1) interval = 1;
-    return interval;
+    return viewport.panInterval(this.panDefaultInterval, panSpeed);
   }
 
   autoPlayIsRunning = false;
@@ -2188,119 +1466,45 @@ export default class GameContainer extends Vue {
   panVector: [number, number] = [0, 0];
   panSpeed = 0;
   beginPan(vector: [number, number]): void {
-    /*this.panVector = [
-      Math.round(vector[0] * 0.01 * this.gameWidth),
-      Math.round(vector[1] * 0.01 * this.gameDisplayHeight),
-    ];*/
-    const distanceX = Math.round(vector[0] * 5);
-    const distanceY = Math.round(vector[1] * 5);
-    const panSpeed =
-      Math.abs(distanceX) > Math.abs(distanceY)
-        ? Math.abs(distanceX)
-        : Math.abs(distanceY);
-    if (panSpeed > 0) {
-      const panIntervalFactor =
-        this.panDefaultInterval / this.getPanInterval(panSpeed);
-      this.panVector = [
-        Math.round(distanceX / panIntervalFactor),
-        Math.round(distanceY / panIntervalFactor),
-      ];
-    } else {
-      this.panVector = [0, 0];
-    }
-    if (vector[0] > 0 && this.panVector[0] === 0) this.panVector[0] = 1;
-    if (vector[0] < 0 && this.panVector[0] === 0) this.panVector[0] = -1;
-    if (vector[1] > 0 && this.panVector[1] === 0) this.panVector[1] = 1;
-    if (vector[1] < 0 && this.panVector[1] === 0) this.panVector[1] = -1;
-    //clearInterval(this.intervalPan);
-    //this.intervalPan = setInterval(this.pan, this.intervalTimePan / this.panInterval);0
+    const { panVector, panSpeed } = viewport.calculatePan(
+      vector,
+      this.panDefaultInterval
+    );
+    this.panVector = panVector;
     this.nextPanUpdateTime = this.loopTime;
     this.panSpeed = panSpeed;
   }
 
-  endPan(e: MouseEvent | null = null): void {
-    let endPan = !e || e.type !== 'mouseout';
+  endPan(e: MouseEvent | TouchEvent | null = null): void {
     if (
-      e &&
-      e.type === 'mouseout' &&
-      this.$refs.pixi &&
-      e.target === (this.$refs.pixi as any).canvas
+      input.endsPan(e, (this.$refs.pixi as any)?.canvas) &&
+      this.backgroundMovement === BackgroundMovement.Pan
     ) {
-      const bounds = (this.$refs.pixi as any).canvas.getBoundingClientRect();
-      const insideBounds =
-        e.clientX > bounds.left &&
-        e.clientX < bounds.right &&
-        e.clientY > bounds.top &&
-        e.clientY < bounds.bottom;
-      endPan = !insideBounds;
-    }
-    if (endPan && this.backgroundMovement === BackgroundMovement.Pan) {
       this.panSpeed = 0;
       this.panVector = [0, 0];
-      //clearInterval(this.intervalPan);
     }
   }
 
   totalPanDistance = 0;
   pan(): void {
-    const x = this.backgroundPositionOffset[0] + this.panVector[0];
-    const y = this.backgroundPositionOffset[1] + this.panVector[1];
     if (this.backgroundMovement === BackgroundMovement.Auto) {
       if (this.autoPanX) this.totalPanDistance += this.panVector[0];
       if (this.autoPanY) this.totalPanDistance += this.panVector[1];
     }
-    const previousPosition = [...this.backgroundPositionOffset] as [
-      number,
-      number
-    ];
-    if (this.endlessPanning) {
-      const maxX = this.backgroundPositionOffsetMax[0] + this.gameWidth;
-      const maxY = this.backgroundPositionOffsetMax[1] + this.gameDisplayHeight;
-      if (
-        x < this.backgroundPositionOffsetMin[0] ||
-        x > maxX ||
-        y < this.backgroundPositionOffsetMin[1] ||
-        y > maxY
-      ) {
-        if (x < this.backgroundPositionOffsetMin[0])
-          this.backgroundPositionOffset[0] =
-            maxX - (this.backgroundPositionOffsetMin[0] - x);
-        if (x > maxX)
-          this.backgroundPositionOffset[0] =
-            this.backgroundPositionOffsetMin[0] + (x - maxX);
-        if (y < this.backgroundPositionOffsetMin[1])
-          this.backgroundPositionOffset[1] =
-            maxY - (this.backgroundPositionOffsetMin[1] - y);
-        if (y > maxY)
-          this.backgroundPositionOffset[1] =
-            this.backgroundPositionOffsetMin[1] + (y - maxY);
-      } else {
-        this.backgroundPositionOffset = [x, y];
-      }
-    } else {
-      if (
-        x < this.backgroundPositionOffsetMin[0] ||
-        x > this.backgroundPositionOffsetMax[0] ||
-        y < this.backgroundPositionOffsetMin[1] ||
-        y > this.backgroundPositionOffsetMax[1]
-      ) {
-        if (x < this.backgroundPositionOffsetMin[0])
-          this.backgroundPositionOffset[0] =
-            this.backgroundPositionOffsetMin[0];
-        if (x > this.backgroundPositionOffsetMax[0])
-          this.backgroundPositionOffset[0] =
-            this.backgroundPositionOffsetMax[0];
-        if (y < this.backgroundPositionOffsetMin[1])
-          this.backgroundPositionOffset[1] =
-            this.backgroundPositionOffsetMin[1];
-        if (y > this.backgroundPositionOffsetMax[1])
-          this.backgroundPositionOffset[1] =
-            this.backgroundPositionOffsetMax[1];
-        if (this.backgroundMovement === BackgroundMovement.Pan) this.endPan();
-        else this.panVector = [this.panVector[0] * -1, this.panVector[1] * -1];
-      } else {
-        this.backgroundPositionOffset = [x, y];
-      }
+    const previousPosition = [...this.backgroundPositionOffset] as Vec2;
+    const step = viewport.panStep(
+      this.backgroundPositionOffset,
+      this.panVector,
+      this.backgroundPositionOffsetMin,
+      this.backgroundPositionOffsetMax,
+      this.screenSize,
+      this.endlessPanning
+    );
+    this.backgroundPositionOffset = step.offset;
+    if (step.outOfRange) {
+      // at the border: manual panning stops, auto panning turns around
+      if (this.backgroundMovement === BackgroundMovement.Pan) this.endPan();
+      else this.panVector = [this.panVector[0] * -1, this.panVector[1] * -1];
     }
 
     if (
@@ -2314,22 +1518,18 @@ export default class GameContainer extends Vue {
     this.$emit('update:offset', this.gameObjectOffsetRelativeToBackground);
   }
 
+  // move everything that belongs to the background with it
   updateObjectPosition(previousPosition: [number, number]): void {
     for (const gameObj of this.gameObjects) {
-      if (
-        gameObj.moveWithBackground &&
-        gameObj.objectSpace === ObjectSpaceType.RelativeToBackground
-      )
+      if (!gameObj.moveWithBackground) continue;
+      if (gameObj.objectSpace === ObjectSpaceType.RelativeToBackground)
         gameObj.physcics.updateOffset(
           this.gameObjectOffsetRelativeToBackground,
           this.endlessPanning
             ? this.gameObjectOffsetRelativeToBackgroundCircle
             : null
         );
-      else if (
-        gameObj.moveWithBackground &&
-        gameObj.objectSpace === ObjectSpaceType.RelativeToScreen
-      )
+      else if (gameObj.objectSpace === ObjectSpaceType.RelativeToScreen)
         gameObj.physcics.updateOffset(
           this.gameObjectOffsetRelativeToScreen,
           this.endlessPanning
@@ -2338,106 +1538,48 @@ export default class GameContainer extends Vue {
         );
     }
 
-    const deltaX = this.backgroundPositionOffset[0] - previousPosition[0];
-    const deltaY = this.backgroundPositionOffset[1] - previousPosition[1];
-    for (const region of this.regionBodyList) {
-      Matter.Body.setPosition(region.body, {
-        x: region.position[0] + this.backgroundPositionOffset[0],
-        y: region.position[1] + this.backgroundPositionOffset[1],
-      });
-
-      for (const filter of region.region.filter) {
-        if (filter.center) {
-          filter.center[0] += deltaX;
-          filter.center[1] += deltaY;
-        }
-      }
-    }
-
-    if (this.pixiFilterList) {
-      for (const filter of this.pixiFilterList) {
-        if (filter.center) {
-          filter.center[0] += deltaX;
-          filter.center[1] += deltaY;
-        }
-      }
-    }
-
-    if (this.bordersBackground) {
-      Matter.Body.setPosition(this.bordersBackground.bottom, {
-        x:
-          this.bordersBackground.bottomPosition[0] +
-          this.backgroundPositionOffset[0],
-        y:
-          this.bordersBackground.bottomPosition[1] +
-          this.backgroundPositionOffset[1],
-      });
-      Matter.Body.setPosition(this.bordersBackground.top, {
-        x:
-          this.bordersBackground.topPosition[0] +
-          this.backgroundPositionOffset[0],
-        y:
-          this.bordersBackground.topPosition[1] +
-          this.backgroundPositionOffset[1],
-      });
-      Matter.Body.setPosition(this.bordersBackground.left, {
-        x:
-          this.bordersBackground.leftPosition[0] +
-          this.backgroundPositionOffset[0],
-        y:
-          this.bordersBackground.leftPosition[1] +
-          this.backgroundPositionOffset[1],
-      });
-      Matter.Body.setPosition(this.bordersBackground.right, {
-        x:
-          this.bordersBackground.rightPosition[0] +
-          this.backgroundPositionOffset[0],
-        y:
-          this.bordersBackground.rightPosition[1] +
-          this.backgroundPositionOffset[1],
-      });
-    }
+    const delta: Vec2 = [
+      this.backgroundPositionOffset[0] - previousPosition[0],
+      this.backgroundPositionOffset[1] - previousPosition[1],
+    ];
+    regions.moveRegions(this.regionBodyList, this.backgroundPositionOffset);
+    for (const region of this.regionBodyList)
+      viewport.shiftFilterCenters(region.region.filter, delta);
+    viewport.shiftFilterCenters(this.pixiFilterList, delta);
+    if (this.bordersBackground)
+      physics.moveBorders(
+        this.bordersBackground,
+        this.backgroundPositionOffset
+      );
   }
 
+  // drag on the minimap (Map movement)
   moveDisplayArea(event: PIXI.FederatedPointerEvent): void {
-    if (event.buttons === 1) {
-      const delta = event.movement.x / this.mapScale;
-      let backgroundPositionOffset = this.backgroundPositionOffset[0] - delta;
-      if (backgroundPositionOffset < this.backgroundPositionOffsetMin[0])
-        backgroundPositionOffset = this.backgroundPositionOffsetMin[0];
-      if (backgroundPositionOffset > this.backgroundPositionOffsetMax[0])
-        backgroundPositionOffset = this.backgroundPositionOffsetMax[0];
-      if (backgroundPositionOffset !== this.backgroundPositionOffset[0]) {
-        const previousPosition = [...this.backgroundPositionOffset] as [
-          number,
-          number
-        ];
-        this.backgroundPositionOffset[0] = backgroundPositionOffset;
-        this.updateObjectPosition(previousPosition);
-        this.notifyCurrentOffset();
-        this.$emit('update:offset', this.gameObjectOffsetRelativeToBackground);
-      }
+    if (event.buttons !== 1) return;
+    const offsetX = Math.min(
+      Math.max(
+        this.backgroundPositionOffset[0] - event.movement.x / this.mapScale,
+        this.backgroundPositionOffsetMin[0]
+      ),
+      this.backgroundPositionOffsetMax[0]
+    );
+    if (offsetX !== this.backgroundPositionOffset[0]) {
+      const previousPosition = [...this.backgroundPositionOffset] as Vec2;
+      this.backgroundPositionOffset[0] = offsetX;
+      this.updateObjectPosition(previousPosition);
+      this.notifyCurrentOffset();
+      this.$emit('update:offset', this.gameObjectOffsetRelativeToBackground);
     }
   }
 
   notifyCurrentOffset(): void {
-    const relativeOffset = this.convertToRelativePosition(
-      this.backgroundPositionOffset,
-      'current'
-    );
-    const relativeOffsetMin = this.convertToRelativePosition(
-      this.backgroundPositionOffset,
-      'min'
-    );
-    const relativeOffsetMax = this.convertToRelativePosition(
-      this.backgroundPositionOffset,
-      'max'
-    );
+    const relative = (type: 'min' | 'max' | 'current'): Vec2 =>
+      this.convertToRelativePosition(this.backgroundPositionOffset, type);
     this.$emit(
       'updateOffset',
-      relativeOffset,
-      relativeOffsetMin,
-      relativeOffsetMax
+      relative('current'),
+      relative('min'),
+      relative('max')
     );
   }
 
@@ -2445,51 +1587,13 @@ export default class GameContainer extends Vue {
     position: [number, number],
     type: 'min' | 'max' | 'current'
   ): [number, number] {
-    const deltaX = this.backgroundTextureSize[0] - this.gameWidth;
-    const deltaY = this.backgroundTextureSize[1] - this.gameDisplayHeight;
-    //const min = [-deltaX / 2, -deltaY / 2];
-    const max = [this.gameWidth + deltaX / 2, this.gameDisplayHeight + deltaY];
-    const minPosition = [
-      position[0] - this.gameWidth / 2,
-      position[1] - this.gameDisplayHeight / 2,
-    ];
-    const maxPosition = [
-      position[0] + this.gameWidth / 2,
-      position[1] + this.gameDisplayHeight / 2,
-    ];
-    switch (type) {
-      case 'current':
-        return [
-          deltaX > 0
-            ? 100 -
-              ((position[0] - this.backgroundPositionOffsetMin[0]) / deltaX) *
-                100
-            : 0,
-          deltaY > 0
-            ? 100 -
-              ((position[1] - this.backgroundPositionOffsetMin[1]) / deltaY) *
-                100
-            : 0,
-        ];
-      case 'min':
-        return [
-          ((maxPosition[0] - max[0]) / this.backgroundTextureSize[0]) *
-            100 *
-            -1,
-          ((maxPosition[1] - max[1]) / this.backgroundTextureSize[1]) *
-            100 *
-            -1,
-        ];
-      case 'max':
-        return [
-          ((minPosition[0] - max[0]) / this.backgroundTextureSize[0]) *
-            100 *
-            -1,
-          ((minPosition[1] - max[1]) / this.backgroundTextureSize[1]) *
-            100 *
-            -1,
-        ];
-    }
+    return viewport.convertToRelativePosition(
+      position,
+      type,
+      this.backgroundTextureSize,
+      this.screenSize,
+      this.backgroundPositionOffsetMin
+    );
   }
   //#endregion pan and scroll
 
@@ -2502,172 +1606,50 @@ export default class GameContainer extends Vue {
   }
 
   redrawRegion(region: CollisionRegionData): void {
-    if (region.graphic && region.body) {
-      region.graphic.clear();
-      const path = region.body.vertices.map((item) => {
-        return {
-          x: item.x - region.body.position.x,
-          y: item.y - region.body.position.y,
-        };
-      });
-      if (this.showBounds) {
-        region.graphic.lineStyle(2, '#ff0000');
-      }
-      region.graphic.beginFill(region.region.color, region.region.alpha);
-      region.graphic.drawPolygon(path);
-      region.graphic.endFill();
-    }
-    /*if (region.graphic && region.body) {
-      region.graphic.clear();
-      const path = region.body.vertices.map((item) => {
-        return {
-          x: item.x - region.body.position.x,
-          y: item.y - region.body.position.y,
-        };
-      });
-      if (this.backgroundSprite && this.backgroundSprite.orig) {
-        const matrix: PIXI.Matrix = new PIXI.Matrix();
-
-        const textureWidth = this.backgroundSprite.orig.width;
-        const backgroundScale = this.backgroundTextureSize[0] / textureWidth;
-        matrix.scale(backgroundScale, backgroundScale);
-        matrix.translate(
-          -this.backgroundTextureSize[0] / 2,
-          -this.backgroundTextureSize[1] / 2
-        );
-        matrix.translate(-region.position[0], -region.position[1]);
-        region.graphic.beginTextureFill({
-          texture: this.backgroundSprite,
-          matrix: matrix,
-          alpha: 1,
-        });
-      }
-      if (this.showBounds) {
-        region.graphic.lineStyle(2, '#ff0000');
-      }
-      region.graphic.drawPolygon(path);
-      region.graphic.endFill();
-    }*/
+    rendering.drawRegion(region, this.showBounds);
   }
 
   drawBorder(inputGraphics: PIXI.Graphics, body: Matter.Body): void {
-    if (inputGraphics && body) {
-      inputGraphics.clear();
-      const path = body.vertices.map((item) => {
-        return {
-          x: item.x - body.position.x,
-          y: item.y - body.position.y,
-        };
-      });
-      inputGraphics.lineStyle(2, '#ff0000');
-      inputGraphics.drawPolygon(path);
-    }
+    if (inputGraphics && body) rendering.drawBodyOutline(inputGraphics, body);
   }
 
   colliderDrawingArea: PIXI.Graphics | null = null;
   drawAllCollider(inputGraphics: PIXI.Graphics | null = null): void {
-    const drawBodies = (
-      bodies: Matter.Body[],
-      graphics: PIXI.Graphics
-    ): void => {
-      for (const body of bodies) {
-        if (body.bodies) drawBodies(body.bodies, graphics);
-        else {
-          const path = body.vertices.map((item) => {
-            return {
-              x:
-                item.x < 0
-                  ? 0
-                  : item.x > this.gameWidth
-                  ? this.gameWidth
-                  : item.x,
-              y:
-                item.y < 0
-                  ? 0
-                  : item.y > this.gameDisplayHeight
-                  ? this.gameDisplayHeight
-                  : item.y,
-            };
-          });
-          graphics.lineStyle(2, '#ff0000');
-          graphics.drawPolygon(path);
-        }
-      }
-    };
-
-    const graphics = inputGraphics ?? this.colliderDrawingArea;
     if (inputGraphics) this.colliderDrawingArea = inputGraphics;
-    if (graphics) {
-      graphics.clear();
-      drawBodies(this.engine.world.bodies, graphics);
-      if (this.activeComposition)
-        drawBodies(this.activeComposition.bodies, graphics);
-    }
+    const graphics = inputGraphics ?? this.colliderDrawingArea;
+    if (!graphics) return;
+    const bodyLists = [this.engine.world.bodies];
+    if (this.activeComposition) bodyLists.push(this.activeComposition.bodies);
+    rendering.drawColliders(graphics, bodyLists, this.screenSize);
   }
 
   async createBackgroundTexture(texture: PIXI.Texture): Promise<PIXI.Texture> {
-    if (this.endlessPanning) {
-      await until(() => !!this.app);
-      if (this.app) {
-        const backgroundPositions: [number, number][] = [[0, 0]];
-        if (this.backgroundMovement === BackgroundMovement.Pan) {
-          backgroundPositions.push(
-            [texture.width, 0],
-            [0, texture.height],
-            [texture.width, texture.height]
-          );
-        } else if (this.backgroundMovement === BackgroundMovement.Auto) {
-          backgroundPositions.push([
-            texture.width * Math.abs(this.autoPanDirection[0]),
-            texture.height * Math.abs(this.autoPanDirection[1]),
-          ]);
-        }
-        const background = new PIXI.Graphics();
-        for (const position of backgroundPositions) {
-          const matrix: PIXI.Matrix = new PIXI.Matrix();
-          matrix.translate(position[0], position[1]);
-          background.beginTextureFill({
-            texture: texture,
-            alpha: 1,
-            matrix: matrix,
-          });
-          background.drawRect(
-            position[0],
-            position[1],
-            texture.width,
-            texture.height
-          );
-          background.endFill();
-        }
-        if (this.app.renderer)
-          texture = this.app.renderer.generateTexture(background);
-      }
-    }
+    if (!this.endlessPanning) return texture;
+    await until(() => !!this.app);
+    if (this.app?.renderer)
+      return rendering.createEndlessTexture(
+        this.app.renderer,
+        texture,
+        this.backgroundMovement,
+        this.autoPanDirection
+      );
     return texture;
   }
 
   drawDisplayRegion(graphics: PIXI.Graphics): void {
-    graphics.clear();
-    if (this.backgroundSprite) {
-      const textureScale = this.gameWidth / this.backgroundSprite.orig.width;
-      const matrix: PIXI.Matrix = new PIXI.Matrix();
-      matrix.scale(textureScale, textureScale);
-      matrix.translate(
-        -this.gameObjectOffsetRelativeToBackground[0] * this.mapScale,
-        0
-      );
-      graphics.beginTextureFill({
-        texture: this.backgroundSprite,
-        alpha: 1,
-        matrix: matrix,
-      });
-    }
-    graphics.lineStyle(10, '#ff0000');
-    graphics.drawRect(0, 0, this.gameWidth * this.mapScale, this.mapHeight);
-    graphics.endFill();
+    rendering.drawDisplayRegion(
+      graphics,
+      this.backgroundSprite,
+      this.gameWidth,
+      this.mapScale,
+      this.mapHeight,
+      this.gameObjectOffsetRelativeToBackground[0]
+    );
   }
   //#endregion draw
 }
+
+export default GameContainer;
 </script>
 
 <style scoped lang="scss">

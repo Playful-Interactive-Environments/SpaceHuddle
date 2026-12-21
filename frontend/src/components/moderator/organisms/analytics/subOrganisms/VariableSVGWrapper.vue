@@ -8,7 +8,9 @@
 import { Options, Vue } from 'vue-class-component';
 
 @Options({})
-export default class VariableWrapper extends Vue {}
+class VariableWrapper extends Vue {}
+
+export default VariableWrapper;
 </script>
 
 <style lang="scss" scoped></style>

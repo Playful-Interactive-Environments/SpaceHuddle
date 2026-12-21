@@ -137,6 +137,7 @@ import { Avatar } from '@/types/api/Participant';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
 import TaskType from '@/types/enum/TaskType';
 import RadarChart from '@/components/moderator/organisms/analytics/subOrganisms/radarChart.vue';
+import { getPrimarySecondaryIndices } from '@/modules/information/personalityTest/types/ResultType';
 
 interface RadarDataSet {
   data: number[];
@@ -150,7 +151,7 @@ interface RadarDataSet {
   },
   emits: ['update:selectedParticipantIds'],
 })
-export default class RadarChartContainer extends Vue {
+class RadarChartContainer extends Vue {
   @Prop({ type: Array, required: true }) labels!: string[];
   @Prop({ default: () => '' }) test!: string;
   @Prop({ default: () => '' }) title!: string;
@@ -230,8 +231,9 @@ export default class RadarChartContainer extends Vue {
   getParticipantsOfPrimaryClass(index: number): RadarDataSet[] {
     const participants: RadarDataSet[] = [];
 
+    // ties count for all tied types, values <= 0 are never primary / secondary
     for (const entry of this.datasets) {
-      if (entry.data[index] >= Math.max(...entry.data)) {
+      if (getPrimarySecondaryIndices(entry.data).primary.includes(index)) {
         participants.push(entry);
       }
     }
@@ -242,11 +244,7 @@ export default class RadarChartContainer extends Vue {
     const participants: RadarDataSet[] = [];
 
     for (const entry of this.datasets) {
-      const value = entry.data[index];
-      const sortedData = [...entry.data].sort((a, b) => b - a);
-      const secondMaxValue = sortedData[1];
-
-      if (value === secondMaxValue) {
+      if (getPrimarySecondaryIndices(entry.data).secondary.includes(index)) {
         participants.push(entry);
       }
     }
@@ -264,6 +262,8 @@ export default class RadarChartContainer extends Vue {
     return participants;
   }
 }
+
+export default RadarChartContainer;
 </script>
 
 <style lang="scss" scoped>
@@ -288,7 +288,9 @@ export default class RadarChartContainer extends Vue {
 
 .participant-radar {
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
 
   &:hover {
     transform: scale(1.15);

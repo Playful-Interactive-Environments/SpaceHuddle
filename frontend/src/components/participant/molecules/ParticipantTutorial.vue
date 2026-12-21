@@ -59,7 +59,7 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
   ],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantTutorial extends Vue {
+class ParticipantTutorial extends Vue {
   @Prop({ default: [] })
   readonly moduleInfoEntryDataList!: string[];
   @Prop({ default: 'moduleInfo' }) readonly infoType!: string;
@@ -210,6 +210,8 @@ export default class ParticipantTutorial extends Vue {
     }
   }
 }
+
+export default ParticipantTutorial;
 </script>
 
 <style scoped lang="scss">

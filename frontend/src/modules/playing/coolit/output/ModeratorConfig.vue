@@ -11,13 +11,13 @@
       :prop="`${rulePropPath}.showTutorial`"
     >
       <el-radio-group v-model="modelValue.showTutorial">
-        <el-radio-button :label="0">{{
+        <el-radio-button :value="0">{{
           $t('module.playing.coolit.moderatorConfig.showTutorialDisabled')
         }}</el-radio-button>
-        <el-radio-button :label="1">{{
+        <el-radio-button :value="1">{{
           $t('module.playing.coolit.moderatorConfig.showTutorialOnce')
         }}</el-radio-button>
-        <el-radio-button :label="2">{{
+        <el-radio-button :value="2">{{
           $t('module.playing.coolit.moderatorConfig.showTutorialAlways')
         }}</el-radio-button>
       </el-radio-group>
@@ -79,7 +79,7 @@ mapStyle.setMapStyleStreets();
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue implements CustomInit {
+class ModeratorConfig extends Vue implements CustomInit {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
 
@@ -161,6 +161,8 @@ export default class ModeratorConfig extends Vue implements CustomInit {
     }
   }
 }
+
+export default ModeratorConfig;
 </script>
 
 <style lang="scss" scoped>

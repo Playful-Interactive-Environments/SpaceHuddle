@@ -13,7 +13,7 @@ import { IModeratorContent } from '@/types/ui/IModeratorContent';
 @Options({
   components: {},
 })
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   loading = true;
 
@@ -21,10 +21,12 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     //
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
-.fill::v-deep(.el-loading-mask) {
+.fill:deep(.el-loading-mask) {
   background-color: unset;
 }
 </style>

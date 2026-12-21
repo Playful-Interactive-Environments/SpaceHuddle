@@ -380,7 +380,7 @@
         <el-radio-button
           v-for="level in DifficultyLevel"
           :key="level"
-          :label="level"
+          :value="level"
         >
           {{
             $t(
@@ -466,6 +466,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import IdeaMap from '@/components/shared/organisms/IdeaMap.vue';
 import { Prop, Watch } from 'vue-property-decorator';
@@ -475,7 +476,7 @@ import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as taskParticipantService from '@/services/task-participant-service';
 import { Level } from '@/types/api/Level';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import { GameStep } from '@/modules/playing/coolit/output/Participant.vue';
+import { GameStep } from '@/modules/playing/coolit/utils/gameStep';
 import { Module } from '@/types/api/Module';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import SpriteCanvas from '@/components/shared/atoms/game/SpriteCanvas.vue';
@@ -532,7 +533,10 @@ export interface ChartData {
   },
   emits: ['play'],
 })
-export default class SelectLevel extends Vue {
+class SelectLevel extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare EndpointAuthorisationType: typeof EndpointAuthorisationType;
+
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop() readonly taskId!: string;
   @Prop() readonly module!: Module;
@@ -1030,6 +1034,8 @@ export default class SelectLevel extends Vue {
     );
   }
 }
+
+export default SelectLevel;
 </script>
 
 <style scoped lang="scss">
@@ -1212,13 +1218,13 @@ h1 {
   }
 }
 
-.overlay-container::v-deep(.footer) {
+.overlay-container:deep(.footer) {
   background-color: var(--color-background-dark);
   margin: 0 -1rem;
   padding: 0.5rem 1rem 0 1rem;
 }
 
-.highscore::v-deep(.footer) {
+.highscore:deep(.footer) {
   text-align: center;
   background-color: unset;
 }

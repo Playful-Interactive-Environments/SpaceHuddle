@@ -28,8 +28,32 @@
             :selectionColor="selectionColor"
             v-model:collapseIdeas="filter.collapseIdeas"
             v-model:fadeIn="ideaTransform[idea.id]"
-            v-on:click="selectedIdea = idea"
-          />
+          >
+            <template #action>
+              <span
+                role="button"
+                class="select-on-map"
+                :title="
+                  $t('module.brainstorming.map.moderatorContent.selectOnMap')
+                "
+                @click.stop="selectedIdea = idea"
+                @touchend.stop
+              >
+                <font-awesome-icon icon="location-crosshairs" />
+              </span>
+            </template>
+            <template #details>
+              <IdeaMap
+                v-if="module"
+                class="detailMap"
+                :ideas="[idea]"
+                :parameter="module.parameter"
+                :canChangePosition="() => false"
+                :calculate-size="false"
+                :selected-idea="idea"
+              />
+            </template>
+          </IdeaCard>
         </section>
       </div>
     </el-main>
@@ -64,7 +88,7 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -162,6 +186,8 @@ export default class PublicScreen extends Vue {
     this.visibleIdeas = ideas;
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -177,5 +203,12 @@ export default class PublicScreen extends Vue {
 .mapSpace {
   height: 100%;
   margin-right: 1rem;
+}
+
+.detailMap {
+  height: 15rem;
+  margin: 1rem 0 0;
+  border-radius: var(--border-radius-small);
+  overflow: hidden;
 }
 </style>

@@ -444,7 +444,7 @@ const isAnswerQuestion = (questionType: QuestionType): boolean =>
     QuizResult,
   },
 })
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop() readonly taskId!: string;
@@ -1024,6 +1024,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     });
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped lang="scss">
@@ -1088,7 +1090,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   top: -2rem;
 }
 
-.answerImage.stack::v-deep(.stack__action) {
+.answerImage.stack:deep(.stack__action) {
   font-size: 1rem;
   gap: 0.3rem;
 }

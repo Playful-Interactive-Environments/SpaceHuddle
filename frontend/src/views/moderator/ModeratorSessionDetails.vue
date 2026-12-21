@@ -236,8 +236,7 @@ import AnalyticsTopicView from '@/components/moderator/organisms/analytics/Analy
     TaskTimeline,
   },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorSessionDetails extends Vue {
+class ModeratorSessionDetails extends Vue {
   @Prop() readonly sessionId!: string;
 
   session: Session | null = null;
@@ -451,7 +450,7 @@ export default class ModeratorSessionDetails extends Vue {
     contentType = contentType || '';
     const sliceSize = 512;
     const byteCharacters = window.atob(content); //method which converts base64 to binary
-    const byteArrays: Uint8Array[] = [];
+    const byteArrays: Uint8Array<ArrayBuffer>[] = [];
     for (let offset = 0; offset < byteCharacters.length; offset += sliceSize) {
       const slice = byteCharacters.slice(offset, offset + sliceSize);
       const byteNumbers = new Array(slice.length);
@@ -472,6 +471,8 @@ export default class ModeratorSessionDetails extends Vue {
     });
   }
 }
+
+export default ModeratorSessionDetails;
 </script>
 
 <style lang="scss" scoped>

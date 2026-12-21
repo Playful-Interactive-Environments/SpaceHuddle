@@ -43,7 +43,7 @@ import { ElMessage } from 'element-plus';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ResetPassword extends Vue {
+class ResetPassword extends Vue {
   @Prop() readonly token!: string;
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
@@ -57,7 +57,6 @@ export default class ResetPassword extends Vue {
         ElMessage({
           message: (this as any).$t('moderator.view.resetPassword.mailSend'),
           type: 'success',
-          center: true,
           showClose: true,
         });
         this.$router.push({ name: 'moderator-login' });
@@ -68,6 +67,8 @@ export default class ResetPassword extends Vue {
     );
   }
 }
+
+export default ResetPassword;
 </script>
 
 <style lang="scss" scoped>

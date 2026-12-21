@@ -9,7 +9,8 @@ import {
 } from '@/services/auth-service';
 import { apiErrorHandling } from '@/services/exception-service';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import app from '@/main';
+import { ElMessageBox } from 'element-plus';
+import { activeI18n } from '@/i18n';
 import * as env from '@/utils/env';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -37,7 +38,7 @@ const interceptorAuthHeader = (
   return axiosConfig;
 };
 
-export const endpoint = (
+const endpoint = (
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   options?: Partial<AxiosRequestConfig>,
   baseURL = `${env.getString('VUE_APP_API_PATH')}`
@@ -72,7 +73,7 @@ export const endpoint = (
   return axiosInstance;
 };
 
-export const apiEndpoint = (
+const apiEndpoint = (
   authHeaderType = EndpointAuthorisationType.MODERATOR,
   options?: Partial<AxiosRequestConfig>
 ): AxiosInstance => {
@@ -83,17 +84,15 @@ export const apiEndpoint = (
   );
 };
 
-export const API_ENDPOINT_MODERATOR = apiEndpoint(
-  EndpointAuthorisationType.MODERATOR
-);
-export const API_ENDPOINT_PARTICIPANT = apiEndpoint(
+const API_ENDPOINT_MODERATOR = apiEndpoint(EndpointAuthorisationType.MODERATOR);
+const API_ENDPOINT_PARTICIPANT = apiEndpoint(
   EndpointAuthorisationType.PARTICIPANT
 );
-export const API_ENDPOINT_UNAUTHORISED = apiEndpoint(
+const API_ENDPOINT_UNAUTHORISED = apiEndpoint(
   EndpointAuthorisationType.UNAUTHORISED
 );
 
-export const getApiEndpoint = (
+const getApiEndpoint = (
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): AxiosInstance => {
   switch (authHeaderType) {
@@ -126,7 +125,7 @@ export async function apiExecuteGetHandled<T = any>(
   }
 }
 
-export async function apiExecuteGet<T = any>(
+async function apiExecuteGet<T = any>(
   url: string,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<T> {
@@ -137,7 +136,7 @@ export async function apiExecuteGet<T = any>(
 
 export async function apiExecutePostHandled<T = any>(
   url: string,
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
   body: any,
   empty: T | any = {},
   authHeaderType = EndpointAuthorisationType.MODERATOR
@@ -151,7 +150,7 @@ export async function apiExecutePostHandled<T = any>(
 
 export async function apiExecutePost<T = any>(
   url: string,
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
   body: any,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<T> {
@@ -178,7 +177,7 @@ export async function apiExecutePost<T = any>(
 
 export async function apiExecutePut<T = any>(
   url: string,
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
   body: any,
   authHeaderType = EndpointAuthorisationType.MODERATOR
 ): Promise<T> {
@@ -241,20 +240,18 @@ export const deleteConfirmDialog = async (
 ): Promise<boolean> => {
   if (!confirmCheck) return true;
 
+  const t = (key: string): string => (activeI18n?.global as any).t(key);
   let confirmClicked = false;
-  await app.config.globalProperties
-    .$confirm(
-      app.config.globalProperties.$t('confirm.delete.message'),
-      app.config.globalProperties.$t('confirm.delete.title'),
-      {
-        confirmButtonText: app.config.globalProperties.$t('confirm.delete.ok'),
-        cancelButtonText: app.config.globalProperties.$t(
-          'confirm.delete.cancel'
-        ),
-        type: 'warning',
-        roundButton: true,
-      }
-    )
+  await ElMessageBox.confirm(
+    t('confirm.delete.message'),
+    t('confirm.delete.title'),
+    {
+      confirmButtonText: t('confirm.delete.ok'),
+      cancelButtonText: t('confirm.delete.cancel'),
+      type: 'warning',
+      roundButton: true,
+    }
+  )
     .then(() => {
       confirmClicked = true;
     })

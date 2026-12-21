@@ -128,11 +128,10 @@ export interface HighScoreEntry {
   components: { Gallery, ToolTip, FontAwesomeIcon },
   emits: ['update:selectedParticipantIds'],
 })
-export default class Highscore extends Vue {
+class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly tableData!:
-    | HighScoreEntry[]
-    | TaskParticipantIterationStep[];
+    HighScoreEntry[] | TaskParticipantIterationStep[];
   @Prop({ default: () => [] }) selectedParticipantIds!: string[];
   @Prop({ default: () => '' }) translationPath!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -232,8 +231,9 @@ export default class Highscore extends Vue {
 
   getUnit(value: { id: string; value: number | null }): string {
     if (value.value != null) {
-      const unit = this.$t(this.translationPath + 'units.' + value.id);
-      return unit.slice(-value.id.length) !== value.id ? unit : '';
+      // units are optional: not every value has one
+      const key = this.translationPath + 'units.' + value.id;
+      return this.$te(key) ? this.$t(key) : '';
     }
     return '';
   }
@@ -242,6 +242,8 @@ export default class Highscore extends Vue {
     return this.selectedParticipantIds.includes(id);
   }
 }
+
+export default Highscore;
 </script>
 
 <style lang="scss" scoped>
@@ -296,7 +298,7 @@ export default class Highscore extends Vue {
   padding: unset;
 }
 
-.highscore::v-deep(.footer) {
+.highscore:deep(.footer) {
   text-align: center;
   background-color: unset;
 }

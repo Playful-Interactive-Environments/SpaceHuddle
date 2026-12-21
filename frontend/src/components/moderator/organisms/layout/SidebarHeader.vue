@@ -39,7 +39,7 @@ import ToolTip from '@/components/shared/atoms/ToolTip.vue';
   components: { ToolTip },
   emits: ['update:sidebarVisible'],
 })
-export default class SidebarHeader extends Vue {
+class SidebarHeader extends Vue {
   @Prop({ default: true }) readonly sidebarVisible!: boolean;
   displaySettings = false;
 
@@ -55,11 +55,13 @@ export default class SidebarHeader extends Vue {
   }
 
   getIconName(): string[] {
-    return process.env.VUE_APP_THEME == 'ecopolis'
+    return import.meta.env.VUE_APP_THEME == 'ecopolis'
       ? ['fac', 'EcopolisLogoWithName']
       : ['fac', 'logoWithName'];
   }
 }
+
+export default SidebarHeader;
 </script>
 
 <style lang="scss" scoped>

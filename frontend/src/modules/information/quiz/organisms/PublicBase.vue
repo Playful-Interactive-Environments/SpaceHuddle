@@ -131,7 +131,7 @@ export interface PublicAnswerData {
   },
   emits: ['changePublicAnswers', 'changePublicQuestion', 'changeQuizState'],
 })
-export default class PublicBase extends Vue {
+class PublicBase extends Vue {
   //#region Veriables
   @Prop() readonly taskId!: string;
   @Prop({ default: true }) readonly usePublicQuestion!: boolean;
@@ -631,10 +631,12 @@ export default class PublicBase extends Vue {
     clearInterval(this.interval);
   }
 }
+
+export default PublicBase;
 </script>
 
 <style lang="scss" scoped>
-.el-space::v-deep(.el-space__item) {
+.el-space:deep(.el-space__item) {
   width: 100%;
 }
 
@@ -685,7 +687,8 @@ export default class PublicBase extends Vue {
 [module-theme='paper'] {
   .question {
     padding: 0.5rem;
-    background: linear-gradient(
+    background:
+      linear-gradient(
         color-mix(in srgb, white 45%, transparent),
         color-mix(in srgb, white 45%, transparent)
       ),
@@ -696,7 +699,8 @@ export default class PublicBase extends Vue {
 
   .el-space.questionInfo {
     padding: 0.5rem;
-    background: linear-gradient(
+    background:
+      linear-gradient(
         color-mix(in srgb, white 45%, transparent),
         color-mix(in srgb, white 45%, transparent)
       ),

@@ -35,6 +35,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -53,7 +55,7 @@ import * as themeColors from '@/utils/themeColors';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   votes: VoteResult[] = [];
   chartData: any = {
@@ -106,7 +108,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     if (this.$refs.chartRef) {
       const chartRef = this.$refs.chartRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartData;
+        chartRef.chart.data = toRaw(this.chartData);
         chartRef.chart.update();
       }
     }
@@ -129,6 +131,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped></style>

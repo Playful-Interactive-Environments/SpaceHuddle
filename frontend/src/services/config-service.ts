@@ -3,7 +3,7 @@ import * as env from '@/utils/env';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
-export const endpoint = (
+const endpoint = (
   baseURL = `${env.getString('VUE_APP_API_PATH')}`,
   options?: Partial<AxiosRequestConfig>
 ): AxiosInstance => {

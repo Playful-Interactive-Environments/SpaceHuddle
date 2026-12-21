@@ -8,7 +8,7 @@ export enum FuelType {
   electricity = 'electricity',
   diesel = 'diesel',
   gasoline = 'gasoline',
-  'gas' = 'gas',
+  gas = 'gas',
 }
 
 export interface VehicleParameter {

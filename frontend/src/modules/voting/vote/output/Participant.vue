@@ -105,7 +105,7 @@ import EndpointType from '@/types/enum/EndpointType';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -184,7 +184,8 @@ export default class Participant extends Vue {
     this.ideas = ideas;
   }
 
-  get loading(): boolean {
+  // fades out the loading screen of the module (once, after mounting)
+  fadeOutLoadingScreen(): boolean {
     const element = document.getElementById('loadingScreen');
 
     if (element && !element.classList.contains('zeroOpacity')) {
@@ -202,7 +203,7 @@ export default class Participant extends Vue {
   initData = true;
   mounted(): void {
     this.initData = true;
-    this.loading;
+    this.fadeOutLoadingScreen();
   }
 
   get hasImage(): boolean {
@@ -330,10 +331,12 @@ export default class Participant extends Vue {
       );
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
-.el-space::v-deep(.el-space__item) {
+.el-space:deep(.el-space__item) {
   width: 100%;
 }
 
@@ -341,7 +344,7 @@ export default class Participant extends Vue {
   height: auto;
 }
 
-.module-content::v-deep(.question) {
+.module-content:deep(.question) {
   text-transform: none;
   font-weight: var(--font-weight-bold);
   font-size: var(--el-font-size-extra-large);
@@ -379,7 +382,7 @@ export default class Participant extends Vue {
   z-index: 1;
 }
 
-#PMDC::v-deep(.el-steps) {
+#PMDC:deep(.el-steps) {
   margin-bottom: 3%;
 }
 
@@ -425,7 +428,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }
@@ -483,7 +486,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   border: 10px solid var(--color-dark-contrast-light);
 }
 
-.el-space::v-deep(.outline-thick):hover {
+.el-space:deep(.outline-thick):hover {
   background-color: var(--color-dark-contrast);
   border-color: var(--color-dark-contrast-light);
   color: white;
@@ -495,7 +498,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   border-style: solid;
 }
 
-.el-space::v-deep(.link) > span {
+.el-space:deep(.link) > span {
   width: 100%;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -507,16 +510,16 @@ div#loadingScreen > span#loading::v-deep(.path) {
   }
 }
 
-.el-space::v-deep(.link) {
+.el-space:deep(.link) {
   height: auto;
   padding: 2% 5% 2% 5%;
 }
 
-.el-space::v-deep(.fa-circle-check) > path {
+.el-space:deep(.fa-circle-check) > path {
   fill: var(--color-informing);
 }
 
-.el-space::v-deep(.fa-circle) > path {
+.el-space:deep(.fa-circle) > path {
   fill: var(--color-dark-contrast-light);
 }
 
@@ -543,7 +546,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   margin-top: 2rem;
 }
 
-.el-button::v-deep(> span) {
+.el-button:deep(> span) {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -553,7 +556,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   overflow: unset;
 }
 
-.question-image::v-deep(img.el-image__preview) {
+.question-image:deep(img.el-image__preview) {
   height: 5rem;
   object-fit: contain;
   background-color: var(--color-primary);
@@ -568,7 +571,7 @@ label {
   font-weight: var(--font-weight-semibold);
 }
 
-.el-slider::v-deep(.el-slider__stop) {
+.el-slider:deep(.el-slider__stop) {
   width: 0.1px;
 }
 

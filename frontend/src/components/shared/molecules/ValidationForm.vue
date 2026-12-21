@@ -41,7 +41,7 @@ export enum ValidationFormCall {
   emits: ['submitDataValid', 'reset'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ValidationForm extends Vue implements ValidationMethods {
+class ValidationForm extends Vue implements ValidationMethods {
   @Prop({ default: { stateMessage: '' } }) formData!: ValidationData;
   @Prop({ default: 'submit' }) submitLabelKey!: string;
   @Prop({ default: true }) useDefaultSubmit!: boolean;
@@ -140,6 +140,8 @@ export default class ValidationForm extends Vue implements ValidationMethods {
     return eval(`this.formData.${field}`);
   }
 }
+
+export default ValidationForm;
 </script>
 
 <style lang="scss" scoped></style>

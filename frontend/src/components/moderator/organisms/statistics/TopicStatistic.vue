@@ -39,6 +39,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -56,7 +58,7 @@ import * as themeColors from '@/utils/themeColors';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TaskStatistic extends Vue {
+class TaskStatistic extends Vue {
   @Prop() topicId!: string;
   stateList: TaskParticipantStateSum[] = [];
 
@@ -124,7 +126,7 @@ export default class TaskStatistic extends Vue {
     if (this.$refs.chartRef) {
       const chartRef = this.$refs.chartRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.resultData;
+        chartRef.chart.data = toRaw(this.resultData);
         chartRef.chart.update();
       }
     }
@@ -138,6 +140,8 @@ export default class TaskStatistic extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TaskStatistic;
 </script>
 
 <style scoped lang="scss"></style>

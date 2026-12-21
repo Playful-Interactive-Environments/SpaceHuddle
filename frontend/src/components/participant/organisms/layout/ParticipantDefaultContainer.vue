@@ -28,7 +28,7 @@ import { Prop } from 'vue-property-decorator';
 @Options({
   components: {},
 })
-export default class ParticipantDefaultContainer extends Vue {
+class ParticipantDefaultContainer extends Vue {
   @Prop({ default: false }) readonly useFullSize!: boolean;
   @Prop({ default: '' }) readonly backgroundClass!: string;
   @Prop({ default: true }) readonly drawNavigation!: boolean;
@@ -43,6 +43,8 @@ export default class ParticipantDefaultContainer extends Vue {
     }, delay);
   }
 }
+
+export default ParticipantDefaultContainer;
 </script>
 
 <style lang="scss" scoped>
@@ -85,7 +87,8 @@ export default class ParticipantDefaultContainer extends Vue {
     //background-size: cover;
     //background-position: top;
     //background-repeat: no-repeat;
-    mask-image: radial-gradient(
+    mask-image:
+      radial-gradient(
         circle farthest-corner at 100% 100%,
         transparent 69%,
         white 70%
@@ -96,10 +99,14 @@ export default class ParticipantDefaultContainer extends Vue {
         white 70%
       ),
       linear-gradient(white, white);
-    mask-size: var(--corner-radius) var(--corner-radius),
+    mask-size:
+      var(--corner-radius) var(--corner-radius),
       var(--corner-radius) var(--corner-radius),
       100% calc(100% - var(--corner-radius) + 1px);
-    mask-position: bottom left, bottom right, top left;
+    mask-position:
+      bottom left,
+      bottom right,
+      top left;
     mask-repeat: no-repeat;
     padding: 1rem 1rem calc(1rem + var(--corner-radius)) 1rem;
   }

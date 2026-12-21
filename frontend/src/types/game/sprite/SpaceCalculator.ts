@@ -7,7 +7,6 @@ import GameContainerObject, {
   IGameContainerObject,
 } from '@/types/game/GameContainerObject';
 
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export default class SpaceCalculator
   extends GameContainerObject
   implements SpaceObject
@@ -166,7 +165,7 @@ export default class SpaceCalculator
     return value;
   }
 
-  setGameContainer(gameContainer: GameContainer): void {
+  setGameContainer(gameContainer: InstanceType<typeof GameContainer>): void {
     this.gameContainer = gameContainer;
     this.calculateRelativePosition();
   }

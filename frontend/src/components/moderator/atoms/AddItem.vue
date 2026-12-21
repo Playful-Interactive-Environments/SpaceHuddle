@@ -17,13 +17,15 @@ import { Prop } from 'vue-property-decorator';
 @Options({
   components: {},
 })
-export default class AddItem extends Vue {
+class AddItem extends Vue {
   @Prop({ default: 'Add' }) text!: string;
   @Prop({ default: false }) isColumn!: boolean;
   @Prop({ default: true }) isClickable!: boolean;
   @Prop({ default: true }) displayPlus!: boolean;
   @Prop({ default: 'plus' }) icon!: boolean;
 }
+
+export default AddItem;
 </script>
 
 <style lang="scss" scoped>

@@ -66,6 +66,7 @@
 </template>
 
 <script lang="ts">
+import GameContainer from '@/components/shared/atoms/game/GameContainer.vue';
 import { Options, Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 import {
@@ -88,12 +89,12 @@ interface BodyData {
 }
 
 @Options({
-  components: {},
+  components: {
+    GameContainer,
+  },
   emits: [],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PixiCanvas extends Vue {
+class PixiCanvas extends Vue {
   @Prop() readonly animationTimeline!: AnimationTimeline;
   @Prop({ default: [0, -1, 0] }) readonly gravity!: [number, number, number];
   circleGradientTexture: PIXI.Texture | null = null;
@@ -185,4 +186,6 @@ export default class PixiCanvas extends Vue {
     }
   }
 }
+
+export default PixiCanvas;
 </script>

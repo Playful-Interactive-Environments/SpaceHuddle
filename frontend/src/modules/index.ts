@@ -6,11 +6,21 @@ import TaskType from '@/types/enum/TaskType';
 import { ModuleType } from '@/types/enum/ModuleType';
 import { until } from '@/utils/wait';
 
+// Vite can only resolve dynamic imports with nested variable paths via import.meta.glob.
+const moduleFiles = import.meta.glob(['./**/*.vue', './**/locales/**/*.json']);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const loadModuleFile = (path: string): Promise<any> => {
+  const loader = moduleFiles[`./${path}`];
+  return loader
+    ? loader()
+    : Promise.reject(new Error(`module file not found: ${path}`));
+};
+
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
 const defaultModuleName = 'default';
 
-const hiddenModuleList = JSON.parse(process.env.VUE_APP_HIDDEN_MODULES);
+const hiddenModuleList = JSON.parse(import.meta.env.VUE_APP_HIDDEN_MODULES);
 
 const isObject = (item) => {
   return item && typeof item === 'object' && !Array.isArray(item);
@@ -40,14 +50,15 @@ const mergeDeep = (target, ...sources) => {
 
 const readConfig = async (): Promise<any> => {
   let jsonResult: any = config;
-  const configPath = process.env.VUE_APP_MODULE_CONFIG_PATH;
+  const configPath = import.meta.env.VUE_APP_MODULE_CONFIG_PATH;
   if (configPath) {
-    await fetch(configPath).then((res) => {
-      jsonResult = res.json();
-    });
-    await Promise.all([config, jsonResult]).then((listOfConfigs) => {
-      jsonResult = mergeDeep({}, listOfConfigs[0], listOfConfigs[1]);
-    });
+    try {
+      const serverConfig = await fetch(configPath).then((res) => res.json());
+      jsonResult = mergeDeep({}, config, serverConfig);
+    } catch (error) {
+      // without the server config the bundled config is used, so the app still starts
+      console.error('module config could not be loaded', configPath, error);
+    }
   }
 
   return jsonResult;
@@ -82,11 +93,10 @@ export const getAsyncTaskParameter = async (
   if (taskType) {
     const module = moduleConfig[taskType];
     if (module && module.settings && module.settings.parameter) {
-      return defineAsyncComponent(
-        () =>
-          import(
-            `@/modules/${module.settings.path}/${module.settings.parameter}.vue`
-          )
+      return defineAsyncComponent(() =>
+        loadModuleFile(
+          `${module.settings.path}/${module.settings.parameter}.vue`
+        )
       );
     }
   }
@@ -94,7 +104,7 @@ export const getAsyncTaskParameter = async (
 };
 
 export const getEmptyComponent = (): any => {
-  return defineAsyncComponent(() => import(`@/modules/empty.vue`));
+  return defineAsyncComponent(() => loadModuleFile(`empty.vue`));
 };
 
 export const getAsyncDefaultModule = async (
@@ -103,8 +113,8 @@ export const getAsyncDefaultModule = async (
   await until(() => moduleConfigLoaded);
   const module = moduleConfig.none as any;
   if (module[componentType]) {
-    return defineAsyncComponent(
-      () => import(`@/modules/${module.path}/${module[componentType]}.vue`)
+    return defineAsyncComponent(() =>
+      loadModuleFile(`${module.path}/${module[componentType]}.vue`)
     );
   }
   return null;
@@ -135,15 +145,15 @@ export const getAsyncModule = async (
               module.type == 'addOn'
                 ? 1
                 : !module.path.endsWith(defaultModuleName)
-                ? 2
-                : 3,
+                  ? 2
+                  : 3,
             module: module,
           });
       }
       if (modules.length > 0) {
         const module = modules.sort((a, b) => a.order - b.order)[0].module;
-        return defineAsyncComponent(
-          () => import(`@/modules/${module.path}/${module[componentType]}.vue`)
+        return defineAsyncComponent(() =>
+          loadModuleFile(`${module.path}/${module[componentType]}.vue`)
         );
       } else if (moduleName != defaultModuleName) {
         return await getAsyncModule(componentType, taskType, fallback);
@@ -158,7 +168,7 @@ const getDefaultModule = async (componentType: string): Promise<any> => {
   const module = moduleConfig.none as any;
   if (module[componentType]) {
     let vue: any;
-    await import(`@/modules/${module.path}/${module[componentType]}.vue`).then(
+    await loadModuleFile(`${module.path}/${module[componentType]}.vue`).then(
       (value) => {
         vue = value.default;
       }
@@ -178,11 +188,11 @@ const getModule = async (
     const module = moduleConfig[taskType]?.[moduleName];
     if (module && module[componentType]) {
       let vue: any;
-      await import(
-        `@/modules/${module.path}/${module[componentType]}.vue`
-      ).then((value) => {
-        vue = value.default;
-      });
+      await loadModuleFile(`${module.path}/${module[componentType]}.vue`).then(
+        (value) => {
+          vue = value.default;
+        }
+      );
       return vue;
     } else if (moduleName != defaultModuleName) {
       return await getModule(
@@ -277,7 +287,7 @@ export const getLocales = async (locale = 'en'): Promise<any> => {
       for (const moduleKey in taskType) {
         const module = moduleConfig[taskKey][moduleKey];
         if (module.locales && module.locales.includes(locale)) {
-          await import(`@/modules/${module.path}/locales/${locale}.json`).then(
+          await loadModuleFile(`${module.path}/locales/${locale}.json`).then(
             (value) => {
               locales[taskKey][moduleKey] = value.default;
             }
@@ -288,8 +298,8 @@ export const getLocales = async (locale = 'en'): Promise<any> => {
               .map((item) => item.trim());
             for (const item of list) {
               if (item.length > 0) {
-                await import(
-                  `@/modules/${module.path}/locales/${item}/${locale}.json`
+                await loadModuleFile(
+                  `${module.path}/locales/${item}/${locale}.json`
                 ).then((value) => {
                   locales[taskKey][moduleKey][item] = value.default;
                 });
@@ -301,7 +311,7 @@ export const getLocales = async (locale = 'en'): Promise<any> => {
     } else {
       const module = moduleConfig[taskKey];
       if (module.locales && module.locales.includes(locale)) {
-        await import(`@/modules/none/locales/${locale}.json`).then((value) => {
+        await loadModuleFile(`none/locales/${locale}.json`).then((value) => {
           locales[taskKey] = value.default;
         });
       }
@@ -313,7 +323,7 @@ export const getLocales = async (locale = 'en'): Promise<any> => {
 export const getEnumLocales = async (locale = 'en'): Promise<any> => {
   await until(() => moduleConfigLoaded);
   let locales: any = {};
-  await import(`@/modules/locales/${locale}.json`)
+  await loadModuleFile(`locales/${locale}.json`)
     .then((value) => {
       locales = value.default;
     })
@@ -332,20 +342,21 @@ export const getRoutes = async (): Promise<Array<RouteRecordRaw>> => {
     if (taskKey != 'none') {
       const taskType = moduleConfig[taskKey];
       for (moduleKey in taskType) {
-        const vue = await getModule(
-          ModuleComponentType.PARTICIPANT,
-          taskKey,
-          moduleKey
+        // loaded lazily on first navigation instead of loading every module at startup
+        const task = taskKey;
+        const name = moduleKey;
+        routes.push(
+          getRouteItem(task, name, () =>
+            getModule(ModuleComponentType.PARTICIPANT, task, name)
+          )
         );
-        if (vue) {
-          routes.push(getRouteItem(taskKey, moduleKey, vue));
-        }
       }
     } else {
-      const vue = await getDefaultModule(ModuleComponentType.PARTICIPANT);
-      if (vue) {
-        routes.push(getRouteItem(taskKey, defaultModuleName, vue));
-      }
+      routes.push(
+        getRouteItem(taskKey, defaultModuleName, () =>
+          getDefaultModule(ModuleComponentType.PARTICIPANT)
+        )
+      );
     }
   }
   return routes;
@@ -354,12 +365,12 @@ export const getRoutes = async (): Promise<Array<RouteRecordRaw>> => {
 const getRouteItem = (
   taskType: string,
   moduleName: string,
-  vueComponent: any
+  loadComponent: () => Promise<any>
 ): RouteRecordRaw => {
   return {
     path: `/task/${taskType}/${moduleName}/:taskId`,
     name: `participant-${taskType}-${moduleName}`,
-    component: async () => vueComponent,
+    component: loadComponent,
     meta: {
       requiresAuth: true,
       requiresParticipant: true,
@@ -408,7 +419,8 @@ export class ModuleTask {
 }
 
 export const getModulesForTaskType = async (
-  taskTypes: (keyof typeof TaskType)[],
+  // TaskType values or keys, case-insensitive
+  taskTypes: string[],
   moduleType: string = ModuleType.MAIN
 ): Promise<ModuleTask[]> => {
   await until(() => moduleConfigLoaded);

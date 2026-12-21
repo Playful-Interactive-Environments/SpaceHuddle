@@ -51,7 +51,7 @@ export function calculateHitPoint(
   ];
 }
 
-export function getVisibleBodyBounds(
+function getVisibleBodyBounds(
   body: Matter.Body,
   gameWidth: number,
   gameHeight: number
@@ -133,6 +133,9 @@ export async function updatePivot(
   if (anchor || alwaysUpdate) {
     await delay(delta);
     if (!body) return;
+    // the anchor refers to the unrotated object: measure the vertices without rotation
+    const angle = body.angle;
+    if (angle !== 0) Matter.Body.setAngle(body, 0);
     const xValues = body.vertices.map((item) => item.x).sort((a, b) => a - b);
     const minX = xValues[0];
     const maxX = xValues[xValues.length - 1];
@@ -148,13 +151,38 @@ export async function updatePivot(
     const position = [body.position.x, body.position.y];
     Matter.Body.setCentre(body, { x: deltaX + minX, y: deltaY + minY }, false);
     Matter.Body.setPosition(body, { x: position[0], y: position[1] });
+    // rotated back around the anchor, like the pixi object
+    if (angle !== 0) Matter.Body.setAngle(body, angle);
   }
 }
 
+/**
+ * Scale a body along its own axes. Matter.Body.scale scales along the world axes,
+ * which distorts a rotated body with different factors for x and y (e.g. a lying
+ * bottle got the collider of a standing one).
+ */
+export function scaleBodyLocal(
+  body: Matter.Body,
+  scaleX: number,
+  scaleY: number
+): void {
+  const angle = body.angle;
+  if (angle !== 0) Matter.Body.setAngle(body, 0);
+  Matter.Body.scale(body, scaleX, scaleY);
+  if (angle !== 0) Matter.Body.setAngle(body, angle);
+}
+
 export function copyBody(body: Matter.Body): Matter.Body {
+  // Body.create rotates the vertices by angle; body.vertices are already rotated,
+  // so they are passed unrotated (otherwise the copy is rotated twice)
+  const vertices = body.vertices.map((vertex) => ({
+    x: vertex.x,
+    y: vertex.y,
+  }));
+  Matter.Vertices.rotate(vertices, -body.angle, body.position);
   return Matter.Body.create({
     position: body.position,
-    vertices: body.vertices,
+    vertices: vertices,
     collisionFilter: body.collisionFilter,
     angle: body.angle,
     frictionAir: body.frictionAir,

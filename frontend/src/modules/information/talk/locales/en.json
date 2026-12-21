@@ -2,5 +2,12 @@
   "description": {
     "title": "talk",
     "description": "check the state of knowledge "
+  },
+  "analytics": {
+    "highscore": {
+      "points": "Points",
+      "stars": "Stars",
+      "sumCorrect": "Correct answers"
+    }
   }
 }

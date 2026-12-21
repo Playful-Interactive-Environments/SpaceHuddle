@@ -82,7 +82,7 @@ import EndpointType from '@/types/enum/EndpointType';
   },
   emits: ['update:showModal'],
 })
-export default class TaskMoveSettings extends Vue {
+class TaskMoveSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop({ default: false }) showModal!: boolean;
   @Prop({}) taskId!: string;
@@ -93,6 +93,7 @@ export default class TaskMoveSettings extends Vue {
   formData = {
     sessionId: '',
     topicId: '',
+    stateMessage: '',
   };
 
   showDialog = false;
@@ -196,6 +197,8 @@ export default class TaskMoveSettings extends Vue {
     this.deregisterAll();
   }
 }
+
+export default TaskMoveSettings;
 </script>
 
 <style lang="scss" scoped></style>

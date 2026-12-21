@@ -16,7 +16,6 @@ export function copyToClipboard(
       ElMessage({
         message: $t('info.copyToClipboard'),
         type: 'success',
-        center: true,
         showClose: true,
       });
     },
@@ -24,7 +23,6 @@ export function copyToClipboard(
       ElMessage({
         message: $t('error.gui.copyToClipboard'),
         type: 'error',
-        center: true,
         showClose: true,
       });
     }
@@ -59,7 +57,6 @@ export async function pasteFromClipboard(
     ElMessage({
       message: $t('confirm.clipboard.clipboardNotAllowed'),
       type: 'error',
-      center: true,
       showClose: true,
     });
     allowClipboard = false;
@@ -72,7 +69,6 @@ export async function pasteFromClipboard(
         ElMessage({
           message: $t('confirm.clipboard.pasteNoData'),
           type: 'error',
-          center: true,
           showClose: true,
         });
       } else {

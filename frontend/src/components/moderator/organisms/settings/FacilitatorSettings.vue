@@ -152,9 +152,7 @@ import * as cashService from '@/services/cash-service';
   },
   emits: ['update:showModal'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class FacilitatorSettings extends Vue {
+class FacilitatorSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -312,6 +310,8 @@ export default class FacilitatorSettings extends Vue {
     this.formData.role = this.roles[index].role;
   }
 }
+
+export default FacilitatorSettings;
 </script>
 
 <style lang="scss" scoped>
@@ -327,13 +327,13 @@ export default class FacilitatorSettings extends Vue {
   margin-left: 0.5em;
 }
 
-.el-table::v-deep(.cell) {
+.el-table:deep(.cell) {
   span {
     margin-right: 0.5rem;
   }
 }
 
-.allow.el-form-item::v-deep(.el-form-item__content) {
+.allow.el-form-item:deep(.el-form-item__content) {
   .el-form-item__content {
     display: flex;
     justify-content: space-between;

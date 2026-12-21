@@ -113,12 +113,8 @@
                 <p class="onOff">
                   {{
                     homeStateValue
-                      ? $t(
-                          `moderator.organism.${this.translationModuleName}.on`
-                        )
-                      : $t(
-                          `moderator.organism.${this.translationModuleName}.off`
-                        )
+                      ? $t(`moderator.organism.${translationModuleName}.on`)
+                      : $t(`moderator.organism.${translationModuleName}.off`)
                   }}
                 </p>
               </ToolTip>
@@ -158,8 +154,8 @@
                   index === activeContentIndex
                     ? 'process'
                     : index < activeContentIndex
-                    ? 'finish'
-                    : 'wait'
+                      ? 'finish'
+                      : 'wait'
                 "
               >
                 <template #icon>
@@ -223,10 +219,10 @@
                       :text="
                         !isParticipantActive(element)
                           ? $t(
-                              `moderator.organism.${this.translationModuleName}.activateParticipant`
+                              `moderator.organism.${translationModuleName}.activateParticipant`
                             )
                           : $t(
-                              `moderator.organism.${this.translationModuleName}.deactivateParticipant`
+                              `moderator.organism.${translationModuleName}.deactivateParticipant`
                             )
                       "
                     >
@@ -257,10 +253,10 @@
                           {{
                             isParticipantActive(element)
                               ? $t(
-                                  `moderator.organism.${this.translationModuleName}.on`
+                                  `moderator.organism.${translationModuleName}.on`
                                 )
                               : $t(
-                                  `moderator.organism.${this.translationModuleName}.off`
+                                  `moderator.organism.${translationModuleName}.off`
                                 )
                           }}
                         </p>
@@ -354,8 +350,8 @@
             index === activeContentIndex
               ? 'process'
               : index < activeContentIndex
-              ? 'finish'
-              : 'wait'
+                ? 'finish'
+                : 'wait'
           "
         >
           <template #icon>
@@ -423,7 +419,7 @@ export enum TimelineArea {
   ],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ProcessTimeline extends Vue {
+class ProcessTimeline extends Vue {
   @Prop({ default: [] }) modelValue!: any[];
   @Prop({ default: null }) publicScreen!: any | null;
   @Prop({ default: null }) publicScreenTopic!: number | null;
@@ -466,10 +462,10 @@ export default class ProcessTimeline extends Vue {
   @Prop({ type: Function, default: (item) => null }) readonly getTimerEntity!: (
     item: any
   ) => any | null;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   @Prop({ type: Function, default: (a, b) => a === b })
   readonly itemIsEquals!: (a: any, b: any) => boolean;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   @Prop({ type: Function, default: (item) => item }) readonly displayItem!: (
     item: any
   ) => any;
@@ -490,7 +486,6 @@ export default class ProcessTimeline extends Vue {
     return 0;
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   getContentListColor(item: any): string {
     if (this.contentListColor) {
       const color = this.contentListColor(item);
@@ -601,12 +596,10 @@ export default class ProcessTimeline extends Vue {
     this.$emit('update:homeState', this.homeStateValue);
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   isParticipantActive(item: any): boolean {
     return timerService.isActive(this.getTimerEntity(item));
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   changeParticipant(item: any, active: boolean): void {
     if (active) this.timerContent = item;
     else {
@@ -658,7 +651,6 @@ export default class ProcessTimeline extends Vue {
     this.activePageContentList = newList;
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   getContentItem(key: any): any {
     return this.modelValue.find(
       (item) => this.getKey(this.displayItem(item)) === key
@@ -685,7 +677,6 @@ export default class ProcessTimeline extends Vue {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   itemClicked(item: any): void {
     const result = this.getContentItem(this.getKey(item));
     this.$emit('update:activeItem', result);
@@ -725,8 +716,8 @@ export default class ProcessTimeline extends Vue {
           this.itemIsEquals(item, this.publicScreen)
         )
       : this.publicArea === TimelineArea.left
-      ? -1
-      : this.activePageContentList.length;
+        ? -1
+        : this.activePageContentList.length;
     return this.getSliderPublicIndex(index);
   }
 
@@ -808,6 +799,8 @@ export default class ProcessTimeline extends Vue {
     clearInterval(this.interval);
   }
 }
+
+export default ProcessTimeline;
 </script>
 
 <style lang="scss" scoped>
@@ -949,20 +942,20 @@ export default class ProcessTimeline extends Vue {
   overflow-x: unset;
 }
 
-.el-steps::v-deep(.el-step__line) {
+.el-steps:deep(.el-step__line) {
   background-color: var(--color-foreground);
 }
 
-.el-steps::v-deep(.el-step__line-inner) {
+.el-steps:deep(.el-step__line-inner) {
   border-style: none;
 }
 
-.el-steps::v-deep(.el-step__icon) {
+.el-steps:deep(.el-step__icon) {
   background: var(--color-background);
   border-radius: var(--corner-radius);
 }
 
-.el-steps::v-deep(.el-step__title) {
+.el-steps:deep(.el-step__title) {
   margin-top: 0.5rem;
   &.is-process,
   &.is-finish {
@@ -970,12 +963,12 @@ export default class ProcessTimeline extends Vue {
   }
 }
 
-.el-steps::v-deep(.is-icon) {
+.el-steps:deep(.is-icon) {
   width: 40px;
   font-size: var(--font-size-large);
 }
 
-.el-steps::v-deep(.is-process) {
+.el-steps:deep(.is-process) {
   font-weight: var(--font-weight-bold);
   .is-icon {
     width: 55px;
@@ -991,7 +984,7 @@ export default class ProcessTimeline extends Vue {
   }
 }
 
-.el-steps::v-deep(.el-step__description) {
+.el-steps:deep(.el-step__description) {
   padding-top: var(--description-padding);
   line-height: 0.8rem;
   /* These are technically the same, but use both */
@@ -1016,23 +1009,23 @@ export default class ProcessTimeline extends Vue {
   }
 }
 
-.el-steps::v-deep(.el-step.is-center) {
+.el-steps:deep(.el-step.is-center) {
   .el-step__description {
     padding-left: 10%;
     padding-right: 10%;
   }
 }
 
-.readonly.el-steps::v-deep(.el-step__icon) {
+.readonly.el-steps:deep(.el-step__icon) {
   cursor: unset;
 }
 
-.readonly.el-steps::v-deep(.is-icon) {
+.readonly.el-steps:deep(.is-icon) {
   width: 25px;
   font-size: var(--font-size-large);
 }
 
-.readonly.el-steps::v-deep(.el-step__description) {
+.readonly.el-steps:deep(.el-step__description) {
   padding-top: 12.5px;
 
   &.is-process {
@@ -1040,13 +1033,13 @@ export default class ProcessTimeline extends Vue {
   }
 }
 
-.readonly.el-steps::v-deep(.is-wait img) {
+.readonly.el-steps:deep(.is-wait img) {
   -webkit-filter: grayscale(1); /* Webkit */
   filter: gray; /* IE6-9 */
   filter: grayscale(1); /* W3C */
 }
 
-.readonly.el-steps::v-deep(.is-process) {
+.readonly.el-steps:deep(.is-process) {
   font-weight: var(--font-weight-bold);
   .is-icon {
     width: 50px;
@@ -1059,20 +1052,17 @@ export default class ProcessTimeline extends Vue {
   margin: 0.3rem var(--margin-side);
 }
 
-.el-slider::v-deep(.el-slider__button) {
+.el-slider:deep(.el-slider__button) {
   width: 1rem;
   height: 1rem;
   display: none;
 }
 
-.el-slider::v-deep(.el-slider__bar) {
+.el-slider:deep(.el-slider__bar) {
   --height: 0.5rem;
   --background_color: var(--color-foreground);
-  background-image: linear-gradient(
-      315deg,
-      var(--background_color) 25%,
-      transparent 25%
-    ),
+  background-image:
+    linear-gradient(315deg, var(--background_color) 25%, transparent 25%),
     linear-gradient(225deg, var(--background_color) 25%, transparent 25%);
   background-position-x: 0;
   background-position-y: calc(var(--height) / 2), calc(var(--height) / 2);
@@ -1081,14 +1071,11 @@ export default class ProcessTimeline extends Vue {
   height: var(--height);
 }
 
-.el-slider::v-deep(.el-slider__runway) {
+.el-slider:deep(.el-slider__runway) {
   --height: 0.5rem;
   --background_color: var(--color-foreground);
-  background-image: linear-gradient(
-      135deg,
-      var(--background_color) 25%,
-      transparent 25%
-    ),
+  background-image:
+    linear-gradient(135deg, var(--background_color) 25%, transparent 25%),
     linear-gradient(45deg, var(--background_color) 25%, transparent 25%);
   background-position-y: calc(var(--height) / 2), calc(var(--height) / 2);
   background-size: var(--height) var(--height);

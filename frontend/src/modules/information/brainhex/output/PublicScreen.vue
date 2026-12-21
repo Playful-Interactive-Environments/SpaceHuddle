@@ -11,13 +11,13 @@ import PlayerTypeResult from '@/modules/information/brainhex/organisms/PlayerTyp
 @Options({
   components: { PlayerTypeResult },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped></style>

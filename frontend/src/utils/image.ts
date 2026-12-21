@@ -1,4 +1,6 @@
-export function convertToEmbed(link: string | null) {
+export function convertToEmbed(
+  link: string | null | undefined
+): string | undefined {
   if (link) {
     if (link.includes('youtube')) {
       link = link.replace('watch?v=', 'embed/');
@@ -8,7 +10,7 @@ export function convertToEmbed(link: string | null) {
       link = 'https://player.vimeo.com/video/' + vidNr;
     }
   }
-  return link;
+  return link ?? undefined;
 }
 
 export function isLinkVideo(link: string | null): boolean {

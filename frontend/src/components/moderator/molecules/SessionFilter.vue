@@ -123,8 +123,7 @@ export const defaultFilterData: SessionFilterData = {
 @Options({
   components: { ToolTip },
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class SessionFilter extends Vue {
+class SessionFilter extends Vue {
   @Prop({
     default: { ...defaultFilterData },
   })
@@ -172,10 +171,12 @@ export default class SessionFilter extends Vue {
     this.deregisterAll();
   }
 }
+
+export default SessionFilter;
 </script>
 
 <style lang="scss" scoped>
-.el-input::v-deep(.el-input__prefix-inner) {
+.el-input:deep(.el-input__prefix-inner) {
   padding: 0 0.5rem;
   margin: auto;
 }

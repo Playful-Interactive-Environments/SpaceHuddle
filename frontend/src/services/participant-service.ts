@@ -65,15 +65,6 @@ export const registerGetTopicList = (
   );
 };
 
-export const deregisterGetTopicList = (
-  callback: (result: Topic[]) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.PARTICIPANT}/${EndpointType.TOPICS}/`,
-    callback
-  );
-};
-
 export const remove = async (
   id: string,
   confirmCheck = true

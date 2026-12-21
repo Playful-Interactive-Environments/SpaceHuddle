@@ -6,10 +6,8 @@
   "moderatorConfig": {
     "test": "Test"
   },
-  "moderatorContent": {
-  },
-  "publicScreen": {
-  },
+  "moderatorContent": {},
+  "publicScreen": {},
   "participant": {
     "thanksIndividual": "Deine Antwort wurde gespeichert.",
     "previous": "zurück",
@@ -18,5 +16,33 @@
     "waiting": "Bitte warten. Fragen und Antworten werden geladen.",
     "yes": "Ja",
     "no": "Nein"
+  },
+  "statistic": {
+    "intro": "Wie viele Personen haben bei welchem Typ wie viele Punkte? Die Zahl ist die Anzahl der Personen, die Farbe zeigt die Punktzahl.",
+    "introPoints": "Abstand aller Personen zu jedem Typ auf einen Blick: Zeile = Typ, Spalte = Abstand in Punkten zum Punktebereich des Typs, Zahl = Anzahl der Personen.",
+    "points": "Punkte",
+    "cellTitle": "{count} Personen mit {range} Punkten",
+    "legend": "{count} Personen · Farbe = Punktzahl: rot negativ, orange wenig, grün viel · anonym, nur Anzahlen",
+    "stage": {
+      "negative": "Abneigung",
+      "veryLow": "sehr gering",
+      "low": "gering",
+      "medium": "mittel",
+      "high": "hoch",
+      "veryHigh": "sehr hoch",
+      "inRange": "im Bereich"
+    },
+    "categoryIntro": "Verteilung je Typ: Wie viele Personen zeigen diese Eigenschaft wie stark ausgeprägt?",
+    "summary": "{count} Personen · Ø {average}",
+    "participantCount": "Anzahl Personen",
+    "tooltip": "{count} Personen",
+    "resultType": "Typ",
+    "categoryIntroPoints": "Abstand zu jedem Typ: Wie viele Punkte fehlen bzw. liegen die Personen über dem Punktebereich des jeweiligen Typs? „Im Bereich“ heißt, die Person gehört zu diesem Typ. Beispiel: 23 Punkte liegen im Bereich Impulskäufer (21–30), 3 Punkte über Bewusster Käufer (16–20) und 8 Punkte unter Markenshopper (31–50). Grün = im Bereich, orange = weit entfernt.",
+    "legendPoints": "{count} Personen · Farbe = Abstand zum Punktebereich des Typs: grün im Bereich, orange weit entfernt · anonym, nur Anzahlen",
+    "pointsChartIntro": "Erreichte Gesamtpunkte: Jede Person beantwortet 10 Aussagen mit 1 bis 5 Punkten, die Summe (10–50) bestimmt den Typ. Die farbigen Bereiche zeigen, welcher Punktebereich zu welchem Typ gehört.",
+    "totalPoints": "Gesamtpunkte",
+    "summaryDistance": "{count} Personen · Ø Abstand {average} Punkte",
+    "distanceAxis": "Abstand in Punkten",
+    "cellTitleDistance": "{count} Personen mit Abstand {range}"
   }
 }

@@ -32,28 +32,24 @@
 </template>
 
 <script lang="ts">
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 import { Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
 import * as imageUtil from '@/utils/image';
 
-export default class IdeaMediaViewer extends Vue {
+class IdeaMediaViewer extends Vue {
   @Prop() idea!: Idea;
   @Prop({ default: true }) allowImagePreview!: boolean;
   @Prop({ default: true }) imagePreviewTeleported!: boolean;
   @Prop() cssClass!: string;
   @Prop({ default: '' }) fit!:
-    | ''
-    | 'fill'
-    | 'contain'
-    | 'cover'
-    | 'none'
-    | 'scale-down';
+    '' | 'fill' | 'contain' | 'cover' | 'none' | 'scale-down';
 
   convertToEmbed = imageUtil.convertToEmbed;
   isLinkVideo = imageUtil.isLinkVideo;
 }
+
+export default IdeaMediaViewer;
 </script>
 
 <style scoped lang="scss">
@@ -71,13 +67,13 @@ export default class IdeaMediaViewer extends Vue {
   object-fit: contain;
 }
 
-.image::v-deep(.el-image-viewer__wrapper) {
+.image:deep(.el-image-viewer__wrapper) {
   height: 100vh;
   width: 100vw;
   z-index: 100000;
 }
 
-.image::v-deep(.el-image-viewer__img) {
+.image:deep(.el-image-viewer__img) {
   max-height: 70% !important;
   max-width: 70% !important;
 }

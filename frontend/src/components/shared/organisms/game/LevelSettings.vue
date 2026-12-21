@@ -47,9 +47,7 @@ import FromSubmitItem from '@/components/shared/molecules/FromSubmitItem.vue';
   },
   emits: ['update:showModal', 'update:levelName', 'saveLevel'],
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LevelSettings extends Vue {
+class LevelSettings extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -98,6 +96,8 @@ export default class LevelSettings extends Vue {
     this.$emit('saveLevel', levelName);
   }
 }
+
+export default LevelSettings;
 </script>
 
 <style lang="scss" scoped>

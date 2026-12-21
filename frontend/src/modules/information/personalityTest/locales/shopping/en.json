@@ -4,7 +4,9 @@
     "description": "What type of shopper are you?"
   },
   "participant": {
-    "tips": "Sustainability tips"
+    "tips": "Sustainability tips",
+    "primary": "Primary type",
+    "secondary": "Secondary type"
   },
   "enum": {
     "rating": {

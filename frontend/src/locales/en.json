@@ -54,7 +54,8 @@
         "User has no rights for this entity": "User has no rights for this entity.",
         "User has no rights for this service": "User has no rights for this service.",
         "No valid access token specified": "No valid access token specified",
-        "Unauthorized": "User is not logged in or the access token has expired."
+        "Unauthorized": "User is not logged in or the access token has expired.",
+        "Bad Request": "The request could not be processed."
       },
       "login": {
         "post": {
@@ -189,6 +190,12 @@
         "subjectPlaceholder": "Subject",
         "sortAscending": "sort ascending",
         "sortDescending": "sort descending"
+      },
+      "dragUndo": {
+        "undo": "Undo",
+        "undoTitle": "Undo the last move (Ctrl+Z)",
+        "lastMoved": "Last moved",
+        "noTarget": "not assigned"
       }
     },
     "organism": {
@@ -240,7 +247,8 @@
           "edit": "edit",
           "delete": "delete",
           "statistic": "statistics",
-          "state": "change state of Idea"
+          "state": "change state of Idea",
+          "showDetails": "Show idea enlarged"
         },
         "linkSettings": {
           "link": "link",
@@ -631,6 +639,7 @@
         "levelBuilder": {
           "everythingPlaced": "everything placed",
           "maxCountPlaced": "max objects of type placed",
+          "minCountForSave": "At least one object must be placed to save | At least {count} objects must be placed to save",
           "itemSelection": {
             "selectItem": "select placing item"
           },

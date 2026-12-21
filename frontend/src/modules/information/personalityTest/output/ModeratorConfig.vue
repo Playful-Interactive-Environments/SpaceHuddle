@@ -80,7 +80,7 @@ import { QuestionnaireType } from '@/modules/information/quiz/types/Questionnair
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue implements CustomInit {
+class ModeratorConfig extends Vue implements CustomInit {
   @Prop() readonly rulePropPath!: string;
   @Prop() readonly moduleId!: string;
   @Prop() readonly taskId!: string;
@@ -141,6 +141,8 @@ export default class ModeratorConfig extends Vue implements CustomInit {
     };
   }
 }
+
+export default ModeratorConfig;
 </script>
 
 <style lang="scss" scoped>

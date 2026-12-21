@@ -11,6 +11,9 @@ trait BaseManipulationServiceTrait
 {
     use BaseUrlServiceTrait;
 
+    /** Attempts of a transaction that is rolled back by the database because of a conflict. */
+    private const TRANSACTION_ATTEMPTS = 3;
+
     /**
      * Functionality of the service.
      *
@@ -35,21 +38,55 @@ trait BaseManipulationServiceTrait
         // unknown parameter keys are only logged
         ParameterKeyLogger::log($this->logger, $this->repository->getEntityName(), $data);
 
-        $this->transaction->begin();
-        try {
-            // Executes the repository instructions assigned to the service.
-            $result = $this->serviceExecution($data);
-        } catch (\Throwable $exception) {
-            // do not leave an open transaction (and its locks) behind
-            $this->transaction->rollback();
-            throw $exception;
+        // Parallel writes of a session (e.g. level result + level trace at the end of a game) update the
+        // same sync_state rows via triggers and can deadlock. The database then rolls back one of the
+        // transactions; it is repeated as a whole (only if no outer transaction would be affected).
+        $retry = !$this->transaction->inTransaction();
+        for ($attempt = 1; ; $attempt++) {
+            $this->transaction->begin();
+            try {
+                // Executes the repository instructions assigned to the service.
+                $result = $this->serviceExecution($data);
+                $this->transaction->commit();
+                break;
+            } catch (\Throwable $exception) {
+                // do not leave an open transaction (and its locks) behind
+                if ($this->transaction->inTransaction()) {
+                    $this->transaction->rollback();
+                }
+                if (!$retry || $attempt >= self::TRANSACTION_ATTEMPTS || !self::isTransactionConflict($exception)) {
+                    throw $exception;
+                }
+                // short random pause, so the parallel requests do not collide again
+                usleep(random_int(20000, 80000) * $attempt);
+            }
         }
-        $this->transaction->commit();
 
         // Logging
         $this->serviceLog($data, $result);
 
         return $result;
+    }
+
+    /**
+     * Is the exception a deadlock (1213) or a lock wait timeout (1205) of the database?
+     * The transaction can then be repeated.
+     *
+     * @param \Throwable $exception The exception
+     * @return bool Repeat the transaction
+     */
+    protected static function isTransactionConflict(\Throwable $exception): bool
+    {
+        for ($current = $exception; $current; $current = $current->getPrevious()) {
+            if ($current instanceof \PDOException) {
+                $driverCode = (int)($current->errorInfo[1] ?? 0);
+                if (in_array($driverCode, [1205, 1213], true) || (string)$current->getCode() === "40001") {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

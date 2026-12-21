@@ -1,0 +1,94 @@
+diff --git a/node_modules/vue3-pixi/dist/index.cjs b/node_modules/vue3-pixi/dist/index.cjs
+index 45b7e56..8ec01de 100644
+--- a/node_modules/vue3-pixi/dist/index.cjs
++++ b/node_modules/vue3-pixi/dist/index.cjs
+@@ -494,6 +494,14 @@ var transformAssetUrls = {
+ };
+ 
+ // src/renderer/internal/utils.ts
++// pixi reads textures and filters every frame; reactive Vue proxies (e.g. from
++// component fields) would route each of these reads through proxy traps
++function rawPixiProp(key, value) {
++  if (!value || typeof value !== "object") return value;
++  if (key === "texture") return (0, import_vue_demi.toRaw)(value);
++  if (key === "filters" && Array.isArray(value)) return (0, import_vue_demi.toRaw)(value).map((item) => (0, import_vue_demi.toRaw)(item));
++  return value;
++}
+ function rendererWithCapture(options) {
+   const notOverrides = ["createComment", "insertStaticContent", "createText", "querySelector", "createElement"];
+   for (const key in options) {
+@@ -501,10 +509,11 @@ function rendererWithCapture(options) {
+       continue;
+     const fn = options[key];
+     if (key === "patchProp") {
+-      options[key] = (el, pKey, ...args) => {
++      options[key] = (el, pKey, prevValue, nextValue, ...args) => {
+         const inFn = renderers[el._vp_name]?.[key];
+         pKey = (0, import_vue_demi2.camelize)(pKey);
+-        return inFn ? inFn(el, pKey, ...args) : fn(el, pKey, ...args);
++        nextValue = rawPixiProp(pKey, nextValue);
++        return inFn ? inFn(el, pKey, prevValue, nextValue, ...args) : fn(el, pKey, prevValue, nextValue, ...args);
+       };
+       continue;
+     }
+@@ -819,6 +828,9 @@ function inheritParent(app, appContext) {
+   if (parent) {
+     app.config.globalProperties = parent.config.globalProperties;
+     Object.assign(app._context, parent._context);
++    // own provides object per pixi app (inherits from the parent app), otherwise every
++    // <Application> writes pixi_application into the parent app's shared provides
++    app._context.provides = Object.create(parent._context.provides);
+   }
+ }
+ 
+diff --git a/node_modules/vue3-pixi/dist/index.js b/node_modules/vue3-pixi/dist/index.js
+index 507ea17..e7533bc 100644
+--- a/node_modules/vue3-pixi/dist/index.js
++++ b/node_modules/vue3-pixi/dist/index.js
+@@ -8,6 +8,7 @@ import "./chunk-2HIDMV4L.js";
+ 
+ // src/components/application/index.ts
+ import { defineComponent, getCurrentInstance, h, markRaw as markRaw2, onMounted as onMounted2, onUnmounted, ref as ref2, renderSlot, warn as warn2, watch } from "vue-demi";
++import { toRaw } from "vue-demi";
+ import { throttle } from "@antfu/utils";
+ import { Application as _Application } from "pixi.js";
+ 
+@@ -420,6 +421,14 @@ function use(options) {
+ 
+ // src/renderer/internal/utils.ts
+ import { camelize } from "vue-demi";
++// pixi reads textures and filters every frame; reactive Vue proxies (e.g. from
++// component fields) would route each of these reads through proxy traps
++function rawPixiProp(key, value) {
++  if (!value || typeof value !== "object") return value;
++  if (key === "texture") return toRaw(value);
++  if (key === "filters" && Array.isArray(value)) return toRaw(value).map((item) => toRaw(item));
++  return value;
++}
+ function rendererWithCapture(options) {
+   const notOverrides = ["createComment", "insertStaticContent", "createText", "querySelector", "createElement"];
+   for (const key in options) {
+@@ -427,10 +436,11 @@ function rendererWithCapture(options) {
+       continue;
+     const fn = options[key];
+     if (key === "patchProp") {
+-      options[key] = (el, pKey, ...args) => {
++      options[key] = (el, pKey, prevValue, nextValue, ...args) => {
+         const inFn = renderers[el._vp_name]?.[key];
+         pKey = camelize(pKey);
+-        return inFn ? inFn(el, pKey, ...args) : fn(el, pKey, ...args);
++        nextValue = rawPixiProp(pKey, nextValue);
++        return inFn ? inFn(el, pKey, prevValue, nextValue, ...args) : fn(el, pKey, prevValue, nextValue, ...args);
+       };
+       continue;
+     }
+@@ -745,6 +755,9 @@ function inheritParent(app, appContext) {
+   if (parent) {
+     app.config.globalProperties = parent.config.globalProperties;
+     Object.assign(app._context, parent._context);
++    // own provides object per pixi app (inherits from the parent app), otherwise every
++    // <Application> writes pixi_application into the parent app's shared provides
++    app._context.provides = Object.create(parent._context.provides);
+   }
+ }
+ 

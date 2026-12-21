@@ -1,18 +1,22 @@
 @charset "utf-8";
 
-// Update Bulma's global variables
-$family-sans-serif: $font-family;
-$grey-dark: gray;
-$grey-lighter: gray;
-$grey-light: silver;
-$primary: $color-dark-contrast;
-$link: white;
-$info: red;
-$danger: red;
-$widescreen-enabled: false;
-$fullhd-enabled: false;
-
-@import "../../../node_modules/bulma/bulma.scss";
+// Bulma 1 loads its modules with @use, so global variables set before an
+// @import never reached it: the overrides below have had no effect since the
+// switch to Bulma 1. They are kept for reference; to apply them, configure
+// the module instead (this changes the look, e.g. $link: white):
+// @use "bulma/sass" with (
+//   $family-sans-serif: $font-family,
+//   $grey-dark: gray,
+//   $grey-lighter: gray,
+//   $grey-light: silver,
+//   $primary: $color-dark-contrast,
+//   $link: white,
+//   $info: red,
+//   $danger: red,
+//   $widescreen-enabled: false,
+//   $fullhd-enabled: false
+// );
+@use "../../../node_modules/bulma/bulma.scss";
 
 .media .media {
   border-top: unset;

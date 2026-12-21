@@ -46,8 +46,32 @@
             :selectionColor="selectionColor"
             v-model:collapseIdeas="filter.collapseIdeas"
             @ideaDeleted="reloadIdeas()"
-            v-on:click="selectedIdea = element"
-          />
+          >
+            <template #action>
+              <span
+                role="button"
+                class="select-on-map"
+                :title="
+                  $t('module.brainstorming.map.moderatorContent.selectOnMap')
+                "
+                @click.stop="selectedIdea = element"
+                @touchend.stop
+              >
+                <font-awesome-icon icon="location-crosshairs" />
+              </span>
+            </template>
+            <template #details>
+              <IdeaMap
+                v-if="module"
+                class="detailMap"
+                :ideas="[element]"
+                :parameter="module.parameter"
+                :canChangePosition="() => false"
+                :calculate-size="false"
+                :selected-idea="element"
+              />
+            </template>
+          </IdeaCard>
         </template>
         <template v-slot:footer>
           <AddItem
@@ -70,8 +94,32 @@
           :selectionColor="selectionColor"
           v-model:collapseIdeas="filter.collapseIdeas"
           @ideaDeleted="reloadIdeas()"
-          v-on:click="selectedIdea = idea"
-        />
+        >
+          <template #action>
+            <span
+              role="button"
+              class="select-on-map"
+              :title="
+                $t('module.brainstorming.map.moderatorContent.selectOnMap')
+              "
+              @click.stop="selectedIdea = idea"
+              @touchend.stop
+            >
+              <font-awesome-icon icon="location-crosshairs" />
+            </span>
+          </template>
+          <template #details>
+            <IdeaMap
+              v-if="module"
+              class="detailMap"
+              :ideas="[idea]"
+              :parameter="module.parameter"
+              :canChangePosition="() => false"
+              :calculate-size="false"
+              :selected-idea="idea"
+            />
+          </template>
+        </IdeaCard>
         <AddItem
           v-if="item.ideas.length > item.displayCount"
           :text="$t('module.brainstorming.default.moderatorContent.displayAll')"
@@ -122,7 +170,7 @@ import { Module } from '@/types/api/Module';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   module: Module | null = null;
   ideas: Idea[] = [];
@@ -243,7 +291,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(event: any): Promise<void> {
     const key = event.from.id;
     const ideas = this.orderGroupContent[key].filteredIdeas;
@@ -262,6 +309,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     });
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
@@ -271,11 +320,18 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   cursor: pointer;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 14px;
 }
 
 .mapSpace {
   height: 20rem;
+}
+
+.detailMap {
+  height: 15rem;
+  margin: 1rem 0 0;
+  border-radius: var(--border-radius-small);
+  overflow: hidden;
 }
 </style>

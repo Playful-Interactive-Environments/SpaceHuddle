@@ -5,7 +5,7 @@
       v-for="ideaGroup in groupedIdeas.filter((group) =>
         includedGroups.includes(String(group[0].participantId))
       )"
-      :key="ideaGroup[0].participantId"
+      :key="ideaGroup[0].participantId!"
     >
       <Gallery
         class="gallery"
@@ -30,6 +30,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -53,7 +54,7 @@ import { Task } from '@/types/api/Task';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -138,6 +139,8 @@ export default class PublicScreen extends Vue {
     this.deregisterAll();
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>

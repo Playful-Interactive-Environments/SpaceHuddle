@@ -339,6 +339,8 @@
 </template>
 
 <script lang="ts">
+import { toRaw } from 'vue';
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
@@ -396,7 +398,14 @@ import { ElectricityConsumption } from '@/modules/brainstorming/missionmap/types
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class MissionSettings extends Vue {
+class MissionSettings extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare EndpointAuthorisationType: typeof EndpointAuthorisationType;
+  declare IdeaStates: typeof IdeaStates;
+  declare gameConfig: typeof gameConfig;
+  declare getGreenColor: typeof getGreenColor;
+  declare getRedColor: typeof getRedColor;
+
   @Prop({ default: false }) showModal!: boolean;
   @Prop({ default: null }) title!: string | null;
   @Prop({ default: null }) taskId!: string | null;
@@ -512,7 +521,7 @@ export default class MissionSettings extends Vue {
   validateElectricity(
     rule: ValidationRules,
     value: string,
-    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
     callback: any
   ): boolean {
     const parameterList = Object.keys(this.additionalParameter);
@@ -525,8 +534,8 @@ export default class MissionSettings extends Vue {
       const parameterValue = this.idea.parameter.electricity[parameterName];
       sum += parameterValue;
     }
-    const form = (this.$refs.ideaSettings as IdeaSettings).$refs
-      .dataForm as ValidationForm;
+    const form = (this.$refs.ideaSettings as InstanceType<typeof IdeaSettings>)
+      .$refs.dataForm as InstanceType<typeof ValidationForm>;
     form.clearValidate();
     if (sum === 0) {
       callback();
@@ -591,7 +600,7 @@ export default class MissionSettings extends Vue {
       if (this.$refs.chartElectricityMixRef) {
         const chartRef = this.$refs.chartElectricityMixRef as any;
         if (chartRef.chart) {
-          chartRef.chart.data = this.chartDataElectricityMix;
+          chartRef.chart.data = toRaw(this.chartDataElectricityMix);
           chartRef.chart.update();
         }
       }
@@ -647,7 +656,7 @@ export default class MissionSettings extends Vue {
     if (this.$refs.chartElectricityAmountRef) {
       const chartRef = this.$refs.chartElectricityAmountRef as any;
       if (chartRef.chart) {
-        chartRef.chart.data = this.chartDataElectricityAmount;
+        chartRef.chart.data = toRaw(this.chartDataElectricityAmount);
         chartRef.chart.update();
       }
     }
@@ -714,10 +723,12 @@ export default class MissionSettings extends Vue {
     this.$emit('updateData', data);
   }
 }
+
+export default MissionSettings;
 </script>
 
 <style lang="scss" scoped>
-.el-form-item::v-deep(.el-form-item__label) {
+.el-form-item:deep(.el-form-item__label) {
   color: var(--parameter-color);
 }
 
@@ -743,7 +754,7 @@ export default class MissionSettings extends Vue {
   }
 }
 
-.el-slider::v-deep(.el-slider__marks-text) {
+.el-slider:deep(.el-slider__marks-text) {
   --translate: -50%;
   transform: translateX(var(--translate));
 }

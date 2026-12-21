@@ -38,8 +38,7 @@ export type SpriteConverterComponent = DefineComponent<
   VNodeProps & AllowedPixiProps,
   Readonly<SpriteConverterProps> & {
     [key in keyof SpriteEvents as `on${Capitalize<key>}`]?:
-      | ((...args: SpriteEvents[key]) => any)
-      | undefined;
+      ((...args: SpriteEvents[key]) => any) | undefined;
   },
   any
 >;

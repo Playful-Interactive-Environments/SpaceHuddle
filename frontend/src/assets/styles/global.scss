@@ -1,8 +1,8 @@
-@import '~@/assets/styles/fonts.scss';
-@import '~@/assets/themes/variables.scss';
-@import '~@/assets/styles/bulma.scss';
-@import '~@/assets/styles/third-party-components.scss';
-@import '~@/assets/styles/layout.scss';
+@use '@/assets/styles/fonts.scss';
+@use '@/assets/themes/variables.scss';
+@use '@/assets/styles/bulma.scss';
+@use '@/assets/styles/third-party-components.scss';
+@use '@/assets/styles/layout.scss';
 
 iframe#webpack-dev-server-client-overlay{display:none!important}
 
@@ -257,5 +257,104 @@ form {
   img {
     max-height: 10rem;
     padding: 0.1rem;
+  }
+}
+
+// Moving ideas by drag and drop (selection, categorisation): placeholder at the position where
+// the idea will land, highlighted target list and the idea that was moved last.
+.drag-ghost {
+  opacity: 0.7;
+  outline: 3px dashed var(--color-highlight-dark);
+  outline-offset: 2px;
+  background-color: var(--color-highlight-lighter) !important;
+}
+
+.is-dragging .drag-list {
+  outline: 2px dashed var(--color-gray-inactive, #c0c0c0);
+  outline-offset: -2px;
+  border-radius: var(--border-radius-small);
+}
+
+.is-dragging .drag-list:has(.drag-ghost) {
+  outline: 2px solid var(--color-highlight-dark);
+  background-color: color-mix(in srgb, var(--color-highlight) 12%, transparent);
+}
+
+// drawn as a layer above the card: an outline outside would be clipped by the scrolling panel
+// and the columns, an outline inside would be covered by the (positioned) image
+.last-moved-idea {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 3px solid var(--color-highlight-dark);
+    border-radius: inherit;
+    pointer-events: none;
+    animation: last-moved-idea-pulse 1s ease-out 3;
+  }
+}
+
+@keyframes last-moved-idea-pulse {
+  0% {
+    box-shadow: inset 0 0 0 0.75rem var(--color-highlight);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+
+
+// Splitter between two idea areas (selection, categorisation): a clearly visible line with a
+// grip in the middle that shows that it can be moved; highlighted on hover and while dragging.
+.idea-splitter > .el-splitter-bar > .el-splitter-bar__dragger-horizontal {
+  cursor: col-resize !important;
+
+  &::before {
+    width: 3px;
+    border-radius: 2px;
+    background-color: var(--color-primary);
+    opacity: 0.35;
+    transition:
+      opacity 0.2s,
+      width 0.2s,
+      background-color 0.2s;
+  }
+
+  // grip: Element Plus uses ::after only for lazy splitters
+  &::after {
+    display: block;
+    opacity: 1;
+    width: 0.75rem;
+    height: 3rem;
+    border-radius: 0.5rem;
+    background-color: var(--color-primary);
+    background-image: radial-gradient(
+      circle,
+      var(--color-background, white) 1.5px,
+      transparent 2px
+    );
+    background-size: 100% 0.6rem;
+    background-position: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    transition:
+      background-color 0.2s,
+      height 0.2s;
+  }
+
+  &:hover:not(.is-disabled),
+  &.el-splitter-bar__dragger-active {
+    &::before {
+      width: 4px;
+      opacity: 1;
+      background-color: var(--color-highlight-dark);
+    }
+
+    &::after {
+      height: 3.5rem;
+      background-color: var(--color-highlight-dark);
+    }
   }
 }

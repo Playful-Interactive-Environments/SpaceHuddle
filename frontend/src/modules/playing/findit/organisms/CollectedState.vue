@@ -26,7 +26,7 @@
     </div>
     <draggable
       class="endObjects"
-      v-if="this.endObjects.length !== 0"
+      v-if="endObjects.length !== 0"
       v-model="endObjects"
       group="item"
       item-key="name"
@@ -66,16 +66,16 @@
     <div class="score heading--medium">
       <p>
         <span>
-          {{ this.correctClassified.length }}
+          {{ correctClassified.length }}
           <font-awesome-icon icon="circle-check" />
-          / {{ this.endObjectCount }}
+          / {{ endObjectCount }}
           <font-awesome-icon icon="trophy" />
         </span>
       </p>
     </div>
-    <div class="classificationButtons grid" v-if="this.endObjectCount !== 0">
+    <div class="classificationButtons grid" v-if="endObjectCount !== 0">
       <el-button
-        v-for="key in this.collectKeys"
+        v-for="key in collectKeys"
         :key="key"
         class="classificationButton -date-table-cell__text"
         @click="checkType(key, activeObjectId, activeObject?.type)"
@@ -154,19 +154,16 @@
         :alt="activeObject.name"
         fit="contain"
       />
-      <div class="infoText" v-if="this.endObjectCount !== 0">
+      <div class="infoText" v-if="endObjectCount !== 0">
         <p
           class="marginTop"
-          v-if="
-            this.activeObject !== null &&
-            this.classified.includes(this.activeObjectId)
-          "
+          v-if="activeObject !== null && classified.includes(activeObjectId)"
         >
           {{
             $t(
               `module.playing.findit.participant.placeables.${levelType}.${
-                this.activeObject.type
-              }.${getExplanationKey(this.activeObject)}.description`
+                activeObject.type
+              }.${getExplanationKey(activeObject)}.description`
             )
           }}
         </p>
@@ -174,10 +171,10 @@
     </el-dialog>
     <el-button
       class="el-button--submit returnButton"
-      @click="this.$emit('replayFinished', classified, correctClassified)"
+      @click="$emit('replayFinished', classified, correctClassified)"
       v-if="
         endObjects.map((x) => x.name).every((x) => classified.includes(x)) ||
-        this.endObjectCount === 0
+        endObjectCount === 0
       "
     >
       {{ $t('module.playing.findit.participant.returnToMenu') }}
@@ -203,7 +200,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
   emits: ['replayFinished'],
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class CollectedState extends Vue {
+class CollectedState extends Vue {
   @Prop({ default: null }) readonly level!: Level | null;
   @Prop({ default: '100%' }) readonly height!: string;
   @Prop() readonly playStateResult!: PlayStateResult;
@@ -254,7 +251,7 @@ export default class CollectedState extends Vue {
     return Array.from(new Set(keys)).filter((d) => d != null);
   }
 
-  checkType(key: string, objectId: string, objectType: string) {
+  checkType(key: string, objectId: string, objectType: string | undefined) {
     const index = this.endObjects.findIndex((item) => item.name === objectId);
     if (index > -1) {
       this.collectedItem[key].push(this.endObjects[index]);
@@ -448,6 +445,8 @@ export default class CollectedState extends Vue {
     return array;
   }
 }
+
+export default CollectedState;
 </script>
 
 <style scoped lang="scss">
@@ -503,7 +502,7 @@ export default class CollectedState extends Vue {
     display: flex;
   }
 
-  .el-image::v-deep(.el-image__inner) {
+  .el-image:deep(.el-image__inner) {
     height: auto;
   }
 }
@@ -641,7 +640,7 @@ export default class CollectedState extends Vue {
   }
 }
 
-.classificationButton::v-deep(> span) {
+.classificationButton:deep(> span) {
   //display: block;
   width: 100%;
   height: 100%;

@@ -71,16 +71,6 @@ export const registerGetTopicsList = (
   );
 };
 
-export const deregisterGetTopicsList = (
-  sessionId: string,
-  callback: (result: any) => void
-): void => {
-  cashService.deregisterGet(
-    `/${EndpointType.SESSION}/${sessionId}/${EndpointType.TOPICS}/`,
-    callback
-  );
-};
-
 export const refreshGetTopicList = (sessionId: string): void => {
   cashService.refreshCash(
     `/${EndpointType.SESSION}/${sessionId}/${EndpointType.TOPICS}/`

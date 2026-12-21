@@ -159,29 +159,6 @@ class GetCall<TIn = any, TOut = any> implements DataQuery<TOut> {
   }
 }
 
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-class UnionCall<TIn = any, TOut = any> implements DataQuery<TOut[]> {
-  dbCallList: GetCall<TIn, TOut[]>[];
-
-  constructor(callList: GetCall<TIn, TOut[]>[]) {
-    this.dbCallList = callList;
-  }
-
-  async executeCall(): Promise<TOut[]> {
-    const result: TOut[] = [];
-    const callList: Promise<TOut | any>[] = [];
-    for (const dbCall of this.dbCallList) {
-      callList.push(
-        dbCall.executeCall().then((data) => {
-          result.push(...data);
-        })
-      );
-    }
-    await Promise.all(callList);
-    return result;
-  }
-}
-
 class Callback<T = any> {
   callback: (result: T, ...args) => void;
   args: any[] | null = null;
@@ -228,6 +205,8 @@ export class CashEntry<TIn = any, TOut = any> {
   missedWhileHidden = false;
   // loaded in advance (see prefetchGet): valid for PREFETCH_VALID_SECONDS
   prefetched = false;
+  // entries of other URLs contained in this data (e.g. the tasks of a task list), see seedEntry
+  seedRelated: ((data: TOut) => SeedItem[]) | null = null;
 
   get maxDelaySeconds(): number {
     if (this.callbackList.length > 0) {
@@ -245,7 +224,8 @@ export class CashEntry<TIn = any, TOut = any> {
     url: string,
     empty: TIn | any = {},
     authHeaderType = EndpointAuthorisationType.MODERATOR,
-    dataPreparation: ((data: TIn) => Promise<TOut>) | null = null
+    dataPreparation: ((data: TIn) => Promise<TOut>) | null = null,
+    seed: { data: TOut; fetchStartedAt: number } | null = null
   ) {
     this.callbackList = [];
     this.callTimestamp = -1;
@@ -260,7 +240,20 @@ export class CashEntry<TIn = any, TOut = any> {
     );
     this.scopes = getScopesFromUrl(this.parameter.url);
     this.scopesFromData = this.scopes.length === 0;
-    this.executeCall(false);
+    if (seed) {
+      // data is already known from another request: counts as loaded when that request started,
+      // so the change feed reloads it for every change after that time
+      this.data = seed.data;
+      this.callTimestamp = seed.fetchStartedAt;
+      this.fetchStartedAt = seed.fetchStartedAt;
+      if (this.scopesFromData)
+        this.scopes = getScopesFromData(this.parameter.url, this.data);
+      if (this.scopes.length > 0) syncService.useFeed(this.authHeaderType);
+      this.isRefreshing = false;
+      this.valid = true;
+    } else {
+      this.executeCall(false);
+    }
   }
 
   get authHeaderType(): EndpointAuthorisationType {
@@ -362,6 +355,10 @@ export class CashEntry<TIn = any, TOut = any> {
     if (this.scopes.length > 0) syncService.useFeed(this.authHeaderType);
     this.isRefreshing = false;
     this.valid = true;
+    if (this.seedRelated) {
+      for (const item of this.seedRelated(data))
+        seedEntry(item, this.authHeaderType, this.fetchStartedAt);
+    }
     return true;
   }
 
@@ -632,6 +629,41 @@ export function prefetchGet<TIn = any, TOut = any>(
   }, PREFETCH_VALID_SECONDS * 1000);
 }
 
+export interface SeedItem<TIn = any, TOut = any> {
+  url: string;
+  // data as the entry would hold it (after dataPreparation)
+  data: TOut;
+  empty?: TIn | any;
+  dataPreparation?: ((data: TIn) => Promise<TOut>) | null;
+}
+
+/**
+ * Create the entry of a URL from data that is already known from another request (e.g. the
+ * single tasks from the task list), so that a later registerGet of the URL needs no request.
+ * Existing entries are kept: the change feed keeps them up to date. Unused seeded entries are
+ * removed after some time.
+ */
+function seedEntry(
+  item: SeedItem,
+  authHeaderType: EndpointAuthorisationType,
+  fetchStartedAt: number
+): void {
+  const key = cashKey(item.url);
+  if (key in dataCash) return;
+  const entry = new CashEntry(
+    item.url,
+    item.empty ?? {},
+    authHeaderType,
+    item.dataPreparation ?? null,
+    { data: item.data, fetchStartedAt }
+  );
+  dataCash[key] = entry;
+  setTimeout(() => {
+    if (dataCash[key] === entry && entry.callbackList.length === 0)
+      delete dataCash[key];
+  }, PREFETCH_VALID_SECONDS * 1000);
+}
+
 export async function refreshCash(url: string): Promise<void> {
   const key = cashKey(url);
   if (key in dataCash) {
@@ -652,13 +684,4 @@ export function getCash(url: string): any {
     return dataCash[key].data;
   }
   return null;
-}
-
-export function getCallStatistic(): { [key: string]: number } {
-  const result: { [key: string]: number } = {};
-  for (const key of Object.keys(dataCash)) {
-    const call = dataCash[key].parameter;
-    result[call.url] = call.callCount;
-  }
-  return result;
 }

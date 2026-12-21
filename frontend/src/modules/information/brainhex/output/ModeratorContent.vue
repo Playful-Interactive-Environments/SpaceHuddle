@@ -120,7 +120,7 @@ import { filterCounted } from '@/utils/moderatorData';
     QuizResult,
   },
 })
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   task: Task | null = null;
   sessionId!: string;
@@ -280,6 +280,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style scoped lang="scss">

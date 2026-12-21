@@ -18,7 +18,7 @@
     v-for="(question, index) in questions.filter(
       (item) => item.questionType !== QuestionType.INFO
     )"
-    :key="question.id"
+    :key="question.id!"
   >
     <h2>
       {{ index + 1 }}.
@@ -65,7 +65,7 @@ import { filterCounted } from '@/utils/moderatorData';
 @Options({
   components: { QuizResult, Highscore },
 })
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
   moduleQuestionnaireType: QuestionnaireType = QuestionnaireType.QUIZ;
   QuestionnaireType = QuestionnaireType;
@@ -157,6 +157,8 @@ export default class ModuleStatistic extends Vue {
     this.choices = choices;
   }
 }
+
+export default ModuleStatistic;
 </script>
 
 <style lang="scss" scoped>

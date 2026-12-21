@@ -157,6 +157,10 @@ interface HighscoreData {
         rate: number;
         totalCount: number;
         collectedCount: number;
+        averageSpeed: number;
+        maxSpeed: number;
+        consumption: number;
+        persons: number;
       };
     }[];
   };
@@ -165,7 +169,7 @@ interface HighscoreData {
 @Options({
   components: { FontAwesomeIcon },
 })
-export default class Highscore extends Vue {
+class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -262,6 +266,8 @@ export default class Highscore extends Vue {
     return false;
   }
 }
+
+export default Highscore;
 </script>
 
 <style lang="scss" scoped>

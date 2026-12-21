@@ -127,15 +127,12 @@
       <div v-if="selectedObject && showOptions" @click="deleteSelectedObject">
         <font-awesome-icon icon="trash" />
       </div>
+      <!-- save is always visible (not only in the expanded toolbar), greyed out with a hint
+        until enough objects are placed -->
       <div
-        v-if="!level && showOptions && isReadyForSave"
-        @click="showLevelSettings = true"
-      >
-        <font-awesome-icon icon="save" />
-      </div>
-      <div
-        v-else-if="level && showOptions && isReadyForSave"
-        @click="saveCurrentLevel"
+        :class="{ disabled: !isReadyForSave }"
+        :title="saveHint"
+        @click="saveClicked"
       >
         <font-awesome-icon icon="save" />
       </div>
@@ -273,6 +270,8 @@ import * as placeable from '@/types/game/Placeable';
 import { v4 as uuidv4 } from 'uuid';
 import * as pixiUtil from '@/utils/pixi';
 import * as levelService from '@/services/level-service';
+import { rotatedBounds } from '@/utils/game/rotatedBounds';
+import { toRadians } from '@/utils/angle';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import LevelSettings from '@/components/shared/organisms/game/LevelSettings.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -322,6 +321,7 @@ interface LevelPlaceable extends placeable.Placeable, IGameObjectSource {}
     },
   },
   components: {
+    GameContainer,
     FontAwesomeIcon,
     LevelSettings,
     DrawerBottomOverlay,
@@ -331,7 +331,10 @@ interface LevelPlaceable extends placeable.Placeable, IGameObjectSource {}
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class LevelBuilder extends Vue {
+class LevelBuilder extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare ObjectSpace: typeof ObjectSpaceType;
+
   @Prop() readonly taskId!: string;
   @Prop() readonly levelType!: string;
   @Prop({ default: EndpointAuthorisationType.PARTICIPANT })
@@ -348,14 +351,11 @@ export default class LevelBuilder extends Vue {
   @Prop() readonly gameConfig!: placeable.PlaceableConfig;
   @Prop({ default: 0 }) readonly colliderDelta!: number;
   @Prop({ default: null }) readonly customSortOrder!:
-    | ((placeable: LevelPlaceable) => number)
-    | null;
+    ((placeable: LevelPlaceable) => number) | null;
   @Prop({ default: null }) readonly customScaleFactor!:
-    | ((placeable: LevelPlaceable) => number)
-    | null;
+    ((placeable: LevelPlaceable) => number) | null;
   @Prop({ default: null }) readonly customSaturation!:
-    | ((placeable: LevelPlaceable) => number)
-    | null;
+    ((placeable: LevelPlaceable) => number) | null;
   activeObjectType = '';
   activeObjectName = '';
   showToolbox = false;
@@ -380,8 +380,31 @@ export default class LevelBuilder extends Vue {
   CollisionBorderType = CollisionBorderType;
   LevelWorkflowType = LevelWorkflowType;
 
+  // participants get coins for a level, so it needs a minimum of objects;
+  // the moderator can save any level with objects (e.g. while building it up)
+  get minCountForSave(): number {
+    return this.authHeaderTyp === EndpointAuthorisationType.MODERATOR ? 1 : 6;
+  }
+
   get isReadyForSave(): boolean {
-    return this.placedObjects.length > 5;
+    return this.placedObjects.length >= this.minCountForSave;
+  }
+
+  get saveHint(): string {
+    return this.isReadyForSave
+      ? ''
+      : this.$t(
+          'shared.organism.game.levelBuilder.minCountForSave',
+          { count: this.minCountForSave },
+          this.minCountForSave
+        );
+  }
+
+  saveClicked(): void {
+    if (!this.isReadyForSave) {
+      ElMessage({ message: this.saveHint, type: 'warning', showClose: true });
+    } else if (!this.level) this.showLevelSettings = true;
+    else this.saveCurrentLevel();
   }
 
   get inactiveColor(): string {
@@ -735,7 +758,7 @@ export default class LevelBuilder extends Vue {
     return pixiUtil.getSpriteAspect(spriteSheet, objectName);
   }
 
-  async saveCurrentLevel(name: string): Promise<void> {
+  async saveCurrentLevel(name?: string): Promise<void> {
     this.isSaving = true;
     const items = this.renderList.map((obj) => {
       const saveObj = placeable.convertToBase(obj);
@@ -825,7 +848,6 @@ export default class LevelBuilder extends Vue {
               'shared.organism.game.levelBuilder.maxCountPlaced'
             ),
             type: 'error',
-            center: true,
             showClose: true,
           });
           return;
@@ -869,7 +891,8 @@ export default class LevelBuilder extends Vue {
     configName: string,
     texture: PIXI.Texture<PIXI.Resource>,
     width: number,
-    position: [number, number]
+    position: [number, number],
+    rotation = 0
   ): [number, number] {
     let placingRegionList =
       this.gameConfig[this.levelType].categories[configType].items[configName]
@@ -879,10 +902,26 @@ export default class LevelBuilder extends Vue {
         this.gameConfig[this.levelType].categories[configType].settings
           .placingRegions;
     if (this.$refs.gameContainer && !!placingRegionList) {
-      const container = this.$refs.gameContainer as GameContainer;
+      const container = this.$refs.gameContainer as InstanceType<
+        typeof GameContainer
+      >;
       const aspect = (texture as any).orig.width / (texture as any).orig.height;
       const aspectContainer = container.getBackgroundAspect();
-      const height = (width / aspect) * aspectContainer;
+      const configParameter =
+        this.gameConfig[this.levelType].categories[configType].items[
+          configName
+        ];
+      // a rotated object needs the space of its rotated bounding box; positions are
+      // relative to the background (x and y in different units), so the rotation is
+      // calculated in x units (height / aspectContainer)
+      const bounds = rotatedBounds(
+        width,
+        width / aspect,
+        configParameter.pivot ?? [0.5, 0.5],
+        toRadians(360 - rotation)
+      );
+      width = bounds.width;
+      const height = bounds.height * aspectContainer;
 
       const getClosesPosition = (
         offsetAmount = 0,
@@ -927,11 +966,7 @@ export default class LevelBuilder extends Vue {
         this.gameConfig[this.levelType].categories[configType].settings
           .checkCompletelyInside;
       if (checkCompletelyInside) {
-        const configParameter =
-          this.gameConfig[this.levelType].categories[configType].items[
-            configName
-          ];
-        const pivot = configParameter.pivot ?? [0.5, 0.5];
+        const pivot = bounds.pivot;
         position[0] = getClosesPosition(width / 2, pivot)[0];
         position[1] = getClosesPosition(height / 2, pivot)[1];
         /*const placingRegion = placingRegionList[0];
@@ -970,7 +1005,8 @@ export default class LevelBuilder extends Vue {
         selectedSource.name,
         texture,
         configParameter.width * selectedSource.scale,
-        position
+        position,
+        selectedSource.rotation
       );
       if (
         newPosition[0] !== previousPosition[0] ||
@@ -1004,6 +1040,8 @@ export default class LevelBuilder extends Vue {
       if (newValue < 0) newValue += 360;
       if (newValue > 360) newValue -= 360;
       selectedSource.rotation = newValue;
+      // the rotated object may now reach over the edge of the placing region
+      this.placeablePositionChanged(selectedSource.position);
     }
   }
 
@@ -1121,7 +1159,6 @@ export default class LevelBuilder extends Vue {
             ElMessage({
               message: this.$t('confirm.clipboard.pasteNoData'),
               type: 'error',
-              center: true,
               showClose: true,
             });
           }
@@ -1129,7 +1166,6 @@ export default class LevelBuilder extends Vue {
           ElMessage({
             message: this.$t('confirm.clipboard.pasteNoData'),
             type: 'error',
-            center: true,
             showClose: true,
           });
         }
@@ -1137,6 +1173,8 @@ export default class LevelBuilder extends Vue {
     });
   }
 }
+
+export default LevelBuilder;
 </script>
 
 <style scoped lang="scss">
@@ -1161,6 +1199,10 @@ export default class LevelBuilder extends Vue {
 
 .overlay-selected-item {
   z-index: 100;
+
+  .disabled {
+    opacity: 0.4;
+  }
   position: absolute;
   top: 1rem;
   left: 1rem;

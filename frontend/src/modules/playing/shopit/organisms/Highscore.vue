@@ -23,7 +23,7 @@
           (a, b) =>
             (b.parameter[sortColumn] - a.parameter[sortColumn]) * sortOrder
         )
-        .slice(0, this.highScoreCount)"
+        .slice(0, highScoreCount)"
       :key="entry.participantId"
     >
       <td>{{ index + 1 }}.</td>
@@ -89,7 +89,7 @@ export const isShopitHighscore = (result: LevelResult): boolean =>
   components: { FontAwesomeIcon },
   emits: ['selectionDone'],
 })
-export default class Highscore extends Vue {
+class Highscore extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -153,6 +153,8 @@ export default class Highscore extends Vue {
     } else this.highScoreCount = this.highScoreList.length;
   }
 }
+
+export default Highscore;
 </script>
 
 <style lang="scss" scoped>
@@ -161,7 +163,7 @@ export default class Highscore extends Vue {
   width: 100%;
 }
 
-.highscore::v-deep(.footer) {
+.highscore:deep(.footer) {
   text-align: center;
   background-color: unset;
 }

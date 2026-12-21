@@ -81,6 +81,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -103,7 +104,7 @@ import * as vehicleCalculation from '@/modules/playing/moveit/types/Vehicle';
 import {
   NavigationType,
   MovingType,
-} from '@/modules/playing/moveit/organisms/SelectChallenge.vue';
+} from '@/modules/playing/moveit/utils/navigation';
 import { AvatarUnicode } from '@/types/enum/AvatarUnicode';
 import Highscore from '@/modules/playing/moveit/organisms/Highscore.vue';
 import { Vehicle } from '@/modules/playing/moveit/types/Vehicle';
@@ -116,7 +117,7 @@ import { filterCounted } from '@/utils/moderatorData';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModuleStatistic extends Vue {
+class ModuleStatistic extends Vue {
   @Prop() readonly taskId!: string;
   task: Task | null = null;
   allSteps: TaskParticipantIterationStep[] = [];
@@ -772,4 +773,6 @@ export default class ModuleStatistic extends Vue {
     this.deregisterAll();
   }
 }
+
+export default ModuleStatistic;
 </script>

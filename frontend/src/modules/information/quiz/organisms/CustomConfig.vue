@@ -135,10 +135,7 @@ import * as cashService from '@/services/cash-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class CustomConfig
-  extends Vue
-  implements CustomParameter, CustomSync
-{
+class CustomConfig extends Vue implements CustomParameter, CustomSync {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
 
@@ -257,4 +254,6 @@ export default class CustomConfig
     return false;
   }
 }
+
+export default CustomConfig;
 </script>

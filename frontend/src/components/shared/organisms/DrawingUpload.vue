@@ -117,7 +117,7 @@ import * as themeColors from '@/utils/themeColors';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class DrawingUpload extends Vue {
+class DrawingUpload extends Vue {
   @Prop({ default: null }) modelValue!: string | null;
   @Prop({ default: false }) showModal!: boolean;
 
@@ -176,7 +176,6 @@ export default class DrawingUpload extends Vue {
     this.reset();
   }
 
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   defaultSize({ imageSize, visibleArea }) {
     return {
       width: (visibleArea || imageSize).width,
@@ -244,6 +243,8 @@ export default class DrawingUpload extends Vue {
     }
   }
 }
+
+export default DrawingUpload;
 </script>
 
 <style lang="scss" scoped>
@@ -253,16 +254,16 @@ export default class DrawingUpload extends Vue {
   margin-right: 0.5rem;
 }
 
-.vue-advanced-cropper::v-deep(.vue-advanced-cropper__background),
-.vue-advanced-cropper::v-deep(.vue-advanced-cropper__foreground) {
+.vue-advanced-cropper:deep(.vue-advanced-cropper__background),
+.vue-advanced-cropper:deep(.vue-advanced-cropper__foreground) {
   background: white;
 }
 
-.vue-advanced-cropper::v-deep(.vue-simple-handler) {
+.vue-advanced-cropper:deep(.vue-simple-handler) {
   background: var(--color-primary);
 }
 
-.vue-advanced-cropper::v-deep(.vue-simple-line) {
+.vue-advanced-cropper:deep(.vue-simple-line) {
   border-color: var(--color-primary);
   border-style: dashed;
   border-width: 0.5px;

@@ -214,7 +214,7 @@ import ImagePicker from '@/components/moderator/atoms/ImagePicker.vue';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
@@ -449,6 +449,8 @@ export default class Participant extends Vue {
     if (this.trackingManager) this.trackingManager.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>

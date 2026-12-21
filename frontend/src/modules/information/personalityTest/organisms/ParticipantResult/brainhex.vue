@@ -115,14 +115,15 @@ import { BrainhexValue } from '@/modules/information/personalityTest/types/Brain
   components: {},
   emits: [],
 })
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ParticipantResult extends Vue {
+class ParticipantResult extends Vue {
   @Prop() readonly test!: string;
   @Prop() readonly resultValue!: BrainhexValue;
 
   showResultType = false;
   dialogResultType = '';
 }
+
+export default ParticipantResult;
 </script>
 
 <style lang="scss" scoped>
@@ -135,7 +136,7 @@ export default class ParticipantResult extends Vue {
   text-align: left;
 }
 
-.markdown .el-image::v-deep(img) {
+.markdown .el-image:deep(img) {
   max-height: unset;
   padding: unset;
 }

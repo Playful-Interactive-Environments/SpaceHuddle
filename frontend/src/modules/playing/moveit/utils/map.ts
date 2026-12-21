@@ -1,5 +1,4 @@
 import { Map, LayerSpecification, MapGeoJSONFeature } from 'maplibre-gl';
-import { createCanvas } from 'canvas';
 import * as turfUtils from '@/utils/turf';
 import * as turf from '@turf/turf';
 
@@ -461,7 +460,9 @@ export function calculateStreetMask(map: Map, streetLayers: string[]): string {
     );
     //console.log(streets);
 
-    const canvas = createCanvas(mapSize[0], mapSize[1]);
+    const canvas = document.createElement('canvas');
+    canvas.width = mapSize[0];
+    canvas.height = mapSize[1];
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
     ctx.strokeStyle = 'black';

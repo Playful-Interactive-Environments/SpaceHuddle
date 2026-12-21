@@ -1,12 +1,12 @@
 import { ValidationRule, ValidationRules } from '@/types/ui/ValidationRule';
-import app from '@/main';
+import { activeI18n } from '@/i18n';
 import ValidationMethods from '@/types/ui/ValidationMethods';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
 const translateMessageKey = (messageKey: string): string | undefined => {
-  if (app)
-    return app.config.globalProperties.$t(`error.vuelidate.${messageKey}`);
+  if (activeI18n)
+    return (activeI18n.global as any).t(`error.vuelidate.${messageKey}`);
   return undefined;
 };
 
@@ -190,14 +190,14 @@ export interface ValidationRuleDefinition {
   ruleToLong: (max: number) => ValidationRule;
   rulePassword: ValidationRule;
   ruleMatch: (match: string, message: string) => ValidationRule;
-  ruleRequiredIf: (ifCondition: boolean, message: string) => ValidationRule;
+  ruleRequiredIf: (ifCondition: boolean, message?: string) => ValidationRule;
   ruleKeyword: ValidationRule;
   ruleSelection: ValidationRule;
   ruleStateMessage: ValidationRule;
   ruleTrigger: (
     form: () => ValidationMethods,
-    triggerRule: string,
-    triggerOnlyIfSet: boolean
+    triggerRule?: string,
+    triggerOnlyIfSet?: boolean
   ) => ValidationRule;
 }
 

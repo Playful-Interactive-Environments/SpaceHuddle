@@ -57,7 +57,7 @@ import LanguageSettings from '@/components/moderator/organisms/settings/Language
     LanguageSettings,
   },
 })
-export default class ModeratorProfile extends Vue {
+class ModeratorProfile extends Vue {
   email = '';
   showLanguageSettings = false;
 
@@ -77,6 +77,8 @@ export default class ModeratorProfile extends Vue {
     });
   }
 }
+
+export default ModeratorProfile;
 </script>
 
 <style lang="scss" scoped>

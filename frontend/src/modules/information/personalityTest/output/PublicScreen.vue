@@ -19,9 +19,7 @@ import { Task } from '@/types/api/Task';
 @Options({
   components: { ResultTypeResult },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -44,6 +42,8 @@ export default class PublicScreen extends Vue {
     this.test = task.modules[0].parameter.test;
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped></style>

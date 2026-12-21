@@ -33,7 +33,7 @@
           >
             <sprite
               v-if="getParticleTexture(activeTabName, index - 1)"
-              :texture="getParticleTexture(activeTabName, index - 1)"
+              :texture="getParticleTexture(activeTabName, index - 1)!"
               :width="particleRadius * 2"
               :height="particleRadius * 2"
               :anchor="0.5"
@@ -320,6 +320,8 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
+import GameContainer from '@/components/shared/atoms/game/GameContainer.vue';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { ParticleState } from '@/modules/playing/moveit/organisms/CleanUpParticles.vue';
@@ -336,7 +338,7 @@ import {
   TrackingData,
   normalizedTrackingData,
 } from '@/modules/playing/moveit/utils/trackingData';
-import { drivingStepTime } from '@/modules/playing/moveit/organisms/DriveToLocation.vue';
+import { drivingStepTime } from '@/modules/playing/moveit/utils/consts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
@@ -384,11 +386,12 @@ const emptyParticleState = {
 
 @Options({
   components: {
+    GameContainer,
     Line,
   },
   emits: [],
 })
-export default class ShowResult extends Vue {
+class ShowResult extends Vue {
   @Prop() readonly trackingManager!: TrackingManager;
   @Prop({ default: { category: 'car', type: 'sport' } })
   readonly vehicle!: vehicleCalculation.Vehicle;
@@ -777,6 +780,8 @@ export default class ShowResult extends Vue {
     if (this.maxChartValue < totalValue) this.maxChartValue = totalValue;
   }
 }
+
+export default ShowResult;
 </script>
 
 <style scoped lang="scss">
@@ -797,8 +802,9 @@ h1 {
 }
 
 .successState {
-  background-image: linear-gradient(#ffffffee, #ffffff00),
-    url('~@/modules/playing/moveit/assets/net.png');
+  background-image:
+    linear-gradient(#ffffffee, #ffffff00),
+    url('@/modules/playing/moveit/assets/net.png');
 }
 
 .result {
@@ -832,7 +838,7 @@ h1 {
   width: 100%;
 }
 
-.el-rate::v-deep(.el-icon) {
+.el-rate:deep(.el-icon) {
   height: 5em;
   width: 5em;
 

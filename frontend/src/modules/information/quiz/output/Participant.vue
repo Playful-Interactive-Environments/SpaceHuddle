@@ -118,11 +118,11 @@
             }"
             :plain="answer.isHighlightedTemporarily"
             :disabled="!isActive"
-            v-on:click="changeVote(answer.answer.id)"
+            v-on:click="changeVote(answer.answer.id!)"
           >
             <template #icon>
               <font-awesome-icon
-                v-if="isAnswerSelected(answer.answer.id)"
+                v-if="isAnswerSelected(answer.answer.id!)"
                 icon="circle-check"
               />
               <font-awesome-icon v-else :icon="['far', 'circle']" />
@@ -139,7 +139,7 @@
           <div v-if="quizState === QuestionState.RESULT_ANSWER">
             <div
               v-for="element in publicAnswerList"
-              :key="element.answer.id"
+              :key="element.answer.id!"
               class="media orderDraggable link outline-thick correct"
             >
               <h2 class="media-left">
@@ -184,20 +184,20 @@
           1 <font-awesome-icon icon="star" /> =
           {{ $t('module.information.quiz.participant.bad') }}
           <br />
-          {{ activeQuestion.maxValue }}
+          {{ activeQuestion?.maxValue }}
           <font-awesome-icon icon="star" /> =
           {{ $t('module.information.quiz.participant.good') }}
           <br />
           <el-rate
             v-if="quizState !== QuestionState.RESULT_ANSWER"
-            :max="activeQuestion.maxValue ?? undefined"
+            :max="activeQuestion?.maxValue ?? undefined"
             v-model="activeAnswer.numValue"
             size="large"
             v-on:change="inputChanged"
           ></el-rate>
           <el-rate
             v-else
-            :max="activeQuestion.maxValue ?? undefined"
+            :max="activeQuestion?.maxValue ?? undefined"
             v-model="animateNumResult"
             :disabled="true"
             size="large"
@@ -209,10 +209,10 @@
             size="large"
             v-on:change="inputChanged"
           >
-            <el-radio-button :label="1">{{
+            <el-radio-button :value="1">{{
               $t(`module.information.quiz.participant.yes`)
             }}</el-radio-button>
-            <el-radio-button :label="0">{{
+            <el-radio-button :value="0">{{
               $t(`module.information.quiz.participant.no`)
             }}</el-radio-button>
           </el-radio-group>
@@ -222,16 +222,16 @@
             activeQuestionType === QuestionType.SLIDER &&
             quizState !== QuestionState.RESULT_ANSWER
           "
-          :min="activeQuestion.minValue ?? undefined"
-          :max="activeQuestion.maxValue ?? undefined"
+          :min="activeQuestion?.minValue ?? undefined"
+          :max="activeQuestion?.maxValue ?? undefined"
           v-model="activeAnswer.numValue"
           v-on:change="inputChanged"
           :marks="activeQuestionRange"
         ></el-slider>
         <el-slider
           v-else-if="activeQuestionType === QuestionType.SLIDER"
-          :min="activeQuestion.minValue ?? undefined"
-          :max="activeQuestion.maxValue ?? undefined"
+          :min="activeQuestion?.minValue ?? undefined"
+          :max="activeQuestion?.maxValue ?? undefined"
           v-model="animateNumResult"
           :marks="activeQuestionRange"
           :disabled="true"
@@ -241,13 +241,13 @@
           class="media"
         >
           <div class="media-left">
-            {{ activeQuestion.minValue }}
+            {{ activeQuestion?.minValue }}
           </div>
           <el-input-number
             v-if="quizState !== QuestionState.RESULT_ANSWER"
             class="media-content"
-            :max="activeQuestion.maxValue ?? undefined"
-            :min="activeQuestion.minValue ?? undefined"
+            :max="activeQuestion?.maxValue ?? undefined"
+            :min="activeQuestion?.minValue ?? undefined"
             :value-on-clear="null"
             v-model="activeAnswer.numValue"
             v-on:change="inputChanged"
@@ -256,13 +256,13 @@
           <el-input-number
             v-else
             class="media-content"
-            :max="activeQuestion.maxValue ?? undefined"
-            :min="activeQuestion.minValue ?? undefined"
+            :max="activeQuestion?.maxValue ?? undefined"
+            :min="activeQuestion?.minValue ?? undefined"
             v-model="animateNumResult"
             :disabled="true"
           ></el-input-number>
           <div class="media-right">
-            {{ activeQuestion.maxValue }}
+            {{ activeQuestion?.maxValue }}
           </div>
         </div>
         <el-input
@@ -271,7 +271,7 @@
             quizState !== QuestionState.RESULT_ANSWER
           "
           type="textarea"
-          rows="3"
+          :rows="3"
           v-model="activeAnswer.textValue"
           v-on:change="inputChanged"
           v-on:input="inputChanged"
@@ -279,7 +279,7 @@
         <el-input
           v-else-if="activeQuestionType === QuestionType.TEXT"
           type="textarea"
-          rows="3"
+          :rows="3"
           v-model="textResult"
           :disabled="true"
         ></el-input>
@@ -342,6 +342,7 @@
 </template>
 
 <script lang="ts">
+import quizImage from '@/assets/illustrations/Quiz/QuizImage.jpg';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import ParticipantModuleDefaultContainer from '@/components/participant/organisms/layout/ParticipantModuleDefaultContainer.vue';
@@ -414,7 +415,7 @@ const isNumberQuestion = (questionType: QuestionType): boolean =>
     draggable,
   },
 })
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -579,7 +580,8 @@ export default class Participant extends Vue {
     return this.questionnaireType !== QuestionnaireType.SURVEY;
   }
 
-  get loading(): boolean {
+  // fades out the loading screen of the module (once, after mounting)
+  fadeOutLoadingScreen(): boolean {
     const element = document.getElementById('loadingScreen');
 
     if (element != null && !element.classList.contains('zeroOpacity')) {
@@ -597,7 +599,7 @@ export default class Participant extends Vue {
   initData = true;
   mounted(): void {
     this.initData = true;
-    this.loading;
+    this.fadeOutLoadingScreen();
   }
 
   get hasImage(): boolean {
@@ -675,7 +677,7 @@ export default class Participant extends Vue {
   get getImageSrc(): string {
     if (this.hasImage) {
       //check image src and return. this is just a dummy picture for now
-      return require('@/assets/illustrations/Quiz/QuizImage.jpg');
+      return quizImage;
     } else {
       return '';
     }
@@ -1432,6 +1434,8 @@ export default class Participant extends Vue {
     if (this.trackingManager) this.trackingManager.deregisterAll();
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -1445,7 +1449,7 @@ export default class Participant extends Vue {
   }
 }
 
-.el-space::v-deep(.el-space__item) {
+.el-space:deep(.el-space__item) {
   width: 100%;
 }
 
@@ -1453,7 +1457,7 @@ export default class Participant extends Vue {
   height: auto;
 }
 
-.module-content::v-deep(.question) {
+.module-content:deep(.question) {
   text-transform: none;
   font-weight: var(--font-weight-bold);
   font-size: var(--el-font-size-extra-large);
@@ -1495,7 +1499,7 @@ export default class Participant extends Vue {
   z-index: 1;
 }
 
-#PMDC::v-deep(.el-steps) {
+#PMDC:deep(.el-steps) {
   margin-bottom: 3%;
 }
 
@@ -1541,7 +1545,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }
@@ -1599,7 +1603,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   border: 10px solid var(--color-dark-contrast-light);
 }
 
-.el-space::v-deep(.outline-thick):hover {
+.el-space:deep(.outline-thick):hover {
   background-color: var(--color-dark-contrast);
   border-color: var(--color-dark-contrast-light);
   color: white;
@@ -1611,7 +1615,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   border-style: solid;
 }
 
-.el-space::v-deep(.link) > span {
+.el-space:deep(.link) > span {
   width: 100%;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -1623,16 +1627,16 @@ div#loadingScreen > span#loading::v-deep(.path) {
   }
 }
 
-.el-space::v-deep(.link) {
+.el-space:deep(.link) {
   height: auto;
   padding: 2% 5% 2% 5%;
 }
 
-.el-space::v-deep(.fa-circle-check) > path {
+.el-space:deep(.fa-circle-check) > path {
   fill: var(--color-informing);
 }
 
-.el-space::v-deep(.fa-circle) > path {
+.el-space:deep(.fa-circle) > path {
   fill: var(--color-dark-contrast-light);
 }
 
@@ -1659,7 +1663,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   margin-top: 2rem;
 }
 
-.el-button::v-deep(> span) {
+.el-button:deep(> span) {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -1669,7 +1673,7 @@ div#loadingScreen > span#loading::v-deep(.path) {
   overflow: unset;
 }
 
-.question-image::v-deep(img.el-image__preview) {
+.question-image:deep(img.el-image__preview) {
   height: 5rem;
   object-fit: contain;
   background-color: var(--color-primary);
@@ -1684,7 +1688,7 @@ label {
   font-weight: var(--font-weight-semibold);
 }
 
-.el-slider::v-deep(.el-slider__stop) {
+.el-slider:deep(.el-slider__stop) {
   width: 0.1px;
 }
 
@@ -1725,9 +1729,10 @@ label {
   .el-slider,
   .el-rate,
   .el-input-number,
-  .el-textarea::v-deep(.el-textarea__inner) {
+  .el-textarea:deep(.el-textarea__inner) {
     border-radius: 0;
-    background: linear-gradient(
+    background:
+      linear-gradient(
         color-mix(in srgb, var(--color-informing) 45%, transparent),
         color-mix(in srgb, var(--color-informing) 45%, transparent)
       ),
@@ -1745,8 +1750,8 @@ label {
     padding: 1.5rem;
   }
 
-  .el-input-number::v-deep(.el-input-number__decrease),
-  .el-input-number::v-deep(.el-input-number__increase) {
+  .el-input-number:deep(.el-input-number__decrease),
+  .el-input-number:deep(.el-input-number__increase) {
     background-color: color-mix(
       in srgb,
       var(--el-fill-color-light) 60%,
@@ -1755,21 +1760,22 @@ label {
     border-radius: 0;
   }
 
-  .el-input-number::v-deep(.el-input__wrapper) {
+  .el-input-number:deep(.el-input__wrapper) {
     background-color: transparent;
     border-radius: 0;
   }
 
-  .el-rate::v-deep(.el-rate__item) {
+  .el-rate:deep(.el-rate__item) {
     color: var(--color-dark-contrast);
   }
 
-  .el-slider::v-deep(.el-slider__marks-text) {
+  .el-slider:deep(.el-slider__marks-text) {
     color: var(--color-dark-contrast);
   }
 
   #submitScreen {
-    background: linear-gradient(
+    background:
+      linear-gradient(
         color-mix(in srgb, var(--color-informing) 45%, transparent),
         color-mix(in srgb, var(--color-informing) 45%, transparent)
       ),
@@ -1779,20 +1785,23 @@ label {
   }
 }
 
-[module-theme='paper'].module-content::v-deep(.media) {
+[module-theme='paper'].module-content:deep(.media) {
   --module-color: var(--color-dark-contrast);
 }
 
-[module-theme='paper'].module-content::v-deep(.fixed) {
+[module-theme='paper'].module-content:deep(.fixed) {
   margin: 0 -2rem -1rem -2rem;
   padding: 1rem 2rem;
   width: calc(100% + 4rem);
 }
 
 [module-theme='interview'] {
-  background-image: url('@/modules/information/quiz/assets/lectern.png'),
+  background-image:
+    url('@/modules/information/quiz/assets/lectern.png'),
     url('@/modules/information/quiz/assets/stage.png');
-  background-position: center bottom, left top;
+  background-position:
+    center bottom,
+    left top;
   background-repeat: no-repeat;
   background-size: contain, cover;
 
@@ -1801,7 +1810,7 @@ label {
   .el-slider,
   .el-rate,
   .el-input-number,
-  .el-textarea::v-deep(.el-textarea__inner) {
+  .el-textarea:deep(.el-textarea__inner) {
     border-radius: var(--border-radius) var(--border-radius) 0
       var(--border-radius);
     background-color: color-mix(
@@ -1821,16 +1830,16 @@ label {
     padding: 1.5rem;
   }
 
-  .el-rate::v-deep(.el-rate__item) {
+  .el-rate:deep(.el-rate__item) {
     color: var(--color-dark-contrast);
   }
 
-  .el-slider::v-deep(.el-slider__marks-text) {
+  .el-slider:deep(.el-slider__marks-text) {
     color: var(--color-dark-contrast);
   }
 
-  .el-input-number::v-deep(.el-input-number__decrease),
-  .el-input-number::v-deep(.el-input-number__increase) {
+  .el-input-number:deep(.el-input-number__decrease),
+  .el-input-number:deep(.el-input-number__increase) {
     background-color: color-mix(
       in srgb,
       var(--el-fill-color-light) 60%,
@@ -1838,15 +1847,15 @@ label {
     );
   }
 
-  .el-input-number::v-deep(.el-input-number__decrease) {
+  .el-input-number:deep(.el-input-number__decrease) {
     border-radius: var(--border-radius) 0 0 var(--border-radius);
   }
 
-  .el-input-number::v-deep(.el-input-number__increase) {
+  .el-input-number:deep(.el-input-number__increase) {
     border-radius: 0 calc(var(--border-radius) - 3px) 0 0;
   }
 
-  .el-input-number::v-deep(.el-input__wrapper) {
+  .el-input-number:deep(.el-input__wrapper) {
     background-color: transparent;
     border-radius: var(--border-radius) var(--border-radius) 0
       var(--border-radius);
@@ -1865,7 +1874,7 @@ label {
   }
 }
 
-[module-theme='interview'].module-content::v-deep(.fixed) {
+[module-theme='interview'].module-content:deep(.fixed) {
   margin: 0 -2rem -1rem -2rem;
   padding: 1rem 2rem;
   width: calc(100% + 4rem);
@@ -1876,13 +1885,13 @@ label {
   margin: auto 0.5rem;
 }
 
-.fullwidth::v-deep(> span) {
+.fullwidth:deep(> span) {
   display: inline-block;
   width: 100%;
   text-align: center;
 }
 
-.module-content::v-deep(.participant-content) {
+.module-content:deep(.participant-content) {
   padding-bottom: 1rem;
 }
 
@@ -1892,7 +1901,7 @@ label {
   height: unset;
 }
 
-.el-rate::v-deep(.el-icon) {
+.el-rate:deep(.el-icon) {
   height: 2.5em;
   width: 2.5em;
   margin-top: 1rem;

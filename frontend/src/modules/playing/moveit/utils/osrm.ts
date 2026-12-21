@@ -1,4 +1,4 @@
-import { FeatureCollection } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import * as turf from '@turf/turf';
 import * as turfUtils from '@/utils/turf';
 import { OsrmCustom, OSRMWayPoint } from '@/utils/osrm';

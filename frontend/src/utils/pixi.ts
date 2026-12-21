@@ -3,7 +3,30 @@ import { GradientFactory } from '@pixi-essentials/gradients';
 import { delay, until } from '@/utils/wait';
 import { EventType } from '@/types/enum/EventType';
 import { v4 as uuidv4 } from 'uuid';
-import app from '@/main';
+import eventBus from '@/utils/eventBus';
+
+// Pixi 7: unloading a spritesheet calls spritesheet.destroy(true), which destroys the
+// sheet image although the image is a separate Assets entry. Pixi then logs
+// "A BaseTexture managed by Assets was destroyed instead of unloaded". Here the frame
+// textures are destroyed and the image is unloaded through the loader instead.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(PIXI.spritesheetAsset.loader as any).unload = async (
+  sheet: PIXI.Spritesheet,
+  asset: { src?: string } | undefined,
+  loader: PIXI.Loader | undefined
+): Promise<void> => {
+  const baseTexture = sheet.baseTexture;
+  const imageName = sheet.data?.meta?.image;
+  sheet.destroy(false);
+  if (imageName && asset?.src && loader) {
+    let basePath = PIXI.utils.path.dirname(asset.src);
+    if (basePath && !basePath.endsWith('/')) basePath += '/';
+    await loader.unload([
+      PIXI.copySearchParams(basePath + imageName, asset.src),
+    ]);
+  }
+  if (baseTexture && !baseTexture.destroyed) baseTexture.destroy();
+};
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 export function drawCircleWithGradient(
@@ -55,7 +78,7 @@ export enum GradientDirection {
   RightLeft,
 }
 
-export function drawRectWithGradient(
+function drawRectWithGradient(
   rect: PIXI.Graphics,
   renderer: PIXI.Renderer,
   width = 10,
@@ -228,13 +251,6 @@ export function getTextureAspect(texture: PIXI.Texture | null): number {
   return 1;
 }
 
-export function getSpriteNames(spritesheet: PIXI.Spritesheet): string[] {
-  if (spritesheet?.data?.frames) {
-    return Object.keys(spritesheet.data.frames);
-  }
-  return [];
-}
-
 const tokenUrls: { [key: string]: string[] } = {};
 export function createLoadingToken(): string {
   const token = uuidv4();
@@ -260,7 +276,6 @@ export async function loadTexture(
   url: string,
   token: string | null = null
 ): Promise<any> {
-  const eventBus = app.config.globalProperties.eventBus;
   if (token && !tokenUrls[token].includes(url)) tokenUrls[token].push(url);
   if (textureState[url]) {
     textureState[url].count++;
@@ -311,7 +326,7 @@ export async function loadTexture(
   }
 }
 
-export async function unloadTexture(
+async function unloadTexture(
   url: string | null,
   token: string | null = null
 ): Promise<void> {
@@ -339,14 +354,14 @@ export async function unloadTexture(
   }
 }
 
-export function isLoadingFinished(): boolean {
+function isLoadingFinished(): boolean {
   for (const texture of Object.values(textureState)) {
     if (texture.state === TextureState.loading) return false;
   }
   return true;
 }
 
-export async function convertTextureToBase64(
+async function convertTextureToBase64(
   texture: PIXI.Texture,
   renderer: PIXI.Renderer | null = null
 ): Promise<string> {

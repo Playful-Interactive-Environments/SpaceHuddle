@@ -111,7 +111,11 @@ import { createPdf } from '@/utils/html2pdf';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class AnalyticsTopicView extends Vue {
+class AnalyticsTopicView extends Vue {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare getColorOfType: typeof getColorOfType;
+  declare getIconOfType: typeof getIconOfType;
+
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop({ default: false }) showModal!: boolean;
@@ -268,7 +272,9 @@ export default class AnalyticsTopicView extends Vue {
   isConverting = false;
   async exportToPDF(): Promise<void> {
     this.isConverting = true;
-    const analyticsComponent = this.$refs.analyticsComponent as Analytics;
+    const analyticsComponent = this.$refs.analyticsComponent as InstanceType<
+      typeof Analytics
+    >;
     const element = analyticsComponent.$el;
 
     if (analyticsComponent.$parent) {
@@ -310,6 +316,8 @@ export default class AnalyticsTopicView extends Vue {
     this.pdfFile = null;
   }
 }
+
+export default AnalyticsTopicView;
 </script>
 
 <style lang="scss" scoped>
@@ -320,11 +328,11 @@ export default class AnalyticsTopicView extends Vue {
   top: var(--el-dialog-padding-primary);
   width: 25rem;
   border-radius: var(--border-radius-small);
-  ::v-deep(.el-tree-node) {
+  :deep(.el-tree-node) {
     border-radius: var(--border-radius-small);
     padding: 0.2rem 0.4rem;
   }
-  ::v-deep(.el-checkbox) {
+  :deep(.el-checkbox) {
     transform: scale(0.5);
   }
 }

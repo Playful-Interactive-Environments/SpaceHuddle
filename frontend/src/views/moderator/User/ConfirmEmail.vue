@@ -23,7 +23,7 @@
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
-import jwt_decode from 'jwt-decode';
+import { jwtDecode as jwt_decode } from 'jwt-decode';
 import * as userService from '@/services/user-service';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
 
@@ -37,7 +37,7 @@ enum Confirm {
   components: {},
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ConfirmEmail extends Vue {
+class ConfirmEmail extends Vue {
   @Prop() readonly token!: string;
   email = '';
   errorMessage = '';
@@ -70,6 +70,8 @@ export default class ConfirmEmail extends Vue {
     }
   }
 }
+
+export default ConfirmEmail;
 </script>
 
 <style lang="scss" scoped>

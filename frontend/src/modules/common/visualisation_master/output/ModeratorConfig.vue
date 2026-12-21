@@ -60,7 +60,9 @@ import moduleConfig from '@/modules/common/visualisation_master/data/moduleConfi
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import ModuleCard from '@/components/moderator/organisms/cards/ModuleCard.vue';
 
-const hiddenSubmoduleList = JSON.parse(process.env.VUE_APP_HIDDEN_SUBMODULES);
+const hiddenSubmoduleList = JSON.parse(
+  import.meta.env.VUE_APP_HIDDEN_SUBMODULES
+);
 
 @Options({
   components: { ModuleCard, IdeaCard },
@@ -68,7 +70,7 @@ const hiddenSubmoduleList = JSON.parse(process.env.VUE_APP_HIDDEN_SUBMODULES);
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorConfig extends Vue {
+class ModeratorConfig extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   @Prop() readonly rulePropPath!: string;
 
@@ -126,6 +128,8 @@ export default class ModeratorConfig extends Vue {
     );
   }
 }
+
+export default ModeratorConfig;
 </script>
 
 <style lang="scss" scoped>

@@ -40,6 +40,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Bar } from 'vue-chartjs';
@@ -73,7 +74,7 @@ interface IdeaGroup {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
   @Prop() readonly taskId!: string;
   votes: VoteResult[] = [];
   chartData: any = {
@@ -215,6 +216,8 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
@@ -255,7 +258,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   justify-content: center;
 }
 
-.el-checkbox.GalleryCheckbox::v-deep(.el-checkbox__label) {
+.el-checkbox.GalleryCheckbox:deep(.el-checkbox__label) {
   display: block;
   font-size: var(--font-size-default);
   height: 100%;
@@ -263,7 +266,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   padding: 0;
 }
 
-.el-checkbox.includeAll::v-deep(.el-checkbox__label) {
+.el-checkbox.includeAll:deep(.el-checkbox__label) {
   display: flex;
   align-items: center;
   font-size: var(--font-size-large);

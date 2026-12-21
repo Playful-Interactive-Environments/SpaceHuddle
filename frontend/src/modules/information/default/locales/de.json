@@ -7,6 +7,10 @@
     "add": "Info hinzufügen",
     "settingsTitle": "Mission Control Einstellungen"
   },
+  "participant": {
+    "viewList": "Untereinander anzeigen",
+    "viewCards": "Als Karten zum Wischen anzeigen"
+  },
   "publicScreen": {
     "noIdeas": "Kein Inhalt hinzugefügt."
   },

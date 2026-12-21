@@ -21,7 +21,9 @@ import { Options, Vue } from 'vue-class-component';
 @Options({
   components: {},
 })
-export default class NotFound extends Vue {}
+class NotFound extends Vue {}
+
+export default NotFound;
 </script>
 
 <style lang="scss" scoped>
@@ -34,7 +36,7 @@ export default class NotFound extends Vue {}
   text-align: center;
   padding: 1rem;
   color: white;
-  background-image: url('~@/assets/illustrations/bg_without_telescope.png');
+  background-image: url('@/assets/illustrations/bg_without_telescope.png');
   background-size: cover;
 }
 </style>

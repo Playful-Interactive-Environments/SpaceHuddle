@@ -78,7 +78,7 @@
                     text-anchor="middle"
                   >
                     {{
-                      (surveyChartData[index].parameter.maxValue /
+                      ((surveyChartData[index].parameter.maxValue ?? 0) /
                         (sliderPositions.length - 1)) *
                       i
                     }}
@@ -242,7 +242,7 @@
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
-import { debounce } from 'lodash';
+import { debounce } from 'lodash-es';
 import { Avatar } from '@/types/api/Participant';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -281,7 +281,7 @@ interface AnswerSegment {
     draggable,
   },
 })
-export default class StackedBarChart extends Vue {
+class StackedBarChart extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: () => false }) readonly hasCorrect!: boolean;
   @Prop({ required: true }) readonly chartData!: QuestionData[];
@@ -580,7 +580,7 @@ export default class StackedBarChart extends Vue {
       fontSize: '10.5',
       style: {
         color: 'var(--color-dark-contrast)',
-        textAlign: 'center',
+        textAlign: 'center' as const,
       },
       textShadow:
         '-1px -1px 0 var(--color-background), 1px -1px 0 var(--color-background), -1px 1px 0 var(--color-background), 1px 1px 0 var(--color-background)',
@@ -647,7 +647,7 @@ export default class StackedBarChart extends Vue {
       fontSize: '10.5',
       style: {
         color: 'var(--color-dark-contrast)',
-        textAlign: 'center',
+        textAlign: 'center' as const,
       },
     };
   }
@@ -658,7 +658,7 @@ export default class StackedBarChart extends Vue {
         width: '2rem',
         height: '2rem',
         left: `calc(${this.calculateCircleX(segment, questionData)}px - 1rem)`,
-        position: 'absolute',
+        position: 'absolute' as const,
         cursor: 'pointer',
       },
     };
@@ -777,6 +777,8 @@ export default class StackedBarChart extends Vue {
     return this.computedSegments[this.indexOfSegment(segment)].indexOf(segment);
   }
 }
+
+export default StackedBarChart;
 </script>
 
 <style lang="scss" scoped>
@@ -808,7 +810,9 @@ export default class StackedBarChart extends Vue {
 }
 
 .barRectColor {
-  transition: fill 0.3s ease, opacity 0.3s ease;
+  transition:
+    fill 0.3s ease,
+    opacity 0.3s ease;
 }
 
 .svgText {
@@ -931,7 +935,9 @@ export default class StackedBarChart extends Vue {
   width: 1.5rem;
   height: 1.5rem;
   transform: scale(1);
-  transition: transform 0.15s ease, color 0.3s ease;
+  transition:
+    transform 0.15s ease,
+    color 0.3s ease;
 }
 
 .carouselColorItem:hover {

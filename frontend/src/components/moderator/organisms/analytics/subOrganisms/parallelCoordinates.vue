@@ -138,7 +138,7 @@
         <VariableSVGWrapper>
           <template
             v-slot="{
-              dataLine = this.getDataLine(entry),
+              dataLine = getDataLine(entry),
               participantColor = entry.participant.avatar.color,
             }"
           >
@@ -188,7 +188,10 @@
                 :transform="`translate(${pathPart?.x + 5}, ${
                   pathPart?.y - 10
                 }), scale(0.04)`"
-                :d="getIconDefinition(entry.participant.avatar.symbol).icon[4] as string"
+                :d="
+                  getIconDefinition(entry.participant.avatar.symbol)
+                    .icon[4] as string
+                "
                 :fill="entry.participant.avatar.color"
                 :style="{
                   opacity: selectedParticipantIds.includes(entry.participant.id)
@@ -212,8 +215,8 @@
                   opacity: pathPart?.dashed
                     ? '20%'
                     : selectedParticipantIds.includes(entry.participant.id)
-                    ? '1'
-                    : '45%',
+                      ? '1'
+                      : '45%',
                 }"
               />
             </g>
@@ -237,7 +240,7 @@
 
         <!-- Tick Marks and Labels for the active sub-axis -->
         <g
-          v-for="labelIndex in this.getLabelCount(
+          v-for="labelIndex in getLabelCount(
             axis.axisValues.find((ax) => ax?.id === axis.categoryActive)?.range
           ) + 1"
           :key="labelIndex - 1 + axis.taskData.taskId"
@@ -245,9 +248,9 @@
           <VariableSVGWrapper>
             <template
               v-slot="{
-                labelPosition = this.getLabelPosition(
+                labelPosition = getLabelPosition(
                   labelIndex - 1,
-                  this.getLabelCount(
+                  getLabelCount(
                     axis.axisValues.find((ax) => ax?.id === axis.categoryActive)
                       ?.range
                   )
@@ -277,10 +280,10 @@
               >
                 {{
                   Math.round(
-                    ((axis.axisValues.find(
+                    (((axis.axisValues.find(
                       (value) => value.id === axis.categoryActive
-                    ).range /
-                      this.getLabelCount(
+                    )?.range ?? 0) /
+                      getLabelCount(
                         axis.axisValues.find(
                           (ax) => ax?.id === axis.categoryActive
                         )?.range
@@ -353,7 +356,7 @@
                 trigger="click"
                 placement="bottom"
                 :disabled="
-                  availableAxes.filter((avAxis) => !this.axes.includes(avAxis))
+                  availableAxes.filter((avAxis) => !axes.includes(avAxis))
                     .length < 1
                 "
               >
@@ -447,9 +450,7 @@
               </p>
               <p class="subAxisUnit twoLineText">
                 {{
-                  $t(
-                    getTranslationPath(axis) + 'units.' + axis.categoryActive
-                  ).slice(-axis.categoryActive.length) !== axis.categoryActive
+                  $te(getTranslationPath(axis) + 'units.' + axis.categoryActive)
                     ? $t(
                         getTranslationPath(axis) +
                           'units.' +
@@ -481,7 +482,7 @@
             v-if="
               availableAxes.length > 1 &&
               availableAxes.filter(
-                (avAxis) => !this.axes.includes(avAxis) || !avAxis.active
+                (avAxis) => !axes.includes(avAxis) || !avAxis.active
               ).length >= 1
             "
             v-on:command="activateAxis($event, index)"
@@ -495,7 +496,7 @@
               <el-dropdown-menu class="centered-dropdown-menu">
                 <template
                   v-for="(ax, axIndex) in availableAxesForSelection.filter(
-                    (avAxis) => !this.axes.includes(avAxis) || !avAxis.active
+                    (avAxis) => !axes.includes(avAxis) || !avAxis.active
                   )"
                   :key="ax ? ax.taskData.taskId + 'ax' : axIndex + 'ax'"
                 >
@@ -579,7 +580,7 @@ import {
 import { Idea } from '@/types/api/Idea';
 import IdeaCard from '@/components/moderator/organisms/cards/IdeaCard.vue';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
-import { debounce } from 'lodash';
+import { debounce } from 'lodash-es';
 import { reactive } from 'vue';
 import VariableSVGWrapper from '@/components/moderator/organisms/analytics/subOrganisms/VariableSVGWrapper.vue';
 import legend from '@/components/moderator/organisms/analytics/data/legend.json';
@@ -636,7 +637,7 @@ interface PathPart {
   },
   emits: ['update:selectedParticipantIds'],
 })
-export default class ParallelCoordinates extends Vue {
+class ParallelCoordinates extends Vue {
   @Prop({ default: () => [] }) chartAxes!: Axis[];
   @Prop({ default: () => [] }) participantData!: DataEntry[];
   @Prop({ default: () => [] }) selectedParticipantIds!: string[];
@@ -748,20 +749,23 @@ export default class ParallelCoordinates extends Vue {
   onAxesChanged(): void {
     const updatedAxes = this.chartAxes
       .sort((a, b) => a.taskData.initOrder - b.taskData.initOrder)
-      .reduce((acc, chartAxis) => {
-        const matchingAxis = this.availableAxes.find(
-          (axis) => axis.taskData.taskId === chartAxis.taskData.taskId
-        );
+      .reduce(
+        (acc, chartAxis) => {
+          const matchingAxis = this.availableAxes.find(
+            (axis) => axis.taskData.taskId === chartAxis.taskData.taskId
+          );
 
-        if (matchingAxis) {
-          chartAxis.active = matchingAxis.active;
-          chartAxis.available = matchingAxis.available;
-        } else {
-          acc.push(chartAxis);
-        }
+          if (matchingAxis) {
+            chartAxis.active = matchingAxis.active;
+            chartAxis.available = matchingAxis.available;
+          } else {
+            acc.push(chartAxis);
+          }
 
-        return acc;
-      }, [] as typeof this.chartAxes);
+          return acc;
+        },
+        [] as typeof this.chartAxes
+      );
 
     this.availableAxes = [...this.availableAxes, ...updatedAxes];
     this.axes = this.availableAxes.filter(
@@ -1142,8 +1146,8 @@ export default class ParallelCoordinates extends Vue {
     return (taskType as string) === 'VOTING'
       ? this.getVoteIdeasForList(steps.steps)
       : (taskType as string) === 'BRAINSTORMING'
-      ? this.getBrainstormingIdeasForList(steps.steps)
-      : [];
+        ? this.getBrainstormingIdeasForList(steps.steps)
+        : [];
   }
 
   getBrainstormingIdeasForList(
@@ -1193,8 +1197,8 @@ export default class ParallelCoordinates extends Vue {
           ? '1'
           : '45%'
         : !pathSegment?.classList.contains('dashed')
-        ? '45%'
-        : '20%';
+          ? '45%'
+          : '20%';
 
       Object.assign(element.style, { stroke: color, strokeWidth });
 
@@ -1213,6 +1217,8 @@ export default class ParallelCoordinates extends Vue {
     });
   }
 }
+
+export default ParallelCoordinates;
 </script>
 
 <style lang="scss" scoped>
@@ -1259,13 +1265,18 @@ export default class ParallelCoordinates extends Vue {
 }
 
 .axes {
-  transition: stroke 0.3s ease, stroke-width 0.3s ease;
+  transition:
+    stroke 0.3s ease,
+    stroke-width 0.3s ease;
   stroke: var(--color-dark-contrast);
 }
 
 .dataLine {
   pointer-events: none;
-  transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease,
+  transition:
+    stroke 0.2s ease,
+    stroke-width 0.2s ease,
+    opacity 0.2s ease,
     transform 1s ease;
 }
 

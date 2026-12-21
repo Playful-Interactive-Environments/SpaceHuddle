@@ -15,9 +15,7 @@ import * as cashService from '@/services/cash-service';
 @Options({
   components: {},
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class TaskParameter extends Vue implements CustomParameter {
+class TaskParameter extends Vue implements CustomParameter {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
 
   @Prop() readonly taskId!: string;
@@ -61,4 +59,6 @@ export default class TaskParameter extends Vue implements CustomParameter {
     // API v2: the selection is the task itself (no separate selection object to create or rename)
   }
 }
+
+export default TaskParameter;
 </script>

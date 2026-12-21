@@ -97,8 +97,8 @@ export const convertTaskFromApi = (task: any): Task => {
     task.state = task.isActive
       ? TaskStates.ACTIVE
       : task.parameter?.v1State
-      ? (task.parameter.v1State as string).toUpperCase()
-      : TaskStates.WAIT;
+        ? (task.parameter.v1State as string).toUpperCase()
+        : TaskStates.WAIT;
   }
   return task as Task;
 };

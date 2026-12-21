@@ -130,7 +130,7 @@ interface IdeaGroup {
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -427,6 +427,8 @@ export default class Participant extends Vue {
       );
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -526,7 +528,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }

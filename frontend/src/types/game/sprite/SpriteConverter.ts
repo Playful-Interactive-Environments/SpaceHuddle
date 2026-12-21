@@ -29,7 +29,7 @@ export class SpriteConverter
     }
   }
 
-  setGameContainer(gameContainer: GameContainer): void {
+  setGameContainer(gameContainer: InstanceType<typeof GameContainer>): void {
     this.gameContainerObject.setGameContainer(gameContainer);
   }
 

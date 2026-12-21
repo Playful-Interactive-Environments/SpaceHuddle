@@ -81,8 +81,9 @@ import { registerDomElement, unregisterDomElement } from '@/vunit';
 import { isMobile } from '@/utils/dom';
 import GameCanvas from '@/modules/brainstorming/game/organisms/GameCanvas.vue';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const o9n = require('o9n');
+import o9n from 'o9n';
+import Shake from 'shake.js';
+import Quaternion from 'quaternion';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const orientations: string[][] = [
@@ -91,7 +92,6 @@ const orientations: string[][] = [
   ['display up', 'display down'], // device z axis points up/down
 ];
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const rad: number = Math.PI / 180;
 
 export enum TextType {
@@ -109,7 +109,7 @@ export enum TextType {
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly moduleId!: string;
   @Prop({ default: false }) readonly useFullSize!: boolean;
@@ -184,13 +184,12 @@ export default class Participant extends Vue {
   }
 
   setBodyText(
-    // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
     textSpan: any,
     textId: number,
     color: string,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     animationPathCount = 8,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     textSize = 48
   ): void {
     const top = textSpan.parentNode.getBoundingClientRect().top;
@@ -273,7 +272,7 @@ export default class Participant extends Vue {
     this.$emit('update:backgroundClass', 'star-background');
     await o9n.orientation
       .lock('portrait-primary')
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
+
       .catch(function () {});
     this.domKey = registerDomElement(
       this.$refs.container as HTMLElement,
@@ -292,8 +291,6 @@ export default class Participant extends Vue {
   }
 
   setupShaking(): void {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const Shake = require('shake.js');
     this.shakeEvent = new Shake({ threshold: 10, timeout: 500 });
     this.shakeEvent.start();
     window.addEventListener('shake', this.isShaking, false);
@@ -350,8 +347,6 @@ export default class Participant extends Vue {
     ev: DeviceOrientationEvent
   ): [number, number, number] {
     if (ev.alpha && ev.beta && ev.gamma) {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const Quaternion = require('quaternion');
       const q = Quaternion.fromEuler(
         ev.alpha * rad,
         ev.beta * rad,
@@ -420,12 +415,14 @@ export default class Participant extends Vue {
     }, 100);
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss">
 .star-background {
   background: var(--color-dark-contrast);
-  background-image: url('~@/assets/illustrations/background.png');
+  background-image: url('@/assets/illustrations/background.png');
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;

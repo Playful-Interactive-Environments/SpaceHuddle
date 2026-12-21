@@ -19,12 +19,14 @@ import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 @Options({
   components: {},
 })
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
   loading = true;
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>
@@ -33,7 +35,7 @@ export default class PublicScreen extends Vue {
   color: var(--el-text-color-secondary);
 }
 
-.el-empty::v-deep(.el-loading-mask) {
+.el-empty:deep(.el-loading-mask) {
   background-color: unset;
 }
 </style>

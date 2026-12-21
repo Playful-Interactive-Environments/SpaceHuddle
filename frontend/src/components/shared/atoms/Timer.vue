@@ -21,7 +21,7 @@ import * as cashService from '@/services/cash-service';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Timer extends Vue {
+class Timer extends Vue {
   @Prop({ default: TimerEntity.TASK }) entityName!: string;
   @Prop() entity!: any;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
@@ -71,7 +71,6 @@ export default class Timer extends Vue {
   }
 
   @Watch('entity', { immediate: true, deep: true })
-  // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
   onEntityChanged(val: any): void {
     if (this.showTime) {
       if (val) this.timeLeft = timerService.getRemainingTime(val);
@@ -115,6 +114,8 @@ export default class Timer extends Vue {
     clearInterval(this.interval);
   }
 }
+
+export default Timer;
 </script>
 
 <style lang="scss" scoped>

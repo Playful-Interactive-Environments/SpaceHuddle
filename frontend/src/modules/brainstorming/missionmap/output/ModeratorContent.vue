@@ -72,7 +72,7 @@
         <template v-slot:item="{ element }">
           <IdeaCard
             :idea="element"
-            :is-editable="this.inputManager.isCurrentIdea(element.id)"
+            :is-editable="inputManager.isCurrentIdea(element.id)"
             :isDraggable="true"
             :handleEditable="false"
             :is-sharable="true"
@@ -83,7 +83,6 @@
             v-model:collapseIdeas="filter.collapseIdeas"
             @ideaDeleted="reloadIdeas()"
             @ideaStartEdit="editIdea(element)"
-            v-on:click="selectedIdea = element"
             @sharedStatusChanged="sharedStatusChanged(element, $event)"
             @customCommand="dropdownCommand($event, element)"
           >
@@ -112,6 +111,30 @@
                 {{ element.parameter.influenceAreas[parameter] }}
               </div>
             </div>
+            <template #details>
+              <div class="idea-details">
+                <div>
+                  <font-awesome-icon icon="coins" />
+                  {{ getPointsForIdea(element.id) }} /
+                  {{ element.parameter.points }}
+                </div>
+                <div class="columns is-mobile">
+                  <div
+                    class="column"
+                    v-for="parameter of Object.keys(gameConfig.parameter)"
+                    :key="parameter"
+                    :style="{
+                      color: gameConfig.parameter[parameter].color,
+                    }"
+                  >
+                    <font-awesome-icon
+                      :icon="gameConfig.parameter[parameter].icon"
+                    />
+                    {{ element.parameter.influenceAreas[parameter] }}
+                  </div>
+                </div>
+              </div>
+            </template>
           </IdeaCard>
         </template>
         <template v-slot:footer>
@@ -137,7 +160,7 @@
           v-for="(idea, index) in item.filteredIdeas"
           :key="index"
           :isSelected="idea.id === selectedIdea?.id"
-          :is-editable="this.inputManager.isCurrentIdea(idea.id)"
+          :is-editable="inputManager.isCurrentIdea(idea.id)"
           :handleEditable="false"
           :is-sharable="true"
           :selectionColor="selectionColor"
@@ -146,7 +169,6 @@
           v-model:collapseIdeas="filter.collapseIdeas"
           @ideaDeleted="reloadIdeas()"
           @ideaStartEdit="editIdea(idea)"
-          v-on:click="selectedIdea = idea"
           @sharedStatusChanged="sharedStatusChanged(idea, $event)"
           @customCommand="dropdownCommand($event, idea)"
         >
@@ -172,6 +194,29 @@
               {{ idea.parameter.influenceAreas[parameter] }}
             </div>
           </div>
+          <template #details>
+            <div class="idea-details">
+              <div>
+                <font-awesome-icon icon="coins" />
+                {{ getPointsForIdea(idea.id) }} / {{ idea.parameter.points }}
+              </div>
+              <div class="columns is-mobile">
+                <div
+                  class="column"
+                  v-for="parameter of Object.keys(gameConfig.parameter)"
+                  :key="parameter"
+                  :style="{
+                    color: gameConfig.parameter[parameter].color,
+                  }"
+                >
+                  <font-awesome-icon
+                    :icon="gameConfig.parameter[parameter].icon"
+                  />
+                  {{ idea.parameter.influenceAreas[parameter] }}
+                </div>
+              </div>
+            </div>
+          </template>
         </IdeaCard>
         <AddItem
           v-if="item.ideas.length > item.displayCount"
@@ -219,18 +264,18 @@
   </el-dialog>
   <el-dialog v-model="showComments">
     <template #header>
-      {{ commentIdea.keywords }}
+      {{ commentIdea?.keywords }}
     </template>
     <div>
       <font-awesome-icon icon="coins" />
-      {{ getPointsForIdea(commentIdea.id) }} /
-      {{ commentIdea.parameter.points }}
+      {{ getPointsForIdea(commentIdea?.id) }} /
+      {{ commentIdea?.parameter.points }}
     </div>
     <div>
       <font-awesome-icon icon="users" />
-      {{ getPointCountForIdea(commentIdea.id) }} (
+      {{ getPointCountForIdea(commentIdea?.id) }} (
       <span
-        v-for="(vote, index) of getPointListForIdea(commentIdea.id)"
+        v-for="(vote, index) of getPointListForIdea(commentIdea?.id)"
         :key="index"
       >
         <span v-if="index > 0">,</span>
@@ -284,6 +329,7 @@
 </template>
 
 <script lang="ts">
+import '@/utils/chartSetup';
 import { Options, Vue } from 'vue-class-component';
 import { Prop, Watch } from 'vue-property-decorator';
 import { Idea } from '@/types/api/Idea';
@@ -349,7 +395,11 @@ import { Bar } from 'vue-chartjs';
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class ModeratorContent extends Vue implements IModeratorContent {
+class ModeratorContent extends Vue implements IModeratorContent {
+  // provided by @Options (computed / methods); declared for type checking only
+  declare MissionProgressParameter: typeof MissionProgressParameter;
+  declare gameConfig: typeof gameConfig;
+
   @Prop() readonly taskId!: string;
   module: Module | null = null;
   task: Task | null = null;
@@ -389,14 +439,14 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     return '#ffffff';
   }
 
-  getPointListForIdea(ideaId: string): number[] {
+  getPointListForIdea(ideaId: string | undefined): number[] {
     return this.votes
       .filter((vote) => vote.ideaId === ideaId && vote.points)
       .map((vote) => vote.points ?? 0)
       .sort();
   }
 
-  getPointsForIdea(ideaId: string): number {
+  getPointsForIdea(ideaId: string | undefined): number {
     const ideaVotes = this.votes.filter(
       (vote) => vote.ideaId === ideaId && vote.points
     );
@@ -407,7 +457,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     return points;
   }
 
-  getPointCountForIdea(ideaId: string): number {
+  getPointCountForIdea(ideaId: string | undefined): number {
     return this.votes.filter((vote) => vote.ideaId === ideaId && vote.points)
       .length;
   }
@@ -565,7 +615,6 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     this.deregisterAll();
   }
 
-  /* eslint-disable @typescript-eslint/explicit-module-boundary-types*/
   async dragDone(event: any): Promise<void> {
     const key = event.from.id;
     const ideas = this.orderGroupContent[key].filteredIdeas;
@@ -729,16 +778,26 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
     };
   }
 }
+
+export default ModeratorContent;
 </script>
 
 <style lang="scss" scoped>
+.idea-details {
+  overflow: hidden;
+
+  .columns {
+    margin: 0;
+  }
+}
+
 .showMore {
   color: var(--color-highlight-dark);
   border-color: var(--color-highlight-dark);
   cursor: pointer;
 }
 
-.el-card::v-deep(.el-card__body) {
+.el-card:deep(.el-card__body) {
   padding: 14px;
 }
 
@@ -746,7 +805,7 @@ export default class ModeratorContent extends Vue implements IModeratorContent {
   height: 20rem;
 }
 
-.el-form-item::v-deep(.el-form-item__label) {
+.el-form-item:deep(.el-form-item__label) {
   color: var(--parameter-color);
 }
 

@@ -92,7 +92,7 @@
       >
         <el-input
           type="textarea"
-          rows="4"
+          :rows="4"
           v-model="formData.description"
           name="keywords"
           :placeholder="
@@ -256,9 +256,7 @@ import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIter
     ImageUploader,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class Participant extends Vue {
+class Participant extends Vue {
   defaultFormRules: ValidationRuleDefinition = defaultFormRules;
   submitOnEnter = submitOnEnter;
 
@@ -411,7 +409,6 @@ export default class Participant extends Vue {
           ElMessage({
             message: this.$t('info.postIdea', [queryResult.keywords]),
             type: 'success',
-            center: true,
             showClose: true,
           });
           this.ideas.splice(0, 0, queryResult);
@@ -469,6 +466,8 @@ export default class Participant extends Vue {
     }
   }
 }
+
+export default Participant;
 </script>
 
 <style lang="scss" scoped>
@@ -503,7 +502,7 @@ export default class Participant extends Vue {
   padding: 1rem;
 }
 
-.el-badge::v-deep(.el-badge__content--primary) {
+.el-badge:deep(.el-badge__content--primary) {
   right: calc(1rem + var(--el-badge-size) / 2);
   top: calc(1rem + var(--el-badge-size) / 2);
   background-color: white;
@@ -572,7 +571,7 @@ div#loadingScreen > span#loading {
   margin-bottom: auto;
 }
 
-div#loadingScreen > span#loading::v-deep(.path) {
+div#loadingScreen > span#loading:deep(.path) {
   stroke: white;
   stroke-width: 4;
 }
@@ -993,7 +992,7 @@ button#editText.redWindow {
   top: 34%;
 }
 
-.el-form-item#textErrorMessage::v-deep(.el-form-item__error) {
+.el-form-item#textErrorMessage:deep(.el-form-item__error) {
   position: absolute;
   width: auto;
   left: 0;
@@ -1109,7 +1108,7 @@ button#editText.redWindow {
   background-color: var(--color-evaluating);
 }
 
-.el-form-item::v-deep(.el-form-item__error) {
+.el-form-item:deep(.el-form-item__error) {
   width: auto;
   position: absolute;
   left: 0;

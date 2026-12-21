@@ -31,9 +31,7 @@ import * as cashService from '@/services/cash-service';
     IdeaCard,
   },
 })
-
-/* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop({ default: EndpointAuthorisationType.MODERATOR })
   authHeaderTyp!: EndpointAuthorisationType;
@@ -81,6 +79,8 @@ export default class PublicScreen extends Vue {
     this.deregisterAll();
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style lang="scss" scoped>

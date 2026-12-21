@@ -6,7 +6,6 @@ import GameContainer, {
 } from '@/components/shared/atoms/game/GameContainer.vue';
 import { delay, until } from '@/utils/wait';
 
-/* eslint-disable @typescript-eslint/no-explicit-any*/
 export class ObjectTransform {
   pixiObject: PIXI.Container;
   gameContainerObject: GameContainerObject;
@@ -34,7 +33,7 @@ export class ObjectTransform {
   }
 
   //#region properties
-  get gameContainer(): GameContainer {
+  get gameContainer(): InstanceType<typeof GameContainer> {
     return this.gameContainerObject.gameContainer;
   }
 

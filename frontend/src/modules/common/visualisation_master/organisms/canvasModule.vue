@@ -154,7 +154,7 @@ import { Module } from '@/types/api/Module';
   },
 })
 /* eslint-disable @typescript-eslint/no-explicit-any*/
-export default class PublicScreen extends Vue {
+class PublicScreen extends Vue {
   @Prop() readonly taskId!: string;
   @Prop() readonly task!: Task;
   @Prop({ default: 0 }) readonly timeModifier!: number;
@@ -833,7 +833,7 @@ export default class PublicScreen extends Vue {
         (cat) => idea.orderGroup === cat.keywords
       );
       return category
-        ? getCategoryColor(category) ?? themeColors.getIdeaCardBorderColor()
+        ? (getCategoryColor(category) ?? themeColors.getIdeaCardBorderColor())
         : themeColors.getIdeaCardBorderColor();
     }
     return themeColors.getIdeaCardBorderColor();
@@ -1100,6 +1100,8 @@ export default class PublicScreen extends Vue {
     });*/
   }
 }
+
+export default PublicScreen;
 </script>
 
 <style scoped lang="scss">
