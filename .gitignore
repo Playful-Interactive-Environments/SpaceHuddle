@@ -8,3 +8,9 @@ api/.idea/
 .well-known/
 /.htaccess
 api/public/export
+
+# working plans written by Claude are personal, never committed (see CLAUDE.md)
+*_PLAN.md
+
+# settings with secrets (api/config/settings.php also loads env.php from the repository root)
+/env.php

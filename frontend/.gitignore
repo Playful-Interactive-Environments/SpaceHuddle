@@ -3,11 +3,11 @@ node_modules
 /dist
 
 
-# local env files
-.env.local
-.env.*.local
-.env.production
-.env.*.production
+# env files are never committed, only the template .env.example
+.env
+.env.*
+!.env.example
+*.local
 
 # Log files
 npm-debug.log*
