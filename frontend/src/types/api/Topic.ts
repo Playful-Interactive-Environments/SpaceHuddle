@@ -1,5 +1,4 @@
 import { Task } from '@/types/api/Task';
-import TopicStates from '@/types/enum/TopicStates';
 
 export interface Topic {
   id: string;
@@ -7,7 +6,7 @@ export interface Topic {
   title: string;
   description: string;
   order: number;
-  state: TopicStates;
+  isActive: boolean;
   activeTaskId: string;
   tasks?: Task[];
 }

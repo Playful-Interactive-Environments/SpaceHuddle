@@ -73,7 +73,7 @@
       v-else-if="
         task &&
         state &&
-        state.state === TaskParticipantStatesType.FINISHED &&
+        state.isFinished &&
         !task.parameter.displayFinished &&
         hasFinishedComponent
       "
@@ -122,7 +122,6 @@ import { RouteName } from '@/types/enum/RouteName';
 import { Session } from '@/types/api/Session';
 import ParticipantTutorial from '@/components/participant/molecules/ParticipantTutorial.vue';
 import MarkdownRender from '@/components/shared/molecules/MarkdownRender.vue';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 
 enum ModuleDisplayState {
   tutorial = 'tutorial',
@@ -146,7 +145,6 @@ class ParticipantModuleContent extends Vue {
   state: TaskParticipantState | null = null;
 
   TaskType = TaskType;
-  TaskParticipantStatesType = TaskParticipantStatesType;
   moduleName = '';
   componentLoadIndex = 0;
   // does the module have an own view for participants who have finished the task?
@@ -342,7 +340,7 @@ class ParticipantModuleContent extends Vue {
   updateState(stateList: TaskParticipantState[]): void {
     if (stateList.length > 0) {
       const state = stateList[0];
-      if (!this.state && state.state !== TaskParticipantStatesType.FINISHED) {
+      if (!this.state && !state.isFinished) {
         state.count++;
         taskParticipantService.putParticipantState(this.taskId, state);
       }

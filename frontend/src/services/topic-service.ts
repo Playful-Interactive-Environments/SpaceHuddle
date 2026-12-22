@@ -52,6 +52,16 @@ export const putTopic = async (data: Partial<Topic>): Promise<Topic> => {
   );
 };
 
+/** Switch a topic on or off for the participants. */
+export const setTopicActive = async (
+  topic: Topic,
+  isActive: boolean
+): Promise<void> => {
+  await putTopic({ id: topic.id, isActive: isActive });
+  cashService.refreshCash(`/${EndpointType.TOPIC}/${topic.id}/`);
+  refreshGetTopicList(topic.sessionId);
+};
+
 export const deleteTopic = async (id: string): Promise<boolean> => {
   return await apiExecuteDelete<any>(`/${EndpointType.TOPIC}/${id}/`);
 };

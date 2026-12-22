@@ -136,7 +136,6 @@ import { TrackingManager } from '@/types/tracking/TrackingManager';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import { delay } from '@/utils/wait';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { CollapseIdeas } from '@/components/moderator/organisms/cards/IdeaCard.vue';
 
 @Options({
@@ -388,7 +387,7 @@ class Participant extends Vue {
           {
             voteCount: this.votes.length,
           },
-          TaskParticipantStatesType.FINISHED
+          true
         );
       }
     }

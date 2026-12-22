@@ -195,7 +195,6 @@ import * as cashService from '@/services/cash-service';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 
 @Options({
   components: {
@@ -526,7 +525,7 @@ class Participant extends Vue {
         {
           voteCount: this.votes.length,
         },
-        TaskParticipantStatesType.FINISHED
+        true
       );
     }
   }

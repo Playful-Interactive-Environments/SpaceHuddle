@@ -7,12 +7,7 @@ import {
 } from '@/services/api';
 import EndpointType from '@/types/enum/EndpointType';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
-import {
-  convertTaskFromApi,
-  convertTaskToApi,
-  Task,
-  TaskForSaveAction,
-} from '@/types/api/Task';
+import { Task, TaskForSaveAction } from '@/types/api/Task';
 import * as cashService from '@/services/cash-service';
 import { toRaw } from 'vue';
 import { Topic } from '@/types/api/Topic';
@@ -30,8 +25,7 @@ export const registerGetTaskById = (
     callback,
     {},
     authHeaderType,
-    maxDelaySeconds,
-    async (result: any) => convertTaskFromApi(result)
+    maxDelaySeconds
   );
 };
 
@@ -69,11 +63,7 @@ export const registerGetTaskList = (
     [],
     authHeaderType,
     maxDelaySeconds,
-    async (result: Task[]) => {
-      if (result && Array.isArray(result))
-        return result.map((task) => convertTaskFromApi(task));
-      return [];
-    },
+    async (result: any) => (Array.isArray(result) ? result : []),
     [topicId]
   );
   // the list contains the complete tasks: task cards etc. that register the single tasks
@@ -90,7 +80,6 @@ const seedTasks = (tasks: Task[]): cashService.SeedItem[] =>
       // copy: the list and the single entries are changed independently;
       // the participant count is only part of the list (null for a single task)
       data: { ...structuredClone(toRaw(task)), participantCount: null },
-      dataPreparation: async (result: any) => convertTaskFromApi(result),
     }));
 
 export const deregisterGetTaskList = (
@@ -121,10 +110,7 @@ export const registerGetDependentTaskList = (
     [],
     authHeaderType,
     maxDelaySeconds,
-    async (result: any) =>
-      Array.isArray(result)
-        ? result.map((task) => convertTaskFromApi(task))
-        : [],
+    async (result: any) => (Array.isArray(result) ? result : []),
     [taskId]
   );
 };
@@ -133,23 +119,19 @@ export const postTask = async (
   topicId: string,
   data: Partial<TaskForSaveAction>
 ): Promise<Task> => {
-  return convertTaskFromApi(
-    await apiExecutePost<Task>(
-      `/${EndpointType.TOPIC}/${topicId}/${EndpointType.TASK}/`,
-      convertTaskToApi(data)
-    )
+  return await apiExecutePost<Task>(
+    `/${EndpointType.TOPIC}/${topicId}/${EndpointType.TASK}/`,
+    data
   );
 };
 
 export const putTask = async (
   data: Partial<TaskForSaveAction>
 ): Promise<Task> => {
-  return convertTaskFromApi(
-    await apiExecutePut<Task>(
-      `/${EndpointType.TASK}/`,
-      convertTaskToApi(data),
-      EndpointAuthorisationType.MODERATOR
-    )
+  return await apiExecutePut<Task>(
+    `/${EndpointType.TASK}/`,
+    data,
+    EndpointAuthorisationType.MODERATOR
   );
 };
 

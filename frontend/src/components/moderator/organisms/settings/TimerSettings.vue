@@ -162,7 +162,6 @@ import ValidationForm, {
 import { ValidationData } from '@/types/ui/ValidationRule';
 import FromSubmitItem from '@/components/shared/molecules/FromSubmitItem.vue';
 import { defaultFormRules, ValidationRuleDefinition } from '@/utils/formRules';
-import TaskStates from '@/types/enum/TaskStates';
 import { TimerEntity } from '@/types/enum/TimerEntity';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
@@ -211,12 +210,6 @@ class TimerSettings extends Vue {
     this.formData.isActive =
       value === 'on' ||
       value === this.$t('moderator.organism.settings.timerSettings.on');
-    /*if (
-      value === 'on' ||
-      value === this.$t('moderator.organism.settings.timerSettings.on')
-    )
-      this.entityState = TaskStates.ACTIVE;
-    else this.entityState = TaskStates.WAIT;*/
     this.formData.hasTimeLimit = false;
     this.formData.remindingTime = null;
     //this.entityRemainingTime = null;
@@ -232,7 +225,7 @@ class TimerSettings extends Vue {
   }
 
   get isActive(): boolean {
-    return this.formData.isActive; // this.entityState === TaskStates.ACTIVE;
+    return this.formData.isActive;
   }
 
   handleClose(done: { (): void }): void {
@@ -243,15 +236,6 @@ class TimerSettings extends Vue {
 
   setRemindingTime(time: number): void {
     this.formData.remindingTime = timerService.getDate(time);
-  }
-
-  get entityState(): string {
-    if ('state' in this.entity) return this.entity.state;
-    return '';
-  }
-
-  set entityState(value: string) {
-    if ('state' in this.entity) this.entity.state = value;
   }
 
   get entityRemainingTime(): number | null {
@@ -269,7 +253,7 @@ class TimerSettings extends Vue {
   }
 
   deactivateTimer(): void {
-    this.entityState = TaskStates.WAIT;
+    timerService.setSwitchedOn(this.entity, false);
     timerService.update(this.entityName, this.entity);
     this.reset();
     this.showSettings = false;
@@ -277,7 +261,7 @@ class TimerSettings extends Vue {
   }
 
   reset(): void {
-    this.formData.isActive = this.entityState === TaskStates.ACTIVE;
+    this.formData.isActive = timerService.isSwitchedOn(this.entity);
     this.formData.hasTimeLimit = !!(
       !this.entity ||
       this.entityRemainingTime ||
@@ -335,7 +319,6 @@ class TimerSettings extends Vue {
   }
 
   setTimeLimit(hasTimeLimit: boolean, time: number | null = null): void {
-    //this.entityState = TaskStates.ACTIVE;
     this.formData.isActive = true;
     this.formData.hasTimeLimit = hasTimeLimit;
     this.customTime = hasTimeLimit && time === null;
@@ -346,7 +329,7 @@ class TimerSettings extends Vue {
   }
 
   save(): void {
-    this.entityState = this.isActive ? TaskStates.ACTIVE : TaskStates.WAIT;
+    timerService.setSwitchedOn(this.entity, this.isActive);
     this.entityRemainingTime = this.isActive ? this.remainingSeconds : null;
     timerService.update(this.entityName, this.entity);
     this.reset();

@@ -1,4 +1,4 @@
-import { convertTaskFromApi, Task } from '@/types/api/Task';
+import { Task } from '@/types/api/Task';
 import {
   apiExecuteDelete,
   apiExecuteGetHandled,
@@ -130,8 +130,7 @@ export const registerGetPublicScreen = (
     callback,
     null,
     authHeaderType,
-    maxDelaySeconds,
-    async (result: any) => convertTaskFromApi(result)
+    maxDelaySeconds
   );
 };
 

@@ -55,7 +55,6 @@ import { TaskParticipantState } from '@/types/api/TaskParticipantState';
 import { Avatar } from '@/types/api/Participant';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import LotteryMachine from '@/modules/playing/raffle/atoms/LotteryMachine.vue';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { RaffleCondition } from '../types/RaffleCondition';
 import { TaskWinner } from '@/services/task-participant-service';
 import { filterCounted } from '@/utils/moderatorData';
@@ -149,15 +148,12 @@ class PublicScreen extends Vue implements IModeratorContent {
       const condition = this.task.modules[0].parameter.condition;
       if (condition === RaffleCondition.FINISHED) {
         this.trackingResult = result.filter(
-          (item) =>
-            item.state === TaskParticipantStatesType.FINISHED &&
-            item.parameter.gameplayResult
+          (item) => item.isFinished && item.parameter.gameplayResult
         );
       } else if (condition === RaffleCondition.WON) {
         this.trackingResult = result.filter(
           (item) =>
-            item.state === TaskParticipantStatesType.FINISHED &&
-            item.parameter.gameplayResult?.stars === 3
+            item.isFinished && item.parameter.gameplayResult?.stars === 3
         );
       } else {
         this.trackingResult = result.filter(

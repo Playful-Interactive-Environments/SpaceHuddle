@@ -374,7 +374,6 @@ import {
 import ImagePicker from '@/components/moderator/atoms/ImagePicker.vue';
 import * as cashService from '@/services/cash-service';
 import draggable from 'vuedraggable';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
@@ -947,7 +946,7 @@ class Participant extends Vue {
           answeredQuizQuestionCount: this.quizQuestionCount,
           answeredQuestionCount: this.questionCount,
         },
-        TaskParticipantStatesType.FINISHED
+        true
       );
     }
     this.showSavingState = false;

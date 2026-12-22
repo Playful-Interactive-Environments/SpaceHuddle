@@ -1,4 +1,3 @@
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { Avatar } from '@/types/api/Participant';
 import TaskType from '@/types/enum/TaskType';
 
@@ -8,7 +7,7 @@ export interface TaskParticipantState {
   id: string;
   taskId: string;
   count: number;
-  state: TaskParticipantStatesType;
+  isFinished: boolean;
   parameter: any;
   avatar: Avatar;
   iteration_count: number;

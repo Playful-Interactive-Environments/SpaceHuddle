@@ -9,7 +9,6 @@ import {
 import { TaskParticipantIteration } from '@/types/api/TaskParticipantIteration';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { Avatar, convertAvatarToString } from '@/types/api/Participant';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
@@ -52,9 +51,7 @@ export const convertState = (item: any): TaskParticipantState => {
     id: `${item.taskId}-${item.participantId}`,
     taskId: item.taskId,
     count: item.callCount ?? 0,
-    state: item.isFinished
-      ? TaskParticipantStatesType.FINISHED
-      : TaskParticipantStatesType.IN_PROGRESS,
+    isFinished: !!item.isFinished,
     parameter: parameter,
     avatar: item.avatar,
     // runs (level_trace without step), as v1 iterations
@@ -172,8 +169,7 @@ export const putParticipantState = async (
   const body: any = { parameter: data.parameter };
   // number of task calls (incremented by the participant module content)
   if (data.count !== undefined) body.callCount = data.count;
-  if (data.state !== undefined)
-    body.isFinished = data.state === TaskParticipantStatesType.FINISHED;
+  if (data.isFinished !== undefined) body.isFinished = data.isFinished;
   if (gameplayResult) {
     if (gameplayResult.stars !== undefined)
       body.stars = Math.round(gameplayResult.stars);

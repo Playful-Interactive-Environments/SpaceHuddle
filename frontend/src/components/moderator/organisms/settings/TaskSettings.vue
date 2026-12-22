@@ -566,7 +566,6 @@ import * as moduleService from '@/services/module-service';
 import * as viewService from '@/services/view-service';
 import TaskType from '@/types/enum/TaskType';
 import { Task, TaskInputForSave } from '@/types/api/Task';
-import TaskStates from '@/types/enum/TaskStates';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
 import {
   getAsyncModule,
@@ -1656,22 +1655,22 @@ class TaskSettings extends Vue {
 
   //#region Save
   async confirmAndActivate(): Promise<void> {
-    if (this.task) this.task.state = TaskStates.ACTIVE;
-    await this.save(TaskStates.ACTIVE).then((task) => {
+    if (this.task) this.task.isActive = true;
+    await this.save(true).then((task) => {
       this.$emit('showTimerSettings', task);
       this.confirm();
     });
   }
 
   async saveAndActivate(): Promise<void> {
-    if (this.task) this.task.state = TaskStates.ACTIVE;
-    await this.save(TaskStates.ACTIVE).then((task) => {
+    if (this.task) this.task.isActive = true;
+    await this.save(true).then((task) => {
       this.$emit('showTimerSettings', task);
     });
   }
 
   isSaving = false;
-  async save(state: TaskStates = TaskStates.WAIT): Promise<Task | null> {
+  async save(isActive = false): Promise<Task | null> {
     let saveTask: Task | null = this.task;
     this.isSaving = true;
     await this.updateCustomTaskParameter();
@@ -1707,7 +1706,7 @@ class TaskSettings extends Vue {
           input: input,
           includeModerator: this.formData.includeModerator,
           modules: this.moduleSelection.map((item) => item.moduleName),
-          state: this.task?.state,
+          isActive: this.task?.isActive,
           order: this.task?.order,
           dependence: this.task?.dependence,
         })
@@ -1735,7 +1734,7 @@ class TaskSettings extends Vue {
           parameter: this.formData.parameter,
           input: input,
           includeModerator: this.formData.includeModerator,
-          state: state,
+          isActive: isActive,
           order: this.taskCount,
           modules: this.moduleSelection.map((item) => item.moduleName),
         })

@@ -1,8 +1,7 @@
 import { apiExecutePut } from '@/services/api';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import { TimerEntity } from '@/types/enum/TimerEntity';
-import { convertTaskToApi, convertToSaveVersion } from '@/types/api/Task';
-import TaskStates from '@/types/enum/TaskStates';
+import { convertToSaveVersion } from '@/types/api/Task';
 import * as cashService from '@/services/cash-service';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
@@ -18,13 +17,11 @@ export const update = async (
       if (updateOnlyState) {
         data = {
           id: data.id,
-          state: data.state,
+          isActive: data.isActive,
           remainingTime: data.remainingTime,
         };
       }
-      // API v2 stores the state as isActive (on / off), the timer as expiration time;
       // a task that is switched off has no timer
-      data = convertTaskToApi(data);
       if (data.isActive === false) data.remainingTime = null;
     }
     const result = await apiExecutePut<any>(
@@ -53,16 +50,11 @@ export const registerGet = (
   );
 };
 
-export const getState = (data: any): string => {
-  const parameter = 'parameter' in data ? data.parameter : {};
-  if ('state' in data) return data.state;
-  else if ('state' in parameter) return parameter.state;
-  return TaskStates.WAIT;
-};
+/** Is the entity switched on? Does not consider the timer (see isActive). */
+export const isSwitchedOn = (data: any): boolean => !!data?.isActive;
 
-export const setState = (data: any, value: string): any => {
-  if ('state' in data) data.state = value;
-  else if ('parameter' in data) data.parameter.state = value;
+export const setSwitchedOn = (data: any, value: boolean): any => {
+  if (data) data.isActive = value;
   return data;
 };
 
@@ -91,16 +83,11 @@ export const setTotalTime = (data: any, value: number | null): any => {
   return data;
 };
 
+/** Is the entity switched on and its timer (if any) not expired? */
 export const isActive = (data: any): boolean => {
-  if (data) {
-    const state: string = getState(data);
-    const remainingTime: number | null = getRemainingTime(data);
-    return (
-      state === TaskStates.ACTIVE &&
-      (remainingTime === null || remainingTime > 0)
-    );
-  }
-  return false;
+  if (!isSwitchedOn(data)) return false;
+  const remainingTime = getRemainingTime(data);
+  return remainingTime === null || remainingTime > 0;
 };
 
 export const getDate = (seconds: number): Date => {

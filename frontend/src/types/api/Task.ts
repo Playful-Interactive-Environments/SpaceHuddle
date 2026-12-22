@@ -1,5 +1,4 @@
 import TaskType from '@/types/enum/TaskType';
-import TaskStates from '@/types/enum/TaskStates';
 import ViewType from '@/types/enum/ViewType';
 import { Module } from '@/types/api/Module';
 
@@ -43,8 +42,6 @@ export interface Task {
   parameter: any;
   order: number;
   isActive: boolean;
-  // derived from isActive (see convertTaskFromApi)
-  state: TaskStates;
   remainingTime: number | null;
   syncPublicParticipant: boolean;
   modules: Module[];
@@ -68,7 +65,7 @@ export interface TaskForSaveAction {
   keywords: string;
   parameter: any;
   order: number;
-  state: TaskStates;
+  isActive: boolean;
   remainingTime: number | null;
   modules: string[];
   input: TaskInputForSave[];
@@ -86,36 +83,6 @@ export interface TaskSettingsData {
   parameter: any;
 }
 
-/**
- * Convert a task of the API v2 to the task used in the frontend.
- * The frontend uses the state (TaskStates) of a task, the API stores isActive
- * (former states READ_ONLY / DONE are kept in parameter.v1State).
- */
-export const convertTaskFromApi = (task: any): Task => {
-  if (!task || typeof task !== 'object' || !task.id) return task;
-  if (task.isActive !== undefined && task.state === undefined) {
-    task.state = task.isActive
-      ? TaskStates.ACTIVE
-      : task.parameter?.v1State
-        ? (task.parameter.v1State as string).toUpperCase()
-        : TaskStates.WAIT;
-  }
-  return task as Task;
-};
-
-/**
- * Convert task data of the frontend to the request of the API v2 (state -> isActive, see convertTaskFromApi).
- */
-export const convertTaskToApi = (
-  data: Partial<TaskForSaveAction>
-): Partial<TaskForSaveAction> & { isActive?: boolean } => {
-  if (!data || typeof data !== 'object') return data;
-  const { state, ...result } = data;
-  if ('state' in data)
-    return { ...result, isActive: state === TaskStates.ACTIVE };
-  return result;
-};
-
 export const convertToSaveVersion = (task: Task): TaskForSaveAction => {
   return {
     id: task.id,
@@ -125,7 +92,7 @@ export const convertToSaveVersion = (task: Task): TaskForSaveAction => {
     keywords: task.keywords,
     parameter: task.parameter,
     order: task.order,
-    state: task.state,
+    isActive: task.isActive,
     dependence: task.dependence,
     remainingTime: task.remainingTime,
     includeModerator: task.includeModerator,

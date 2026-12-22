@@ -221,7 +221,7 @@ describe('task list seeds the single tasks', () => {
     await flush();
 
     const seeded = callback.mock.calls[0][0];
-    expect(seeded).toMatchObject({ id: TASK_A, name: 'A', state: 'ACTIVE' });
+    expect(seeded).toMatchObject({ id: TASK_A, name: 'A', isActive: true });
     // only the list contains the participant count
     expect(seeded.participantCount).toBeNull();
   });

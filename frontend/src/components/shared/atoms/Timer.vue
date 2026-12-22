@@ -56,12 +56,12 @@ class Timer extends Vue {
 
   updateTimer(item: any): void {
     const remainingTime = timerService.getRemainingTime(item);
-    const state = timerService.getState(item);
+    const switchedOn = timerService.isSwitchedOn(item);
     this.timeLeft = remainingTime;
     timerService.setRemainingTime(this.entity, remainingTime);
 
-    if (timerService.getState(item) !== timerService.getState(this.entity)) {
-      timerService.setState(this.entity, state);
+    if (switchedOn !== timerService.isSwitchedOn(this.entity)) {
+      timerService.setSwitchedOn(this.entity, switchedOn);
       if (!timerService.isActive(this.entity)) this.$emit('timerEnds');
     }
   }

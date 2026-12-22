@@ -390,7 +390,6 @@ import TimerSettings from '@/components/moderator/organisms/settings/TimerSettin
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
 import * as timerService from '@/services/timer-service';
 import { TimerEntity } from '@/types/enum/TimerEntity';
-import TaskStates from '@/types/enum/TaskStates';
 import TutorialStep from '@/components/shared/atoms/TutorialStep.vue';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
 
@@ -603,7 +602,7 @@ class ProcessTimeline extends Vue {
   changeParticipant(item: any, active: boolean): void {
     if (active) this.timerContent = item;
     else {
-      timerService.setState(item, TaskStates.WAIT);
+      timerService.setSwitchedOn(item, false);
       timerService.update(this.entityName, item, true);
     }
   }
@@ -734,7 +733,7 @@ class ProcessTimeline extends Vue {
           this.timerContent = publicItem;
         } else if (this.startParticipantOnPublicChange) {
           const entity = this.getTimerEntity(this.timerContent);
-          entity.state = TaskStates.WAIT;
+          timerService.setSwitchedOn(entity, false);
           timerService.update(this.entityName, entity, true);
         }
         this.$emit('update:publicScreen', publicItem);
@@ -777,14 +776,16 @@ class ProcessTimeline extends Vue {
       if (this.hasParticipantOption(this.displayItem(item))) {
         const timerEntity = this.getTimerEntity(item);
         let remainingTime = timerService.getRemainingTime(timerEntity);
-        const state = timerService.getState(timerEntity);
         if (remainingTime !== null && remainingTime > 0) {
           remainingTime -= 1;
           if (remainingTime == 0) {
             this.changeParticipant(timerEntity, false);
           }
           timerService.setRemainingTime(timerEntity, remainingTime);
-        } else if (state == TaskStates.ACTIVE && remainingTime == 0) {
+        } else if (
+          timerService.isSwitchedOn(timerEntity) &&
+          remainingTime == 0
+        ) {
           this.changeParticipant(timerEntity, false);
         }
       }

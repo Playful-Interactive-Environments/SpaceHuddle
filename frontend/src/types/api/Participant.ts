@@ -1,10 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any*/
 
-export enum ConnectState {
-  ACTIVE = 'ACTIVE',
-  FAILED = 'Failed',
-}
-
 export interface Avatar {
   id: string;
   color: string;
@@ -23,7 +18,6 @@ export interface Participant {
   participant: {
     id: string;
     browserKey: string;
-    state: ConnectState;
     avatar: Avatar;
     language?: string | null;
     parameter: any;
@@ -39,7 +33,6 @@ export interface Participant {
 export interface ParticipantInfo {
   id: string;
   browserKey: string;
-  state: ConnectState;
   avatar: Avatar;
   ideaCount: number;
   voteCount: number;

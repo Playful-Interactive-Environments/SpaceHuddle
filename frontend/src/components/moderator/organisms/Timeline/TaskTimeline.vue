@@ -54,9 +54,7 @@ import TaskCategory, {
 } from '@/types/enum/TaskCategory';
 import * as cashService from '@/services/cash-service';
 import { Topic } from '@/types/api/Topic';
-import TopicStates from '@/types/enum/TopicStates';
 import * as topicService from '@/services/topic-service';
-import EndpointType from '@/types/enum/EndpointType';
 
 @Options({
   components: {
@@ -165,17 +163,18 @@ class TaskTimeline extends Vue {
   }
 
   @Watch('shareStateValue', { immediate: true })
-  onShareStateValueChanged(): void {
-    if (this.topic) {
-      this.topic.state = this.shareStateValue
-        ? TopicStates.ACTIVE
-        : TopicStates.INACTIVE;
-      topicService.putTopic(this.topic).then(() => {
-        cashService.refreshCash(`/${EndpointType.TOPIC}/${this.topicId}/`);
-        cashService.refreshCash(
-          `/${EndpointType.SESSION}/${this.sessionId}/${EndpointType.TOPICS}/`
-        );
-      });
+  async onShareStateValueChanged(): Promise<void> {
+    const topic = this.topic;
+    const isActive = this.shareStateValue;
+    // also called when the value was loaded from the backend
+    if (!topic || topic.isActive === isActive) return;
+    topic.isActive = isActive;
+    try {
+      await topicService.setTopicActive(topic, isActive);
+    } catch {
+      // the error message is shown globally
+      topic.isActive = !isActive;
+      this.shareStateValue = !isActive;
     }
   }
 
@@ -187,7 +186,7 @@ class TaskTimeline extends Vue {
 
   updateTopic(topic: Topic): void {
     this.topic = topic;
-    this.shareStateValue = this.topic.state === TopicStates.ACTIVE;
+    this.shareStateValue = this.topic.isActive;
   }
 
   //eslint-disable-next-line @typescript-eslint/no-unused-vars

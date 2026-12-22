@@ -161,7 +161,6 @@ import TutorialStep from '@/components/shared/atoms/TutorialStep.vue';
 import { ElMessageBox } from 'element-plus';
 import TopicStatistic from '@/components/moderator/organisms/statistics/TopicStatistic.vue';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
-import TopicStates from '@/types/enum/TopicStates';
 import * as themeColors from '@/utils/themeColors';
 
 @Options({
@@ -186,20 +185,24 @@ class TopicCard extends Vue {
     this.editingTopicId = this.topic.id;
   }
 
-  @Watch('topic.state', { immediate: true })
-  onTopicStateChanged(): void {
-    this.shareStateValue = this.topic.state === TopicStates.ACTIVE;
+  @Watch('topic.isActive', { immediate: true })
+  onTopicIsActiveChanged(): void {
+    this.shareStateValue = this.topic.isActive;
   }
 
   stopPropagation(event: Event) {
     event.stopPropagation();
   }
 
-  sharedChanged() {
-    this.topic.state = this.shareStateValue
-      ? TopicStates.ACTIVE
-      : TopicStates.INACTIVE;
-    topicService.putTopic(this.topic);
+  async sharedChanged(): Promise<void> {
+    const isActive = this.shareStateValue;
+    this.topic.isActive = isActive;
+    try {
+      await topicService.setTopicActive(this.topic, isActive);
+    } catch {
+      // the error message is shown globally
+      this.topic.isActive = !isActive;
+    }
   }
 
   goToDetails(): void {

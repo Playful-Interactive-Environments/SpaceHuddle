@@ -87,7 +87,6 @@ import { QuestionnaireType } from '@/modules/information/quiz/types/Questionnair
 import { QuestionType } from '@/modules/information/quiz/types/Question';
 import { Hierarchy } from '@/types/api/Hierarchy';
 import * as cashService from '@/services/cash-service';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
@@ -322,7 +321,7 @@ class Participant extends Vue {
         {
           voteCount: 1,
         },
-        TaskParticipantStatesType.FINISHED
+        true
       );
     }
     if (this.task)

@@ -1,7 +1,6 @@
 import * as taskParticipantService from '@/services/task-participant-service';
 import * as taskService from '@/services/task-service';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { TaskParticipantIterationStep } from '@/types/api/TaskParticipantIterationStep';
 import { TaskParticipantIteration } from '@/types/api/TaskParticipantIteration';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
@@ -125,9 +124,7 @@ export class TrackingManager {
   }
 
   isFinished(): boolean {
-    return (
-      !!this.state && this.state.state === TaskParticipantStatesType.FINISHED
-    );
+    return !!this.state?.isFinished;
   }
 
   private _updateState(stateList: TaskParticipantState[]): void {
@@ -244,7 +241,7 @@ export class TrackingManager {
     contentChanges: any | null = null
   ): Promise<void> {
     if (this.state) {
-      await this.saveState(contentChanges, TaskParticipantStatesType.FINISHED);
+      await this.saveState(contentChanges, true);
     } else if (contentChanges) {
       await this.saveState(contentChanges);
     }
@@ -252,10 +249,10 @@ export class TrackingManager {
 
   async saveState(
     contentChanges: any | null = null,
-    changedState: TaskParticipantStatesType | null = null
+    isFinished: boolean | null = null
   ): Promise<void> {
     if (this.state) {
-      if (changedState) this.state.state = changedState;
+      if (isFinished !== null) this.state.isFinished = isFinished;
       if (contentChanges) {
         for (const key of Object.keys(contentChanges)) {
           this.state.parameter[key] = contentChanges[key];

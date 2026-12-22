@@ -193,7 +193,6 @@ import {
 } from '@/modules/information/quiz/types/Question';
 import * as cashService from '@/services/cash-service';
 import draggable from 'vuedraggable';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import TaskParticipantIterationStepStatesType from '@/types/enum/TaskParticipantIterationStepStatesType';
 import TaskParticipantIterationStatesType from '@/types/enum/TaskParticipantIterationStatesType';
 import { TrackingManager } from '@/types/tracking/TrackingManager';
@@ -568,7 +567,7 @@ class Participant extends Vue {
           answeredQuestionCount: this.questionCount,
           ...this.resultValue,
         },
-        TaskParticipantStatesType.FINISHED
+        true
       );
     }
     this.showSavingState = false;

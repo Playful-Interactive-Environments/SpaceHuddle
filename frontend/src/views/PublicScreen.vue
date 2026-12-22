@@ -188,7 +188,6 @@ import { Session } from '@/types/api/Session';
 import TaskType from '@/types/enum/TaskType';
 
 import { setModuleStyles } from '@/utils/moduleStyles';
-import TaskStates from '@/types/enum/TaskStates';
 import {
   getAsyncDefaultModule,
   getAsyncModule,
@@ -226,7 +225,6 @@ class PublicScreen extends Vue {
   session: Session | null = null;
 
   TaskType = TaskType;
-  TaskStates = TaskStates;
 
   topContentPosition = 250;
 

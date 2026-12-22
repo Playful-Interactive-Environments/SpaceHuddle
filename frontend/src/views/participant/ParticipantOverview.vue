@@ -236,7 +236,6 @@ import LanguageSettings from '@/components/moderator/organisms/settings/Language
 import * as taskParticipantService from '@/services/task-participant-service';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { TaskParticipantState } from '@/types/api/TaskParticipantState';
-import TaskParticipantStatesType from '@/types/enum/TaskParticipantStatesType';
 import { ElMessageBox } from 'element-plus';
 import {
   getModuleConfig,
@@ -316,7 +315,7 @@ class ParticipantOverview extends Vue {
     );
     if (configValue || task.parameter.displayFinished) return true;
     const state = this.getStateForTask(task.id);
-    return !(state && state.state === TaskParticipantStatesType.FINISHED);
+    return !state?.isFinished;
   }
 
   rowVisible(topicId: string, index: number): boolean {
@@ -434,7 +433,7 @@ class ParticipantOverview extends Vue {
             this.topicDependencyLimit[topic.id] = start;
             break;
           }
-          if (state.state !== TaskParticipantStatesType.FINISHED) {
+          if (!state.isFinished) {
             if (duration === 1) {
               this.topicDependencyLimit[topic.id] = start;
               break;
@@ -557,7 +556,7 @@ class ParticipantOverview extends Vue {
     ).then(() => {
       const state = this.getStateForTask(task.id);
       if (state) {
-        state.state = TaskParticipantStatesType.FINISHED;
+        state.isFinished = true;
         taskParticipantService.putParticipantState(task.id, state).then(() => {
           this.calculateDisabledList();
         });

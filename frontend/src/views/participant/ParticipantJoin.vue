@@ -49,7 +49,7 @@
 
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
-import { Participant, ConnectState } from '@/types/api/Participant';
+import { Participant } from '@/types/api/Participant';
 import * as participantService from '@/services/participant-service';
 import * as authService from '@/services/auth-service';
 import { getSingleTranslatedErrorMessage } from '@/services/exception-service';
@@ -178,29 +178,25 @@ class ParticipantJoin extends Vue {
     participantData: Partial<Participant> | Participant
   ): boolean {
     if (participantData.participant && participantData.token) {
-      // API v2 has no participant state any more (a connected participant is active)
-      const state = participantData.participant.state ?? ConnectState.ACTIVE;
-      if (state === ConnectState.ACTIVE) {
-        authService.setBrowserKey(
-          participantData.participant.browserKey as string
-        );
-        authService.setAvatar(participantData.participant.avatar);
-        authService.setAccessTokenParticipant(
-          participantData.token.accessToken as string
-        );
-        // API v2: the preferred language is a column (language) instead of parameter.locale
-        const locale =
-          participantData.participant.language ||
-          participantData.participant.parameter?.locale;
-        if (locale) {
-          authService.setLocale(locale);
-          this.$i18n.locale = locale;
-        }
-        this.$router.push({
-          name: RouteName.PARTICIPANT_OVERVIEW,
-        });
-        return true;
+      authService.setBrowserKey(
+        participantData.participant.browserKey as string
+      );
+      authService.setAvatar(participantData.participant.avatar);
+      authService.setAccessTokenParticipant(
+        participantData.token.accessToken as string
+      );
+      // API v2: the preferred language is a column (language) instead of parameter.locale
+      const locale =
+        participantData.participant.language ||
+        participantData.participant.parameter?.locale;
+      if (locale) {
+        authService.setLocale(locale);
+        this.$i18n.locale = locale;
       }
+      this.$router.push({
+        name: RouteName.PARTICIPANT_OVERVIEW,
+      });
+      return true;
     }
     return false;
   }
