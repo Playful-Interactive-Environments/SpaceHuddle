@@ -12,6 +12,11 @@
     :show-details="true"
     :test="test"
   />
+  <ScoreRadar
+    v-if="chartType === ResultChartType.STATISTIC"
+    :task-id="taskId"
+    :test="test"
+  />
   <CategoryDistributionCharts
     v-if="chartType === ResultChartType.STATISTIC"
     :task-id="taskId"
@@ -30,12 +35,14 @@ import { Prop } from 'vue-property-decorator';
 import { ResultChartType } from '@/modules/information/personalityTest/types/ResultChartType';
 import ResultTypeValuesChart from '@/modules/information/personalityTest/organisms/ResultChart/ResultTypeValuesChart.vue';
 import ScoreHeatmap from '@/modules/information/personalityTest/organisms/ResultChart/ScoreHeatmap.vue';
+import ScoreRadar from '@/modules/information/personalityTest/organisms/ResultChart/ScoreRadar.vue';
 import CategoryDistributionCharts from '@/modules/information/personalityTest/organisms/ResultChart/CategoryDistributionCharts.vue';
 
 @Options({
   components: {
     ResultTypeValuesChart,
     ScoreHeatmap,
+    ScoreRadar,
     CategoryDistributionCharts,
   },
   emits: [],

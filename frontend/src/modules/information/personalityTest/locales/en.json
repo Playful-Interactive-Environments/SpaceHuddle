@@ -18,6 +18,13 @@
     "no": "No"
   },
   "statistic": {
+    "radarIntro": "Profile of the group at a glance: each axis stands for a type. The further out an area reaches, the more points were scored for this type.",
+    "radarIntroPoints": "Profile of the group at a glance: each axis stands for a type. The further out an area reaches, the closer the total points are to the point range of this type. 10 means the person is of this type, each point of distance counts 1 less.",
+    "radarHighlight": "Click a profile to highlight it in the chart. You can highlight several profiles.",
+    "radarHighlightReset": "Clear highlighting",
+    "radarProfile": "Profile {number}: {types}",
+    "radarShowAverage": "Show average (hatched area)",
+    "radarLegend": "{count} people · grey areas = individual people, coloured = highlighted, hatched area = average · number at the type = people with this primary type (ties are counted for each type) · centre = {min}, edge = {max} · anonymous",
     "intro": "How many people reached how many points per type? The number is the count of people, the colour shows the score.",
     "introPoints": "Distance of all people to each type at a glance: row = type, column = distance in points to the point range of the type, number = count of people.",
     "points": "Points",

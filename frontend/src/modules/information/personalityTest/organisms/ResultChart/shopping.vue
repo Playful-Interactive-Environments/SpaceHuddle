@@ -16,6 +16,11 @@
     v-if="chartType === ResultChartType.STATISTIC"
     :task-id="taskId"
   />
+  <ScoreRadar
+    v-if="chartType === ResultChartType.STATISTIC"
+    :task-id="taskId"
+    :test="test"
+  />
   <CategoryDistributionCharts
     v-if="chartType === ResultChartType.STATISTIC"
     :task-id="taskId"
@@ -35,6 +40,7 @@ import { ResultChartType } from '@/modules/information/personalityTest/types/Res
 import ResultTypeValuesChart from '@/modules/information/personalityTest/organisms/ResultChart/ResultTypeValuesChart.vue';
 import ScoreHeatmap from '@/modules/information/personalityTest/organisms/ResultChart/ScoreHeatmap.vue';
 import ShoppingPointsChart from '@/modules/information/personalityTest/organisms/ResultChart/ShoppingPointsChart.vue';
+import ScoreRadar from '@/modules/information/personalityTest/organisms/ResultChart/ScoreRadar.vue';
 import CategoryDistributionCharts from '@/modules/information/personalityTest/organisms/ResultChart/CategoryDistributionCharts.vue';
 
 /**
@@ -42,12 +48,14 @@ import CategoryDistributionCharts from '@/modules/information/personalityTest/or
  * - primary / secondary type, rank distribution, grid: order of the types by the distance
  *   of the points to their point ranges (see getShoppingTypeValues)
  * - ShoppingPointsChart: the reached total points with the point ranges of the types
+ * - radar chart: affinity to each type (10 = own type, see getShoppingTypeValues)
  * - charts per type and heatmap: distance in points to the point range of each type
  */
 @Options({
   components: {
     ResultTypeValuesChart,
     ScoreHeatmap,
+    ScoreRadar,
     CategoryDistributionCharts,
     ShoppingPointsChart,
   },

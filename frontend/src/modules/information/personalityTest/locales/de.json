@@ -18,6 +18,13 @@
     "no": "Nein"
   },
   "statistic": {
+    "radarIntro": "Profil der Gruppe auf einen Blick: Jede Achse steht für einen Typ. Je weiter außen eine Fläche reicht, desto mehr Punkte wurden bei diesem Typ erreicht.",
+    "radarIntroPoints": "Profil der Gruppe auf einen Blick: Jede Achse steht für einen Typ. Je weiter außen eine Fläche reicht, desto näher liegen die Gesamtpunkte am Punktebereich dieses Typs. 10 heißt, die Person gehört zu diesem Typ, jeder Punkt Abstand zählt 1 weniger.",
+    "radarHighlight": "Klicke auf ein Profil, um es im Diagramm hervorzuheben. Mehrere Profile sind möglich.",
+    "radarHighlightReset": "Hervorhebung aufheben",
+    "radarProfile": "Profil {number}: {types}",
+    "radarShowAverage": "Durchschnitt anzeigen (schraffierte Fläche)",
+    "radarLegend": "{count} Personen · graue Flächen = einzelne Personen, farbige = hervorgehoben, schraffierte Fläche = Durchschnitt · Zahl beim Typ = Personen mit diesem Primärtyp (bei Gleichstand mehrfach gezählt) · Mitte = {min}, Rand = {max} · anonym",
     "intro": "Wie viele Personen haben bei welchem Typ wie viele Punkte? Die Zahl ist die Anzahl der Personen, die Farbe zeigt die Punktzahl.",
     "introPoints": "Abstand aller Personen zu jedem Typ auf einen Blick: Zeile = Typ, Spalte = Abstand in Punkten zum Punktebereich des Typs, Zahl = Anzahl der Personen.",
     "points": "Punkte",

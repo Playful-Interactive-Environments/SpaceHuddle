@@ -134,7 +134,8 @@ class RadarChart extends Vue {
 
   @Prop({ default: 'primary' }) readonly filterClass!: string;
   @Prop({ default: () => [] }) selectedParticipantIds!: string[];
-  @Prop({ type: Number, default: 5 }) readonly defaultColor!: string;
+  @Prop({ type: String, default: 'var(--color-dark-contrast-light)' })
+  readonly defaultColor!: string;
 
   @Prop({ default: true }) readonly showLabels!: string;
   @Prop({ default: true }) readonly showAverage!: string;
