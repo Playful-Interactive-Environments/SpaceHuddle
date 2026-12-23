@@ -14,7 +14,9 @@ export interface Session {
   publicScreenModuleId: string;
   role: UserType;
   title: string;
-  subject: string | null;
+  tags: string[];
+  /** different modules of the tasks, `{task type}.{module name}`, e.g. playing.coolit */
+  modules: string[];
   theme: string | null;
   topicActivation: string | null;
   topicCount: number;
@@ -26,13 +28,11 @@ export interface Session {
 
 /**
  * Convert a session of the API v2 to the session used in the frontend:
- * v2 has a list of tags instead of the subject, start_points / calculate_points instead of parameter.startingPoints
+ * v2 has start_points / calculate_points instead of parameter.startingPoints
  * and the public screen task instead of the public screen module.
  */
 export const convertSessionFromApi = (session: any): Session => {
   if (!session || typeof session !== 'object' || !session.id) return session;
-  if (Array.isArray(session.tags) && session.subject === undefined)
-    session.subject = session.tags.length > 0 ? session.tags[0] : null;
   const parameter =
     session.parameter && !Array.isArray(session.parameter)
       ? session.parameter
@@ -51,10 +51,6 @@ export const convertSessionFromApi = (session: any): Session => {
 export const convertSessionToApi = (data: any): any => {
   if (!data || typeof data !== 'object') return data;
   const result: any = { ...data };
-  if ('subject' in data) {
-    result.tags = data.subject ? [data.subject] : [];
-    delete result.subject;
-  }
   if (data.parameter && typeof data.parameter === 'object') {
     if ('startingPoints' in data.parameter) {
       const startingPoints = data.parameter.startingPoints;

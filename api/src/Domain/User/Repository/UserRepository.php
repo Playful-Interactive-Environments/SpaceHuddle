@@ -10,6 +10,7 @@ use App\Domain\Base\Repository\RepositoryTrait;
 use App\Domain\Base\Service\MailTrait;
 use App\Domain\Session\Repository\SessionRepository;
 use App\Domain\Session\Type\SessionRoleType;
+use App\Domain\User\Data\SessionFilterData;
 use App\Domain\User\Data\UserAdminData;
 use App\Domain\User\Data\UserData;
 use App\Domain\User\Type\UserRoleType;
@@ -395,6 +396,40 @@ final class UserRepository implements RepositoryInterface
         }
 
         return null;
+    }
+
+    /**
+     * Filter of the session overview of the logged-in user.
+     *
+     * @throws GenericException
+     * @return SessionFilterData The stored filter or the default filter
+     */
+    public function getSessionFilter(): SessionFilterData
+    {
+        $row = $this->queryFactory->newSelect($this->getEntityName())
+            ->select(["session_filter"])
+            ->andWhere(["id" => $this->getAuthorisation()->id])
+            ->execute()
+            ->fetch("assoc");
+        $filter = json_decode($row["session_filter"] ?? "", true);
+
+        return new SessionFilterData(is_array($filter) ? $filter : []);
+    }
+
+    /**
+     * Store the filter of the session overview of the logged-in user.
+     *
+     * @param SessionFilterData $filter The filter
+     * @throws GenericException
+     * @return SessionFilterData The stored filter
+     */
+    public function updateSessionFilter(SessionFilterData $filter): SessionFilterData
+    {
+        $this->queryFactory->newUpdate($this->getEntityName(), ["session_filter" => json_encode($filter)])
+            ->andWhere(["id" => $this->getAuthorisation()->id])
+            ->execute();
+
+        return $filter;
     }
 
     /**

@@ -43,6 +43,8 @@ p, OWNER|MODERATOR, /user/:id/confirm/, PUT
 p, OWNER|MODERATOR, /users/, GET
 p, UNKNOWN|ANONYMOUS|OWNER|MODERATOR|PARTICIPANT, /user/send-confirm/:email/, PUT
 p, OWNER|MODERATOR, /user/language/:language/, PUT
+p, OWNER|MODERATOR, /user/session_filter/, GET
+p, OWNER|MODERATOR, /user/session_filter/, PUT
 p, OWNER|MODERATOR, /user/, PUT
 p, OWNER|MODERATOR, /user/, DELETE
 

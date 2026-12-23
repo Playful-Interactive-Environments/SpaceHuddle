@@ -56,6 +56,15 @@ const ruleToLong = (max: number): ValidationRule => {
   };
 };
 
+/** ruleToLong for each item of a list of texts */
+const ruleItemsToLong = (max: number): ValidationRule => {
+  return {
+    type: 'array',
+    defaultField: { type: 'string', ...ruleToLong(max) },
+    trigger: ['blur', 'change'],
+  };
+};
+
 const rulePassword: ValidationRule = {
   type: 'string',
   pattern: /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).*$/,
@@ -188,6 +197,7 @@ export interface ValidationRuleDefinition {
   ruleDate: ValidationRule;
   ruleToShort: (min: number) => ValidationRule;
   ruleToLong: (max: number) => ValidationRule;
+  ruleItemsToLong: (max: number) => ValidationRule;
   rulePassword: ValidationRule;
   ruleMatch: (match: string, message: string) => ValidationRule;
   ruleRequiredIf: (ifCondition: boolean, message?: string) => ValidationRule;
@@ -209,6 +219,7 @@ export const defaultFormRules: ValidationRuleDefinition = {
   ruleDate: ruleDate,
   ruleToShort: ruleToShort,
   ruleToLong: ruleToLong,
+  ruleItemsToLong: ruleItemsToLong,
   rulePassword: rulePassword,
   ruleMatch: ruleMatch,
   ruleRequiredIf: ruleRequiredIf,

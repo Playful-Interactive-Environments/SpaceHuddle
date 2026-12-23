@@ -78,6 +78,43 @@
         "post": {
           "connectionKey": {
             "NotValid": "Connection key is already assigned."
+          },
+          "tags": {
+            "NotValid": "Tags must not be empty and can have at most 255 characters."
+          }
+        },
+        "put": {
+          "tags": {
+            "NotValid": "Tags must not be empty and can have at most 255 characters."
+          }
+        }
+      },
+      "template": {
+        "post": {
+          "tags": {
+            "NotValid": "Tags must not be empty and can have at most 255 characters."
+          }
+        }
+      },
+      "session_filter": {
+        "put": {
+          "orderType": {
+            "NotValid": "The filter could not be saved because a value is invalid."
+          },
+          "orderAsc": {
+            "NotValid": "The filter could not be saved because a value is invalid."
+          },
+          "textFilter": {
+            "NotValid": "The filter could not be saved because a value is invalid."
+          },
+          "tags": {
+            "NotValid": "The filter could not be saved because a value is invalid."
+          },
+          "modules": {
+            "NotValid": "The filter could not be saved because a value is invalid."
+          },
+          "role": {
+            "NotValid": "The filter could not be saved because a value is invalid."
           }
         }
       },
@@ -187,7 +224,8 @@
       },
       "sessionFilter": {
         "filterPlaceholder": "Search...",
-        "subjectPlaceholder": "Subject",
+        "modulePlaceholder": "Modules",
+        "tagPlaceholder": "Tags",
         "sortAscending": "sort ascending",
         "sortDescending": "sort descending"
       },
@@ -344,8 +382,8 @@
           "titleExample": "e.g. Marketing Meeting",
           "description": "Description",
           "descriptionExample": "e.g. The purpose of the meeting is to come up with new ideas our new app.",
-          "subject": "Subject",
-          "subjectExample": "New...",
+          "tags": "Tags",
+          "tagsPlaceholder": "Select tags or type new ones",
           "expirationDate": "Expiration Date",
           "expirationDatePlaceholder": "Pick a day",
           "topics": "Topics",
@@ -778,7 +816,8 @@
   "tutorial": {
     "reactivate": "Reactivate Tutorial",
     "sessionOverview": {
-      "add": "click this button to create your first session"
+      "add": "click this button to create your first session",
+      "filter": "Filter your sessions, e.g. by the modules they contain or by tags. You can select several of each: sessions with at least one of them are shown. The filter is kept for your next visit."
     },
     "sessionDetails": {
       "addTopic": "A session can consist of several topics. Click this button to create your first topic.",

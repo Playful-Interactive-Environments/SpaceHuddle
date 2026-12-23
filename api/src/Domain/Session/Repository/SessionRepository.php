@@ -144,12 +144,6 @@ class SessionRepository implements RepositoryInterface
             array_push($conditions, "session.expiration_date >= current_timestamp()");
         }
 
-        $subQuery = $this->queryFactory->newSelect("session_tag")
-            ->select(["GROUP_CONCAT(session_tag.name) AS tags"])
-            ->where(function ($exp, $q) {
-                return $exp->equalFields("session_tag.session_id", "session.id");
-            });
-
         $query = $this->queryFactory->newSelect($this->getEntityName());
         if (is_null($authorisation->id)) {
             $authorisation_conditions = [
@@ -158,13 +152,11 @@ class SessionRepository implements RepositoryInterface
             $query->select([
                 "session.*",
                 "'anonymous' AS role",
-                "tags" => $subQuery,
             ]);
         } else {
             $query->select([
                 "session.*",
                 "session_permission.role",
-                "tags" => $subQuery,
             ])
                 ->innerJoin("session_permission", "session_permission.session_id = session.id");
         }
@@ -186,10 +178,10 @@ class SessionRepository implements RepositoryInterface
     }
 
     /**
-     * get all used session subjects.
+     * get all used session tags.
      *
      * @throws GenericException
-     * @return array list of session subjects
+     * @return array list of session tags
      */
     public function getTags(): array
     {
@@ -203,7 +195,8 @@ class SessionRepository implements RepositoryInterface
         $query->select(["session_tag.name as tag"])
             ->innerJoin("session_permission", "session_permission.session_id = session_tag.session_id")
             ->andWhere($authorisation_conditions)
-            ->distinct(["session_tag.name"]);
+            ->distinct(["session_tag.name"])
+            ->orderBy(["session_tag.name"]);
 
         $rows = $query->execute()->fetchAll("assoc");
         if (sizeof($rows) > 0) {
@@ -230,6 +223,28 @@ class SessionRepository implements RepositoryInterface
         $reader = new ArrayReader($rows);
         $data->topicCount = $reader->findInt("0") ?? 0;
         $data->taskCount = $reader->findInt("1") ?? 0;
+
+        $tags = $this->queryFactory->newSelect("session_tag")
+            ->select(["name"])
+            ->andWhere(["session_id" => $data->id])
+            ->orderBy(["name"])
+            ->execute()
+            ->fetchAll("assoc");
+        $data->tags = array_column($tags, "name");
+
+        $modules = $this->queryFactory->newSelect("module")
+            ->select(["task.task_type", "module.name"])
+            ->distinct()
+            ->innerJoin("task", "task.id = module.task_id")
+            ->innerJoin("topic", "topic.id = task.topic_id")
+            ->andWhere(["topic.session_id" => $data->id])
+            ->orderBy(["task.task_type", "module.name"])
+            ->execute()
+            ->fetchAll("assoc");
+        $data->modules = array_map(
+            fn (array $module) => strtolower($module["task_type"]) . "." . $module["name"],
+            $modules
+        );
     }
 
     /**
@@ -406,13 +421,7 @@ class SessionRepository implements RepositoryInterface
         if (is_object($parameter)) {
             $this->insertOwnerRole($id, $parameter->userId);
 
-            $tags = $parameter->tags ?? [];
-            foreach ($tags as $tag) {
-                $this->queryFactory->newInsert("session_tag", [
-                    "session_id" => $id,
-                    "name" => $tag,
-                ])->execute();
-            }
+            $this->saveTags($id, $parameter->tags ?? []);
 
             if (isset($parameter->folderId)) {
                 $authorisation = $this->getAuthorisation();
@@ -427,6 +436,28 @@ class SessionRepository implements RepositoryInterface
                     ])->execute();
                 }
             }
+        }
+    }
+
+    /**
+     * Replace the tags of the session.
+     *
+     * @param string $sessionId The session ID
+     * @param array<string> $tags The new tags
+     *
+     * @return void
+     */
+    private function saveTags(string $sessionId, array $tags): void
+    {
+        $this->queryFactory->newDelete("session_tag")
+            ->andWhere(["session_id" => $sessionId])
+            ->execute();
+        foreach ($tags as $tag) {
+            // the collation treats e.g. "Game" and "game" as the same tag
+            $this->queryFactory->newInsert("session_tag", [
+                "session_id" => $sessionId,
+                "name" => trim($tag),
+            ])->epilog("ON DUPLICATE KEY UPDATE name = name")->execute();
         }
     }
 
@@ -463,31 +494,7 @@ class SessionRepository implements RepositoryInterface
     protected function updateDependencies(string $id, array|object|null $parameter): void
     {
         if (property_exists($parameter, "tags")) {
-            $tags = $parameter->tags ?? [];
-            $query = $this->queryFactory->newDelete("session_tag")
-                ->andWhere(["session_id" => $id]);
-            if (sizeof($tags) > 0) {
-                $query->whereNotInList("name", $tags);
-            }
-            $query->execute();
-
-            $query = $this->queryFactory->newSelect("session_tag")
-                ->select(["name"])
-                ->andWhere(["session_id" => $id]);
-            if (sizeof($tags) > 0) {
-                $query->whereInList("name", $tags);
-            }
-            $rows = $query->execute()
-                ->fetchAll("assoc");
-            $existingTags = array_column($rows, "name");
-
-            $newTags = array_diff($tags, $existingTags);
-            foreach ($newTags as $tag) {
-                $this->queryFactory->newInsert("session_tag", [
-                    "session_id" => $id,
-                    "name" => $tag,
-                ])->execute();
-            }
+            $this->saveTags($id, $parameter->tags ?? []);
         }
 
         if (isset($parameter->folderId)) {
@@ -801,6 +808,9 @@ class SessionRepository implements RepositoryInterface
                 ]
             )->execute();
             $this->cloneDependencies($templateId, $data->id, $batchId, false);
+            if (isset($data->tags)) {
+                $this->saveTags($data->id, $data->tags);
+            }
 
             return $this->getById($data->id);
         }

@@ -136,6 +136,27 @@ trait ValidatorTrait
     }
 
     /**
+     * Is the value a list of non-empty texts?
+     *
+     * @param mixed $value Value to be checked
+     * @param int $maxLength Maximum length of each text
+     * @return bool If true, the value is a valid list (an empty list is valid as well)
+     */
+    private static function isTextList(mixed $value, int $maxLength): bool
+    {
+        if (!is_array($value)) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (!is_string($item) || trim($item) === "" || mb_strlen($item) > $maxLength) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Does the value correspond to an enum entry (constant) of the specified type?
      *
      * @param string|null $value Value to be checked

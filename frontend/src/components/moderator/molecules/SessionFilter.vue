@@ -21,6 +21,7 @@
           :placeholder="
             $t('moderator.molecule.sessionFilter.filterPlaceholder')
           "
+          :maxlength="maxTextLength"
           clearable
         >
           <template #prefix>
@@ -30,27 +31,56 @@
       </div>
       <div class="level-item">
         <el-select
-          v-model="modelValue.subjects"
+          v-model="modelValue.modules"
           :placeholder="
-            $t('moderator.molecule.sessionFilter.subjectPlaceholder')
+            $t('moderator.molecule.sessionFilter.modulePlaceholder')
           "
+          :aria-label="$t('moderator.molecule.sessionFilter.modulePlaceholder')"
           clearable
           multiple
+          filterable
+          collapse-tags
+          collapse-tags-tooltip
+          size="large"
+        >
+          <template #prefix>
+            <font-awesome-icon icon="filter" />
+          </template>
+          <el-option-group
+            v-for="group in moduleGroups"
+            :key="group.taskType"
+            :label="$t(`enum.taskType.${group.taskType}`)"
+          >
+            <el-option
+              v-for="module in group.modules"
+              :key="module"
+              :value="module"
+              :label="getModuleTitle(module)"
+            />
+          </el-option-group>
+        </el-select>
+      </div>
+      <div class="level-item">
+        <el-select
+          v-model="modelValue.tags"
+          :placeholder="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
+          :aria-label="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
+          clearable
+          multiple
+          filterable
+          collapse-tags
+          collapse-tags-tooltip
           size="large"
         >
           <template #prefix>
             <font-awesome-icon icon="filter" />
           </template>
           <el-option
-            v-for="subject in subjectList"
-            :key="subject"
-            :value="subject"
-            :label="subject"
-          >
-            <span>
-              {{ subject }}
-            </span>
-          </el-option>
+            v-for="tag in tagList"
+            :key="tag"
+            :value="tag"
+            :label="tag"
+          />
         </el-select>
       </div>
       <div class="level-item">
@@ -96,41 +126,31 @@
 <script lang="ts">
 import { Options, Vue } from 'vue-class-component';
 import { Prop } from 'vue-property-decorator';
-import { DefaultSessionSortOrder } from '@/types/enum/SessionSortOrder';
 import { SessionSortOrderOption } from '@/types/api/SessionOrderGroup';
-import * as sessionService from '@/services/session-service';
-import * as cashService from '@/services/cash-service';
-import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
+import { Session } from '@/types/api/Session';
+import { SessionFilterData } from '@/types/api/SessionFilterData';
+import { getSessionSortOrderOptions } from '@/services/session-filter-service';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
 import UserType from '@/types/enum/UserType';
+import TaskType from '@/types/enum/TaskType';
 
-export interface SessionFilterData {
-  orderType: string;
-  orderAsc: boolean;
-  textFilter: string;
-  subjects: string[] | null;
-  role: string;
+/** limit of the API */
+const MAX_TEXT_LENGTH = 255;
+
+interface ModuleGroup {
+  taskType: TaskType;
+  modules: string[];
 }
-
-export const defaultFilterData: SessionFilterData = {
-  orderType: DefaultSessionSortOrder,
-  orderAsc: false,
-  textFilter: '',
-  subjects: null,
-  role: '',
-};
 
 @Options({
   components: { ToolTip },
 })
 class SessionFilter extends Vue {
-  @Prop({
-    default: { ...defaultFilterData },
-  })
-  modelValue!: SessionFilterData;
+  @Prop({ required: true }) modelValue!: SessionFilterData;
+  /** all sessions; only their modules and tags are offered */
+  @Prop({ default: () => [] }) readonly sessions!: Session[];
   sessionSortOrderOptions: SessionSortOrderOption[] = [];
-  subjectList: string[] = [];
-  subjectCash!: cashService.SimplifiedCashEntry<string[]>;
+  maxTextLength = MAX_TEXT_LENGTH;
 
   get UserTypeList(): string[] {
     const list: string[] = [''];
@@ -142,33 +162,47 @@ class SessionFilter extends Vue {
     return list;
   }
 
-  mounted(): void {
-    this.sessionSortOrderOptions = sessionService.getSessionSortOrderOptions();
-    this.subjectCash = sessionService.registerGetSubjects(
-      this.updateSubjects,
-      EndpointAuthorisationType.MODERATOR,
-      60 * 60
+  // the selected values are always offered, so that a stored filter which no
+  // longer matches a session stays visible and can be removed
+  get tagList(): string[] {
+    const tags = this.sessions.flatMap((session) => session.tags);
+    return [...new Set([...tags, ...this.modelValue.tags])].sort((a, b) =>
+      a.localeCompare(b)
     );
   }
+
+  get moduleGroups(): ModuleGroup[] {
+    const used = this.sessions.flatMap((session) => session.modules);
+    // old sessions can contain modules which no longer exist in the frontend
+    const modules = [...new Set([...used, ...this.modelValue.modules])].filter(
+      (module) => this.$te(this.getModuleTitleKey(module), 'en')
+    );
+    return Object.values(TaskType)
+      .map((taskType) => ({
+        taskType,
+        modules: modules
+          .filter((module) => module.startsWith(`${taskType}.`))
+          .sort((a, b) =>
+            this.getModuleTitle(a).localeCompare(this.getModuleTitle(b))
+          ),
+      }))
+      .filter((group) => group.modules.length > 0);
+  }
+
+  getModuleTitleKey(module: string): string {
+    return `module.${module}.description.title`;
+  }
+
+  getModuleTitle(module: string): string {
+    return this.$t(this.getModuleTitleKey(module));
+  }
+
+  mounted(): void {
+    this.sessionSortOrderOptions = getSessionSortOrderOptions();
+  }
+
   changeOrderAsc(): void {
     this.modelValue.orderAsc = !this.modelValue.orderAsc;
-  }
-  updateSubjects(subjects: string[]): void {
-    const tempList: string[] = [];
-    subjects.forEach((subject) => {
-      if (subject != null || subject != undefined) {
-        tempList.push(subject);
-      }
-    });
-    this.subjectList = tempList;
-  }
-
-  deregisterAll(): void {
-    cashService.deregisterAllGet(this.updateSubjects);
-  }
-
-  unmounted(): void {
-    this.deregisterAll();
   }
 }
 
@@ -189,10 +223,18 @@ export default SessionFilter;
 
 .filter_options {
   margin: 5px;
-  overflow-x: auto;
-  scrollbar-color: var(--color-primary) var(--color-gray);
-  scrollbar-width: thin;
   flex-direction: row-reverse;
+
+  .level-right {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+
+  .level-item {
+    margin: 0;
+  }
 }
 
 .disabled {

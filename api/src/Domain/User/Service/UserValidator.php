@@ -4,6 +4,7 @@ namespace App\Domain\User\Service;
 
 use App\Domain\Base\Repository\GenericException;
 use App\Domain\Base\Service\ValidatorTrait;
+use App\Domain\Session\Type\SessionRoleType;
 use App\Domain\User\Repository\UserRepository;
 use App\Factory\ValidationFactory;
 use Cake\Validation\Validator;
@@ -18,6 +19,8 @@ final class UserValidator
     use ValidatorTrait {
         ValidatorTrait::validateExists as private genericValidateExists;
     }
+
+    private const MAX_FILTER_LENGTH = 255;
 
     /**
      * The constructor.
@@ -94,6 +97,41 @@ final class UserValidator
             $result->addError("username", "Exist: User $username already exists.");
             throw new ValidationException("Please check your input", $result);
         }
+    }
+
+    /**
+     * Validate the filter of the session overview.
+     *
+     * @param array<string, mixed> $data The data
+     *
+     * @return void
+     */
+    public function validateSessionFilter(array $data): void
+    {
+        $validator = $this->validationFactory->createValidator()
+            ->allowEmptyString("orderType")
+            ->maxLength("orderType", 50, "NotValid: Unknown sort order.")
+            ->boolean("orderAsc", "NotValid: This field must be a boolean.")
+            ->allowEmptyString("textFilter")
+            ->maxLength("textFilter", self::MAX_FILTER_LENGTH, "NotValid: The text is too long.")
+            ->allowEmptyString("role")
+            ->inList(
+                "role",
+                array_map(
+                    "strtoupper",
+                    [SessionRoleType::OWNER, SessionRoleType::MODERATOR, SessionRoleType::FACILITATOR]
+                ),
+                "NotValid: Unknown role."
+            );
+        foreach (["tags", "modules"] as $field) {
+            $validator
+                ->allowEmptyArray($field)
+                ->add($field, "custom", [
+                    "rule" => fn ($value) => self::isTextList($value, self::MAX_FILTER_LENGTH),
+                    "message" => "NotValid: This field must be a list of texts.",
+                ]);
+        }
+        $this->validateEntity($data, $validator);
     }
 
     /**

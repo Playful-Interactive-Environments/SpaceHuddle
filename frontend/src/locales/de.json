@@ -78,6 +78,43 @@
         "post": {
           "connectionKey": {
             "NotValid": "Der Verbindungsschlüssel ist bereits vergeben."
+          },
+          "tags": {
+            "NotValid": "Tags dürfen nicht leer und höchstens 255 Zeichen lang sein."
+          }
+        },
+        "put": {
+          "tags": {
+            "NotValid": "Tags dürfen nicht leer und höchstens 255 Zeichen lang sein."
+          }
+        }
+      },
+      "template": {
+        "post": {
+          "tags": {
+            "NotValid": "Tags dürfen nicht leer und höchstens 255 Zeichen lang sein."
+          }
+        }
+      },
+      "session_filter": {
+        "put": {
+          "orderType": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
+          },
+          "orderAsc": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
+          },
+          "textFilter": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
+          },
+          "tags": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
+          },
+          "modules": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
+          },
+          "role": {
+            "NotValid": "Der Filter konnte nicht gespeichert werden, weil ein Wert ungültig ist."
           }
         }
       },
@@ -187,7 +224,8 @@
       },
       "sessionFilter": {
         "filterPlaceholder": "Suchen...",
-        "subjectPlaceholder": "Betreff",
+        "modulePlaceholder": "Module",
+        "tagPlaceholder": "Tags",
         "sortAscending": "aufsteigende Sortierung",
         "sortDescending": "absteigende Sortierung"
       },
@@ -344,8 +382,8 @@
           "titleExample": "e.g. Marketing-Treffen",
           "description": "Beschreibung",
           "descriptionExample": "z.B. Der Sinn dieses Meetings ist, Ideen für unsere neue App zu finden.",
-          "subject": "Betreff",
-          "subjectExample": "Neu...",
+          "tags": "Tags",
+          "tagsPlaceholder": "Tags auswählen oder neu eingeben",
           "expirationDate": "Ablaufdatum",
           "expirationDatePlaceholder": "Wähle einen Tag aus",
           "topics": "Themen",
@@ -778,7 +816,8 @@
   "tutorial": {
     "reactivate": "Tutorial erneut aktivieren",
     "sessionOverview": {
-      "add": "Klicke diesen Knopf um deine erste Sitzung zu erstellen"
+      "add": "Klicke diesen Knopf um deine erste Sitzung zu erstellen",
+      "filter": "Filtere deine Sitzungen, z.B. nach enthaltenen Modulen oder Tags. Du kannst jeweils mehrere auswählen: Angezeigt werden Sitzungen mit mindestens einem davon. Der Filter bleibt für deinen nächsten Besuch gespeichert."
     },
     "sessionDetails": {
       "addTopic": "Eine Session kann mehrere Themen enthalten. Klicke diesen Knopf um dein erstes Thema zu erstellen.",

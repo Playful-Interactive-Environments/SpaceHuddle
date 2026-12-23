@@ -52,7 +52,7 @@ class SessionData
     public ?string $folderName = null;
 
     /**
-     * The session subject.
+     * The session tags.
      *
      * @var array<string>
      * @OA\Property(
@@ -63,6 +63,14 @@ class SessionData
      *      )
      */
     public array $tags = [];
+
+    /**
+     * The different modules used in the tasks of the session ("{task type}.{module name}").
+     *
+     * @var array<string>
+     * @OA\Property(type="array", @OA\Items(type="string", example="playing.coolit"))
+     */
+    public array $modules = [];
 
     /**
      * The session theme.
@@ -215,10 +223,6 @@ class SessionData
 
         if (isset($this->role)) {
             $this->role = strtoupper($this->role);
-        }
-        $tags = $reader->findString("tags") ?? "";
-        if ($tags !== "") {
-            $this->tags = explode(",", $tags);
         }
     }
 }

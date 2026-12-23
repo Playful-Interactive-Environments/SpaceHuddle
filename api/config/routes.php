@@ -158,6 +158,8 @@ use App\Action\Topic\TopicReadSingleAction;
 use App\Action\Topic\TopicUpdateAction;
 use App\Action\Tutorial\TutorialCreateAction;
 use App\Action\Tutorial\TutorialReadAllAction;
+use App\Action\User\SessionFilterReadAction;
+use App\Action\User\SessionFilterUpdateAction;
 use App\Action\User\UserChangeLanguageAction;
 use App\Action\User\UserChangePasswordAction;
 use App\Action\User\UserConfirmAction;
@@ -245,6 +247,8 @@ return function (App $app) {
         function (RouteCollectorProxy $app) {
             $app->put("/{id}/confirm[/]", UserConfirmOtherAction::class);
             $app->put("/language/{language}[/]", UserChangeLanguageAction::class);
+            $app->get("/session_filter[/]", SessionFilterReadAction::class);
+            $app->put("/session_filter[/]", SessionFilterUpdateAction::class);
             $app->put("[/]", UserChangePasswordAction::class);
             $app->delete("[/]", UserDeleteAction::class);
         }

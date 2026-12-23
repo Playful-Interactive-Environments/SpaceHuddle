@@ -18,6 +18,9 @@ final class SessionValidator
 {
     use ValidatorTrait;
 
+    /** Length of the column session_tag.name */
+    private const MAX_TAG_LENGTH = 255;
+
     /**
      * The constructor.
      *
@@ -43,13 +46,30 @@ final class SessionValidator
     }
 
     /**
+     * Tags are optional; if they are set, they must be a list of texts.
+     *
+     * @param Validator $validator The validator
+     * @return Validator The validator
+     */
+    private function addTagRule(Validator $validator): Validator
+    {
+        return $validator
+            ->allowEmptyArray("tags")
+            ->add("tags", "custom", [
+                "rule" => fn ($value) => self::isTextList($value, self::MAX_TAG_LENGTH),
+                "message" => "NotValid: Tags must be a list of texts with at most "
+                    . self::MAX_TAG_LENGTH . " characters.",
+            ]);
+    }
+
+    /**
      * Create validator.
      *
      * @return Validator The validator
      */
     protected function createValidator(): Validator
     {
-        $validator = $this->validationFactory->createValidator();
+        $validator = $this->addTagRule($this->validationFactory->createValidator());
 
         return $validator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
@@ -75,7 +95,7 @@ final class SessionValidator
      */
     protected function updateValidator(): Validator
     {
-        $validator = $this->validationFactory->createValidator();
+        $validator = $this->addTagRule($this->validationFactory->createValidator());
 
         return $validator
             ->notEmptyString("id", "Empty: This field cannot be left empty")
@@ -155,7 +175,7 @@ final class SessionValidator
     {
         $this->validateEntity(
             $data,
-            $this->validationFactory->createValidator()
+            $this->addTagRule($this->validationFactory->createValidator())
                 ->notEmptyString("templateId", "Empty: This field cannot be left empty")
                 ->requirePresence("templateId", message: "Required: This field is required")
         );

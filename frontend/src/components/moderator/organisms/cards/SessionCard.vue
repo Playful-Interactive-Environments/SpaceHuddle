@@ -43,11 +43,9 @@
       </el-header>
       <el-main> </el-main>
       <el-footer>
-        <div class="el-card__content">
-          <span v-if="hasSubject" class="flex-grow subject">{{
-            session.subject
-          }}</span>
-        </div>
+        <ul v-if="session.tags.length > 0" class="el-card__content tags">
+          <li v-for="tag in session.tags" :key="tag" class="tag">{{ tag }}</li>
+        </ul>
         <ModuleCount :session="session" />
         <div class="el-card__content">
           <SessionCode :code="session.connectionKey" button-type="primary" />
@@ -64,7 +62,6 @@
     v-model:show-modal="showSettings"
     :session-id="sessionEditId"
     @sessionUpdated="onSessionUpdated"
-    @update:subject="onSubjectUpdated"
   />
 </template>
 
@@ -102,7 +99,6 @@ class SessionCard extends Vue {
 
   sessionEditId = '';
   showSettings = false;
-  hasSubject = false;
   sessionRole = '';
 
   get isModerator(): boolean {
@@ -114,11 +110,6 @@ class SessionCard extends Vue {
 
   stopPropagation(event: Event) {
     event.stopPropagation();
-  }
-
-  mounted(): void {
-    this.hasSubject =
-      this.session.subject != null || this.session.subject != undefined;
   }
 
   @Watch('session.id', { immediate: true })
@@ -162,11 +153,6 @@ class SessionCard extends Vue {
     } else {
       this.$emit('updated');
     }
-  }
-
-  onSubjectUpdated(subjectState: boolean): void {
-    this.hasSubject = subjectState;
-    this.$emit('updated');
   }
 
   async cloneSession(): Promise<void> {
@@ -243,11 +229,15 @@ export default SessionCard;
   flex-grow: 1;
 }
 
-.subject {
-  width: auto;
-  justify-content: flex-start;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tag {
   padding: 0.25rem 0.5rem;
-  margin: 0;
+  overflow-wrap: anywhere;
   color: white;
   background-color: var(--color-dark-contrast);
   border-radius: 10px;
