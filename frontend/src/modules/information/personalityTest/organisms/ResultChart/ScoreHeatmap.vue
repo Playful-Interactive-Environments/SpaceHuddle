@@ -46,7 +46,11 @@
               :key="index"
               class="scoreHeatmap__cell"
               :class="{ 'scoreHeatmap__cell--empty': count === 0 }"
-              :style="count > 0 ? { backgroundColor: row.colors[index] } : {}"
+              :style="
+                count > 0
+                  ? { backgroundColor: getCellColor(count, columns[index]) }
+                  : {}
+              "
               :title="
                 $t(
                   scoreSource === 'points'
@@ -99,19 +103,20 @@ import {
   ScoreStage,
 } from '@/modules/information/personalityTest/types/ScoreStage';
 
+/** colour intensity (%) of a cell with one participant; the highest count gets 100 % */
+const MIN_INTENSITY = 45;
+
 interface HeatmapRow {
   key: string;
   title: string;
   counts: number[];
-  /** cell colors (shopping: per type, by the distance to the point range of the type) */
-  colors: string[];
   average: string;
 }
 
 /**
  * Anonymous statistic: how many participants reached which score per type.
- * The cell color follows the score (negative red, low orange, high green),
- * the number is the count of participants.
+ * The hue follows the score (negative red, low orange, high green), the intensity the
+ * count of participants (0 light grey, highest count of the chart full colour).
  */
 @Options({
   components: {},
@@ -128,6 +133,16 @@ class ScoreHeatmap extends Vue {
   /** shopping: one row with the real total points, the point ranges are the types */
   get scoreSource(): string {
     return getScoreRange(this.test)?.source ?? 'resultTypeValues';
+  }
+
+  get maxCount(): number {
+    return Math.max(0, ...this.rows.flatMap((row) => row.counts));
+  }
+
+  getCellColor(count: number, column: ScoreStage): string {
+    const share = this.maxCount > 1 ? (count - 1) / (this.maxCount - 1) : 1;
+    const intensity = MIN_INTENSITY + share * (100 - MIN_INTENSITY);
+    return `color-mix(in srgb, ${column.color} ${intensity}%, transparent)`;
   }
 
   getRangeLabel(column: ScoreStage): string {
@@ -218,7 +233,6 @@ class ScoreHeatmap extends Vue {
         key,
         title: this.getRowTitle(key),
         counts,
-        colors: this.columns.map((column) => column.color),
         average: values[key].length
           ? (sum / values[key].length).toLocaleString(this.$i18n.locale, {
               maximumFractionDigits: 1,
