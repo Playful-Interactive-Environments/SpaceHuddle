@@ -111,6 +111,10 @@ final class UserValidator
         $validator = $this->validationFactory->createValidator()
             ->allowEmptyString("orderType")
             ->maxLength("orderType", 50, "NotValid: Unknown sort order.")
+            ->allowEmptyString("groupBy")
+            ->maxLength("groupBy", 50, "NotValid: Unknown grouping.")
+            ->allowEmptyString("view")
+            ->maxLength("view", 50, "NotValid: Unknown view.")
             ->boolean("orderAsc", "NotValid: This field must be a boolean.")
             ->allowEmptyString("textFilter")
             ->maxLength("textFilter", self::MAX_FILTER_LENGTH, "NotValid: The text is too long.")
@@ -123,7 +127,7 @@ final class UserValidator
                 ),
                 "NotValid: Unknown role."
             );
-        foreach (["tags", "modules"] as $field) {
+        foreach (["tags", "modules", "states"] as $field) {
             $validator
                 ->allowEmptyArray($field)
                 ->add($field, "custom", [

@@ -6,41 +6,27 @@
         <TutorialStep step="filter" type="sessionOverview" :order="1">
           <SessionFilter v-model="filter" :sessions="sessions" />
         </TutorialStep>
-        <div class="columns is-multiline is-9">
-          <div class="column">
-            <TutorialStep step="add" type="sessionOverview" :order="0">
-              <AddItem
-                :text="$t('moderator.organism.session.overview.add')"
-                :isColumn="true"
-                @addNew="showSettings = true"
-              />
-            </TutorialStep>
-          </div>
-          <div
-            v-for="session in filteredSessions"
-            :key="session.id"
-            class="column"
-          >
-            <SessionCard :session="session" @updated="refreshSessions" />
-          </div>
-          <div
-            class="column"
-            v-if="sessions.length - filteredSessions.length !== 0"
-          >
-            <AddItem
-              :text="
-                sessions.length -
-                filteredSessions.length +
-                $t('moderator.organism.session.overview.hidden')
-              "
-              :display-plus="false"
-              :is-column="true"
-              @addNew="resetFilters"
-            />
-          </div>
-        </div>
+        <TutorialStep step="add" type="sessionOverview" :order="0">
+          <AddItem
+            :text="$t('moderator.organism.session.overview.add')"
+            @addNew="showSettings = true"
+          />
+        </TutorialStep>
+        <SessionGroupSection
+          v-for="group in groups"
+          :key="group.key"
+          :group="group"
+          :view="filter.view"
+          :has-header="filter.groupBy !== SessionGroupBy.NONE"
+          @updated="refreshSessions"
+        />
+        <AddItem
+          v-if="hiddenCount > 0"
+          :text="hiddenCount + $t('moderator.organism.session.overview.hidden')"
+          :display-plus="false"
+          @addNew="resetFilters"
+        />
       </div>
-      <div class="session-overview__session-container"></div>
       <SessionSettings
         v-model:show-modal="showSettings"
         @sessionUpdated="refreshSessions"
@@ -53,11 +39,11 @@
 import { Options, Vue } from 'vue-class-component';
 import { Session } from '@/types/api/Session';
 import AddItem from '@/components/moderator/atoms/AddItem.vue';
-import SessionCard from '@/components/moderator/organisms/cards/SessionCard.vue';
+import SessionGroupSection from '@/components/moderator/organisms/SessionGroupSection.vue';
 import SessionSettings from '@/components/moderator/organisms/settings/SessionSettings.vue';
-import SessionCode from '@/components/moderator/molecules/SessionCode.vue';
 import * as sessionService from '@/services/session-service';
 import * as sessionFilterService from '@/services/session-filter-service';
+import { groupSessions, SessionGroup } from '@/services/session-group-service';
 import ModeratorNavigationLayout from '@/components/moderator/organisms/layout/ModeratorNavigationLayout.vue';
 import TutorialStep from '@/components/shared/atoms/TutorialStep.vue';
 import EndpointAuthorisationType from '@/types/enum/EndpointAuthorisationType';
@@ -67,6 +53,7 @@ import {
   getDefaultSessionFilter,
   SessionFilterData,
 } from '@/types/api/SessionFilterData';
+import { SessionGroupBy } from '@/types/enum/SessionOverviewDisplay';
 import SessionSortOrder from '@/types/enum/SessionSortOrder';
 import { Watch } from 'vue-property-decorator';
 import { debounce } from 'lodash-es';
@@ -78,9 +65,8 @@ const SAVE_FILTER_DELAY = 500;
     SessionFilter,
     TutorialStep,
     AddItem,
-    SessionCard,
+    SessionGroupSection,
     SessionSettings,
-    SessionCode,
     ModeratorNavigationLayout,
   },
 })
@@ -93,6 +79,16 @@ class ModeratorSessionOverview extends Vue {
   sessionsLoaded = false;
   errors: string[] = [];
   sessionCash!: cashService.SimplifiedCashEntry<Session[]>;
+
+  SessionGroupBy = SessionGroupBy;
+
+  get groups(): SessionGroup[] {
+    return groupSessions(this.filteredSessions, this.filter.groupBy);
+  }
+
+  get hiddenCount(): number {
+    return this.sessions.length - this.filteredSessions.length;
+  }
 
   get isLoading(): boolean {
     return !this.filterLoaded || !this.sessionsLoaded;
@@ -160,6 +156,7 @@ class ModeratorSessionOverview extends Vue {
     this.filter.tags = [];
     this.filter.modules = [];
     this.filter.role = '';
+    this.filter.states = [];
   }
 
   refreshSessions(): void {
@@ -180,25 +177,7 @@ export default ModeratorSessionOverview;
 </script>
 
 <style lang="scss" scoped>
-@use '@/assets/styles/breakpoints.scss' as *;
-
-.column {
-  max-width: 25rem;
-  min-width: 20rem;
-}
-
-.session-overview {
-  background-color: var(--color-background);
-
-  &__session-container {
-    width: 100%;
-    display: grid;
-    grid-gap: 2rem;
-    grid-template-columns: 1fr 1fr 1fr;
-
-    @include xxl {
-      grid-template-columns: 1fr 1fr 1fr 1fr;
-    }
-  }
+.add {
+  margin: 1rem 0;
 }
 </style>

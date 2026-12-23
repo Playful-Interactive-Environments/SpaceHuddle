@@ -227,13 +227,28 @@
         "modulePlaceholder": "Modules",
         "tagPlaceholder": "Tags",
         "sortAscending": "sort ascending",
-        "sortDescending": "sort descending"
+        "sortDescending": "sort descending",
+        "statePlaceholder": "Status",
+        "orderBy": "Sort by",
+        "rolePlaceholder": "Role",
+        "groupBy": "Group by"
       },
       "dragUndo": {
         "undo": "Undo",
         "undoTitle": "Undo the last move (Ctrl+Z)",
         "lastMoved": "Last moved",
         "noTarget": "not assigned"
+      },
+      "sessionState": {
+        "expiresSoon": "{count} day left | {count} days left"
+      },
+      "sessionTaskBar": {
+        "category": "{category}: {done} of {count} done"
+      },
+      "sessionInfo": {
+        "participants": "no participants | {count} participant | {count} participants",
+        "topics": "no topics | {count} topic | {count} topics",
+        "tasksDone": "{done} of {count} task done | {done} of {count} tasks done"
       }
     },
     "organism": {
@@ -242,7 +257,6 @@
           "addOn": "add-on"
         },
         "sessionCard": {
-          "select": "Go to session",
           "edit": "Edit Session",
           "delete": "Delete",
           "clone": "Clone Session",
@@ -805,6 +819,31 @@
       "private": "private",
       "public": "public",
       "template": "template"
+    },
+    "sessionState": {
+      "running": "Running",
+      "planned": "Planned",
+      "template": "Template",
+      "finished": "Finished",
+      "expired": "Expired"
+    },
+    "sessionGroupBy": {
+      "state": "By status",
+      "period": "By period",
+      "tag": "By tag",
+      "role": "By role",
+      "none": "No groups"
+    },
+    "sessionView": {
+      "cards": "Cards",
+      "list": "List"
+    },
+    "sessionGroup": {
+      "withoutTag": "Without tag",
+      "period": {
+        "week": "Last 7 days",
+        "month": "Last 30 days"
+      }
     }
   },
   "general": {
@@ -817,7 +856,8 @@
     "reactivate": "Reactivate Tutorial",
     "sessionOverview": {
       "add": "click this button to create your first session",
-      "filter": "Filter your sessions, e.g. by the modules they contain or by tags. You can select several of each: sessions with at least one of them are shown. The filter is kept for your next visit."
+      "filter": "Filter your sessions, e.g. by the modules they contain or by tags. You can select several of each: sessions with at least one of them are shown. The filter is kept for your next visit.",
+      "display": "Your sessions are grouped by their status. Here you can also group them by period, tag or role and switch between cards and list. In the colour bar each section is a task: strong means done, pale means open."
     },
     "sessionDetails": {
       "addTopic": "A session can consist of several topics. Click this button to create your first topic.",

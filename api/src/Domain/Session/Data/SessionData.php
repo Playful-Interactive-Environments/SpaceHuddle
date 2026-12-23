@@ -193,6 +193,30 @@ class SessionData
     public int $taskCount;
 
     /**
+     * The tasks of the session in their order (only in the session list, otherwise null).
+     *
+     * @var array<SessionTaskData>|null
+     * @OA\Property(type="array", nullable=true, @OA\Items(ref="#/components/schemas/SessionTaskData"))
+     */
+    public ?array $tasks = null;
+
+    /**
+     * Number of participants without moderators (only in the session list, otherwise null).
+     *
+     * @var int|null
+     * @OA\Property()
+     */
+    public ?int $participantCount = null;
+
+    /**
+     * Number of users with a role in the session (only in the session list, otherwise null).
+     *
+     * @var int|null
+     * @OA\Property()
+     */
+    public ?int $userCount = null;
+
+    /**
      * Creates a new Participant.
      *
      * @param array $data Participant data.

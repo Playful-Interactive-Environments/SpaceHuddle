@@ -1,7 +1,17 @@
+import TaskType from '@/types/enum/TaskType';
 import UserType from '@/types/enum/UserType';
 import { SessionVisibilityType } from '@/types/enum/SessionVisibilityType';
 
 /* eslint-disable @typescript-eslint/no-explicit-any*/
+/** Progress of a task in the session overview. */
+export interface SessionTask {
+  taskType: TaskType;
+  /** participants can work on the task at the moment */
+  isActive: boolean;
+  /** opened by a participant or, for tasks of the moderator, ideas assigned */
+  hasResults: boolean;
+}
+
 export interface Session {
   connectionKey: string;
   creationDate: string;
@@ -17,6 +27,8 @@ export interface Session {
   tags: string[];
   /** different modules of the tasks, `{task type}.{module name}`, e.g. playing.coolit */
   modules: string[];
+  /** tasks in their order; only in the session list */
+  tasks?: SessionTask[] | null;
   theme: string | null;
   topicActivation: string | null;
   topicCount: number;
@@ -40,6 +52,9 @@ export const convertSessionFromApi = (session: any): Session => {
   if (session.startPoints !== undefined && session.calculatePoints)
     parameter.startingPoints = session.startPoints;
   session.parameter = parameter;
+  session.tasks?.forEach((task) => {
+    task.taskType = task.taskType.toLowerCase();
+  });
   if (session.publicScreenModuleId === undefined)
     session.publicScreenModuleId = session.publicScreenTaskId;
   return session as Session;

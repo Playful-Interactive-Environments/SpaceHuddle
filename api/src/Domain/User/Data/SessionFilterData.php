@@ -60,6 +60,30 @@ final class SessionFilterData
     public string $role;
 
     /**
+     * Only sessions with one of these states (keys of the frontend, empty: all sessions).
+     *
+     * @var array<string>
+     * @OA\Property(type="array", @OA\Items(type="string", example="running"))
+     */
+    public array $states;
+
+    /**
+     * Criterion by which the sessions are grouped (key of the frontend).
+     *
+     * @var string
+     * @OA\Property(example="state")
+     */
+    public string $groupBy;
+
+    /**
+     * Display of the sessions as cards or list (key of the frontend).
+     *
+     * @var string
+     * @OA\Property(example="cards")
+     */
+    public string $view;
+
+    /**
      * Creates a new session filter.
      *
      * @param array<string, mixed> $data Filter data, missing values get their default.
@@ -73,5 +97,8 @@ final class SessionFilterData
         $this->tags = array_values($reader->findArray("tags") ?? []);
         $this->modules = array_values($reader->findArray("modules") ?? []);
         $this->role = $reader->findString("role") ?? "";
+        $this->states = array_values($reader->findArray("states") ?? []);
+        $this->groupBy = $reader->findString("groupBy") ?: "state";
+        $this->view = $reader->findString("view") ?: "cards";
     }
 }

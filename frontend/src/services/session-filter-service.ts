@@ -10,6 +10,7 @@ import {
   getDefaultSessionFilter,
   SessionFilterData,
 } from '@/types/api/SessionFilterData';
+import { getSessionState } from '@/services/session-state-service';
 import SessionSortOrder from '@/types/enum/SessionSortOrder';
 
 /* Filter and sort order of the session overview */
@@ -112,6 +113,8 @@ export const filterSessions = (
     (session) =>
       containsAny(session.tags, filter.tags) &&
       containsAny(session.modules, filter.modules) &&
+      (filter.states.length === 0 ||
+        filter.states.includes(getSessionState(session))) &&
       (!filter.role || session.role === filter.role) &&
       (!text ||
         session.title.toLowerCase().includes(text) ||

@@ -43,6 +43,7 @@ class SessionRepository implements RepositoryInterface
         RepositoryTrait::update as private genericUpdate;
     }
     use EncryptTrait;
+    use SessionOverviewTrait;
 
     /**
      * The constructor.
@@ -275,7 +276,10 @@ class SessionRepository implements RepositoryInterface
      */
     public function getAll(string $parentId): array
     {
-        return $this->getList();
+        $sessions = $this->getList();
+        $this->addOverviewProperties($sessions);
+
+        return $sessions;
     }
 
     /**

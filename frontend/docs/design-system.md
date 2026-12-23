@@ -189,6 +189,9 @@ Building blocks to reuse instead of new markup:
   module entries in their category colour), `SidebarHeader`, `PublicHeader`.
 - **Cards**: `SessionCard`, `TopicCard`, `ModuleCard`, `IdeaCard` (white, `--border-radius`,
   category colour as accent), `.card__title` / `.card__content` from `layout.scss`.
+- **Session overview**: `SessionGroupSection` (collapsible group), `SessionCard` / `SessionRow`,
+  `SessionStateTags` (state as tinted tag with icon and text), `SessionTaskBar` (one section per
+  task in its category colour, pale = open), `SessionIcon` (most frequent category).
 - **Settings dialogs**: `components/moderator/organisms/settings/*` (`el-dialog` with the
   shared dialog padding); forms with `ValidationForm` + `FromSubmitItem`.
 - **Participant frame**: `ParticipantDefaultContainer`, `ParticipantModuleDefaultContainer`

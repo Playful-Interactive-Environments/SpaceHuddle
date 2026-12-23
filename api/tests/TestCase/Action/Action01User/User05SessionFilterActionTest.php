@@ -32,6 +32,9 @@ class User05SessionFilterActionTest extends TestCase
             "tags" => ["one", "two, three"],
             "modules" => ["playing.coolit", "information.quiz"],
             "role" => "OWNER",
+            "states" => ["running", "planned"],
+            "groupBy" => "tag",
+            "view" => "list",
         ];
         [$status, $json] = $this->api("PUT", self::URL, $filter, $this->moderatorToken());
         $this->assertSame(200, $status, json_encode($json));
@@ -47,6 +50,9 @@ class User05SessionFilterActionTest extends TestCase
             "tags" => [],
             "modules" => [],
             "role" => "",
+            "states" => [],
+            "groupBy" => "state",
+            "view" => "cards",
         ];
         [$status, $json] = $this->api("PUT", self::URL, $empty, $this->moderatorToken());
         $this->assertSame(200, $status, json_encode($json));
@@ -68,6 +74,9 @@ class User05SessionFilterActionTest extends TestCase
             "tags" => "one",
             "modules" => [["name" => "coolit"]],
             "role" => "PARTICIPANT",
+            "states" => "running",
+            "groupBy" => str_repeat("a", 51),
+            "view" => str_repeat("a", 51),
         ];
         foreach ($invalid as $field => $value) {
             [$status, $json] = $this->api("PUT", self::URL, [$field => $value], $this->moderatorToken());

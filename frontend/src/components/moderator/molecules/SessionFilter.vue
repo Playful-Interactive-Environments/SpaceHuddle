@@ -1,113 +1,137 @@
 <template>
-  <div class="level filter_options">
-    <div class="level-right">
-      <div class="level-item">
-        <el-select v-model="modelValue.role" size="large">
-          <template #prefix>
-            <font-awesome-icon icon="filter" />
-          </template>
+  <div class="session-filter">
+    <div class="session-filter__part">
+      <el-input
+        v-model="modelValue.textFilter"
+        class="session-filter__search"
+        :placeholder="$t('moderator.molecule.sessionFilter.filterPlaceholder')"
+        :aria-label="$t('moderator.molecule.sessionFilter.filterPlaceholder')"
+        :maxlength="maxTextLength"
+        size="large"
+        clearable
+      >
+        <template #prefix>
+          <font-awesome-icon icon="search" />
+        </template>
+      </el-input>
+      <el-select
+        class="session-filter__select"
+        v-model="modelValue.states"
+        :placeholder="$t('moderator.molecule.sessionFilter.statePlaceholder')"
+        :aria-label="$t('moderator.molecule.sessionFilter.statePlaceholder')"
+        clearable
+        multiple
+        collapse-tags
+        collapse-tags-tooltip
+        size="large"
+      >
+        <el-option
+          v-for="state in Object.values(SessionState)"
+          :key="state"
+          :value="state"
+          :label="$t(`enum.sessionState.${state}`)"
+        />
+      </el-select>
+      <el-select
+        class="session-filter__select"
+        v-model="modelValue.role"
+        :placeholder="$t('moderator.molecule.sessionFilter.rolePlaceholder')"
+        :aria-label="$t('moderator.molecule.sessionFilter.rolePlaceholder')"
+        size="large"
+      >
+        <el-option
+          v-for="usertype in UserTypeList"
+          :key="usertype"
+          :value="usertype"
+          :label="$t(`enum.userType.${usertype ? usertype : 'ALL'}`)"
+        >
+        </el-option>
+      </el-select>
+      <el-select
+        class="session-filter__select"
+        v-model="modelValue.modules"
+        :placeholder="$t('moderator.molecule.sessionFilter.modulePlaceholder')"
+        :aria-label="$t('moderator.molecule.sessionFilter.modulePlaceholder')"
+        clearable
+        multiple
+        filterable
+        collapse-tags
+        collapse-tags-tooltip
+        size="large"
+      >
+        <el-option-group
+          v-for="group in moduleGroups"
+          :key="group.taskType"
+          :label="$t(`enum.taskType.${group.taskType}`)"
+        >
           <el-option
-            v-for="usertype in UserTypeList"
-            :key="usertype"
-            :value="usertype"
-            :label="$t(`enum.userType.${usertype ? usertype : 'ALL'}`)"
-          >
-          </el-option>
-        </el-select>
-      </div>
-      <div class="level-item">
-        <el-input
-          v-model="modelValue.textFilter"
-          :placeholder="
-            $t('moderator.molecule.sessionFilter.filterPlaceholder')
-          "
-          :maxlength="maxTextLength"
-          clearable
-        >
-          <template #prefix>
-            <font-awesome-icon icon="filter" />
-          </template>
-        </el-input>
-      </div>
-      <div class="level-item">
-        <el-select
-          v-model="modelValue.modules"
-          :placeholder="
-            $t('moderator.molecule.sessionFilter.modulePlaceholder')
-          "
-          :aria-label="$t('moderator.molecule.sessionFilter.modulePlaceholder')"
-          clearable
-          multiple
-          filterable
-          collapse-tags
-          collapse-tags-tooltip
-          size="large"
-        >
-          <template #prefix>
-            <font-awesome-icon icon="filter" />
-          </template>
-          <el-option-group
-            v-for="group in moduleGroups"
-            :key="group.taskType"
-            :label="$t(`enum.taskType.${group.taskType}`)"
-          >
-            <el-option
-              v-for="module in group.modules"
-              :key="module"
-              :value="module"
-              :label="getModuleTitle(module)"
-            />
-          </el-option-group>
-        </el-select>
-      </div>
-      <div class="level-item">
-        <el-select
-          v-model="modelValue.tags"
-          :placeholder="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
-          :aria-label="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
-          clearable
-          multiple
-          filterable
-          collapse-tags
-          collapse-tags-tooltip
-          size="large"
-        >
-          <template #prefix>
-            <font-awesome-icon icon="filter" />
-          </template>
-          <el-option
-            v-for="tag in tagList"
-            :key="tag"
-            :value="tag"
-            :label="tag"
+            v-for="module in group.modules"
+            :key="module"
+            :value="module"
+            :label="getModuleTitle(module)"
           />
-        </el-select>
-      </div>
-      <div class="level-item">
-        <el-select v-model="modelValue.orderType">
-          <template v-slot:prefix>
-            <font-awesome-icon icon="sort" class="el-icon" />
+        </el-option-group>
+      </el-select>
+      <el-select
+        class="session-filter__select"
+        v-model="modelValue.tags"
+        :placeholder="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
+        :aria-label="$t('moderator.molecule.sessionFilter.tagPlaceholder')"
+        clearable
+        multiple
+        filterable
+        collapse-tags
+        collapse-tags-tooltip
+        size="large"
+      >
+        <el-option
+          v-for="tag in tagList"
+          :key="tag"
+          :value="tag"
+          :label="tag"
+        />
+      </el-select>
+    </div>
+    <div class="session-filter__part session-filter__part--display">
+      <el-select
+        class="session-filter__select"
+        v-model="modelValue.groupBy"
+        :aria-label="$t('moderator.molecule.sessionFilter.groupBy')"
+        size="large"
+      >
+        <template #prefix>
+          <font-awesome-icon icon="layer-group" />
+        </template>
+        <el-option
+          v-for="groupBy in Object.values(SessionGroupBy)"
+          :key="groupBy"
+          :value="groupBy"
+          :label="$t(`enum.sessionGroupBy.${groupBy}`)"
+        />
+      </el-select>
+      <div class="session-filter__order">
+        <el-select
+          v-model="modelValue.orderType"
+          class="session-filter__select"
+          :aria-label="$t('moderator.molecule.sessionFilter.orderBy')"
+          size="large"
+        >
+          <template #prefix>
+            <font-awesome-icon icon="sort" />
           </template>
           <el-option
             v-for="type in sessionSortOrderOptions"
             :key="type.orderType"
             :value="type.orderType"
             :label="$t(`enum.sessionSortOrder.${type.orderType}`)"
-          >
-            <span>
-              {{ $t(`enum.sessionSortOrder.${type.orderType}`) }}
-            </span>
-          </el-option>
+          />
         </el-select>
-      </div>
-      <div class="level-item">
-        <div class="link" @click="changeOrderAsc">
-          <ToolTip
-            :text="
-              modelValue.orderAsc
-                ? $t('moderator.molecule.sessionFilter.sortAscending')
-                : $t('moderator.molecule.sessionFilter.sortDescending')
-            "
+        <ToolTip :text="orderDirection">
+          <button
+            type="button"
+            class="session-filter__button"
+            :aria-label="orderDirection"
+            @click="changeOrderAsc"
           >
             <font-awesome-icon
               :icon="
@@ -116,9 +140,28 @@
                   : 'arrow-up-short-wide'
               "
             />
+          </button>
+        </ToolTip>
+      </div>
+      <TutorialStep step="display" type="sessionOverview" :order="2">
+        <div class="session-filter__views" role="group">
+          <ToolTip
+            v-for="view in views"
+            :key="view.key"
+            :text="$t(`enum.sessionView.${view.key}`)"
+          >
+            <button
+              type="button"
+              class="session-filter__button"
+              :aria-label="$t(`enum.sessionView.${view.key}`)"
+              :aria-pressed="modelValue.view === view.key"
+              @click="modelValue.view = view.key"
+            >
+              <font-awesome-icon :icon="view.icon" />
+            </button>
           </ToolTip>
         </div>
-      </div>
+      </TutorialStep>
     </div>
   </div>
 </template>
@@ -131,6 +174,12 @@ import { Session } from '@/types/api/Session';
 import { SessionFilterData } from '@/types/api/SessionFilterData';
 import { getSessionSortOrderOptions } from '@/services/session-filter-service';
 import ToolTip from '@/components/shared/atoms/ToolTip.vue';
+import TutorialStep from '@/components/shared/atoms/TutorialStep.vue';
+import {
+  SessionGroupBy,
+  SessionView,
+} from '@/types/enum/SessionOverviewDisplay';
+import SessionState from '@/types/enum/SessionState';
 import UserType from '@/types/enum/UserType';
 import TaskType from '@/types/enum/TaskType';
 
@@ -143,7 +192,7 @@ interface ModuleGroup {
 }
 
 @Options({
-  components: { ToolTip },
+  components: { ToolTip, TutorialStep },
 })
 class SessionFilter extends Vue {
   @Prop({ required: true }) modelValue!: SessionFilterData;
@@ -151,6 +200,13 @@ class SessionFilter extends Vue {
   @Prop({ default: () => [] }) readonly sessions!: Session[];
   sessionSortOrderOptions: SessionSortOrderOption[] = [];
   maxTextLength = MAX_TEXT_LENGTH;
+  views = [
+    { key: SessionView.CARDS, icon: 'grip' },
+    { key: SessionView.LIST, icon: 'list' },
+  ];
+
+  SessionGroupBy = SessionGroupBy;
+  SessionState = SessionState;
 
   get UserTypeList(): string[] {
     const list: string[] = [''];
@@ -201,6 +257,12 @@ class SessionFilter extends Vue {
     this.sessionSortOrderOptions = getSessionSortOrderOptions();
   }
 
+  get orderDirection(): string {
+    return this.modelValue.orderAsc
+      ? this.$t('moderator.molecule.sessionFilter.sortAscending')
+      : this.$t('moderator.molecule.sessionFilter.sortDescending');
+  }
+
   changeOrderAsc(): void {
     this.modelValue.orderAsc = !this.modelValue.orderAsc;
   }
@@ -210,39 +272,77 @@ export default SessionFilter;
 </script>
 
 <style lang="scss" scoped>
-.el-input:deep(.el-input__prefix-inner) {
-  padding: 0 0.5rem;
-  margin: auto;
-}
+.session-filter {
+  --control-height: 2.5rem;
 
-.link {
-  background-color: var(--color-background);
-  z-index: 10;
-  padding: 0 0.5rem;
-}
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin: 0.5rem 0;
 
-.filter_options {
-  margin: 5px;
-  flex-direction: row-reverse;
-
-  .level-right {
-    flex-shrink: 1;
+  &__part {
+    display: flex;
+    flex: 1 1 24rem;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.75rem;
+    align-items: center;
+    gap: 0.5rem;
+
+    &--display {
+      flex: 0 0 auto;
+      max-width: 100%;
+      margin-left: auto;
+    }
   }
 
-  .level-item {
-    margin: 0;
+  &__search {
+    width: 14rem;
   }
-}
 
-.disabled {
-  color: var(--color-highlight);
-}
+  &__select {
+    width: 10.5rem;
+  }
 
-.el-select,
-.el-input {
-  width: 12rem;
+  // sort criterion and direction belong together
+  &__order {
+    display: flex;
+    align-items: center;
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border: none;
+    border-radius: var(--border-radius-small);
+    color: var(--color-dark-contrast);
+    background: none;
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-background-dark);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-dark-contrast);
+      outline-offset: -2px;
+    }
+
+    &[aria-pressed='true'] {
+      color: white;
+      background-color: var(--color-dark-contrast);
+    }
+  }
+
+  &__views {
+    display: flex;
+    border-radius: var(--border-radius-small);
+    background-color: white;
+  }
 }
 </style>

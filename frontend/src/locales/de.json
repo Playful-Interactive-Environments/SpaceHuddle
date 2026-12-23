@@ -227,13 +227,28 @@
         "modulePlaceholder": "Module",
         "tagPlaceholder": "Tags",
         "sortAscending": "aufsteigende Sortierung",
-        "sortDescending": "absteigende Sortierung"
+        "sortDescending": "absteigende Sortierung",
+        "statePlaceholder": "Status",
+        "orderBy": "Sortieren nach",
+        "rolePlaceholder": "Rolle",
+        "groupBy": "Gruppieren nach"
       },
       "dragUndo": {
         "undo": "Rückgängig",
         "undoTitle": "Letztes Verschieben rückgängig machen (Strg+Z)",
         "lastMoved": "Zuletzt verschoben",
         "noTarget": "ohne Zuordnung"
+      },
+      "sessionState": {
+        "expiresSoon": "noch {count} Tag | noch {count} Tage"
+      },
+      "sessionTaskBar": {
+        "category": "{category}: {done} von {count} erledigt"
+      },
+      "sessionInfo": {
+        "participants": "keine Teilnehmer*innen | {count} Teilnehmer*in | {count} Teilnehmer*innen",
+        "topics": "keine Themen | {count} Thema | {count} Themen",
+        "tasksDone": "{done} von {count} Aufgabe erledigt | {done} von {count} Aufgaben erledigt"
       }
     },
     "organism": {
@@ -242,7 +257,6 @@
           "addOn": "add-on"
         },
         "sessionCard": {
-          "select": "Zur Sitzung",
           "edit": "Sitzung bearbeiten",
           "delete": "Löschen",
           "clone": "Duplizieren",
@@ -805,6 +819,31 @@
       "private": "privat",
       "public": "öffentlich",
       "template": "Vorlage"
+    },
+    "sessionState": {
+      "running": "Laufend",
+      "planned": "Geplant",
+      "template": "Vorlage",
+      "finished": "Erledigt",
+      "expired": "Abgelaufen"
+    },
+    "sessionGroupBy": {
+      "state": "Nach Status",
+      "period": "Nach Zeitraum",
+      "tag": "Nach Tag",
+      "role": "Nach Rolle",
+      "none": "Ohne Gruppen"
+    },
+    "sessionView": {
+      "cards": "Karten",
+      "list": "Liste"
+    },
+    "sessionGroup": {
+      "withoutTag": "Ohne Tag",
+      "period": {
+        "week": "Letzte 7 Tage",
+        "month": "Letzte 30 Tage"
+      }
     }
   },
   "general": {
@@ -817,7 +856,8 @@
     "reactivate": "Tutorial erneut aktivieren",
     "sessionOverview": {
       "add": "Klicke diesen Knopf um deine erste Sitzung zu erstellen",
-      "filter": "Filtere deine Sitzungen, z.B. nach enthaltenen Modulen oder Tags. Du kannst jeweils mehrere auswählen: Angezeigt werden Sitzungen mit mindestens einem davon. Der Filter bleibt für deinen nächsten Besuch gespeichert."
+      "filter": "Filtere deine Sitzungen, z.B. nach enthaltenen Modulen oder Tags. Du kannst jeweils mehrere auswählen: Angezeigt werden Sitzungen mit mindestens einem davon. Der Filter bleibt für deinen nächsten Besuch gespeichert.",
+      "display": "Deine Sitzungen sind nach ihrem Status gruppiert. Hier kannst du sie auch nach Zeitraum, Tag oder Rolle gruppieren und zwischen Karten und Liste wechseln. Im Farbbalken steht jeder Abschnitt für eine Aufgabe: kräftig ist erledigt, blass ist offen."
     },
     "sessionDetails": {
       "addTopic": "Eine Session kann mehrere Themen enthalten. Klicke diesen Knopf um dein erstes Thema zu erstellen.",
